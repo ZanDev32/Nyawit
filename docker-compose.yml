@@ -1,23 +1,43 @@
 services:
   marzneshin:
-    image: dawsh/marzneshin:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
     restart: always
     env_file: .env
-    network_mode: host
+    ports:
+      - "8000:8000"
+    environment:
+      CUSTOM_TEMPLATES_DIRECTORY: /var/lib/marzneshin/templates
     volumes:
       - /var/lib/marzneshin:/var/lib/marzneshin
 
   marznode:
     image: dawsh/marznode:latest
     restart: always
-    network_mode: host
+    ports:
+      - "443:443"
+      - "443:443/udp"
+      - "1080:1080"
+      - "1080:1080/udp"
+    command:
+      - sh
+      - -c
+      - sleep 3 && python3 marznode.py
     environment:
-      SERVICE_ADDRESS: "127.0.0.1"
+      SERVICE_ADDRESS: "0.0.0.0"
+      SERVICE_PORT: "53042"
       INSECURE: "True"
-      XRAY_EXECUTABLE_PATH: "/usr/local/bin/xray"
-      XRAY_ASSETS_PATH: "/usr/local/lib/xray"
-      XRAY_CONFIG_PATH: "/var/lib/marznode/xray_config.json"
-      SSL_KEY_FILE: "./server.key"
-      SSL_CERT_FILE: "./server.cert"
+      XRAY_EXECUTABLE_PATH: /usr/local/bin/xray
+      XRAY_ASSETS_PATH: /usr/local/lib/xray
+      XRAY_CONFIG_PATH: /var/lib/marznode/xray_config.json
+      SINGBOX_ENABLED: "True"
+      SINGBOX_EXECUTABLE_PATH: /usr/local/bin/sing-box
+      SINGBOX_CONFIG_PATH: /var/lib/marznode/sing-box_config.json
+      HYSTERIA_ENABLED: "True"
+      HYSTERIA_EXECUTABLE_PATH: /usr/local/bin/hysteria
+      HYSTERIA_CONFIG_PATH: /var/lib/marznode/hysteria_config.yaml
+      SSL_KEY_FILE: /var/lib/marznode/server.key
+      SSL_CERT_FILE: /var/lib/marznode/server.crt
     volumes:
       - /var/lib/marznode:/var/lib/marznode
