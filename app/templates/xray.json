@@ -21,15 +21,15 @@
             },
             {
                 "domain": [
-                    "regexp:.*\\.ir",
-                    "domain:ir",
+                    "geosite:cn",
+                    "domain:cn",
                     "geosite:private"
                 ],
                 "outboundTag": "direct"
             },
             {
                 "ip": [
-                    "geoip:ir",
+                    "geoip:cn",
                     "geoip:private"
                 ],
                 "outboundTag": "direct"

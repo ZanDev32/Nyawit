@@ -77,6 +77,8 @@ Marzneshin documentation may be found [here](https://docs.marzneshin.org).
 - Marzneshin is decoupled from VPN backends
 - Resilient and fault tolerant node management
 
+- **China split tunneling** in generated Xray and sing-box subscriptions: destinations matched by the China domain and IP rule sets bypass the proxy while all other public traffic continues through NyawitVPN.
+
 **Deployment and Developer Kit:**
 
 - REST-full API
