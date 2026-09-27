@@ -79,6 +79,8 @@ Marzneshin documentation may be found [here](https://docs.marzneshin.org).
 
 - **China split tunneling** in generated Xray and sing-box subscriptions: destinations matched by the China domain and IP rule sets bypass the proxy while all other public traffic continues through NyawitVPN.
 
+- **Source deployments** build the dashboard and backend together through the repository Dockerfile.
+
 **Deployment and Developer Kit:**
 
 - REST-full API
