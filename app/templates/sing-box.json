@@ -76,6 +76,9 @@
       {
         "domain_suffix": [
           ".cn",
+          "edu.cn",
+          "net.cn",
+          "org.cn",
           "njxzc.17gz.org",
           "njxzc.edu.cn",
           "aetc.cn"
