@@ -77,7 +77,7 @@ Marzneshin documentation may be found [here](https://docs.marzneshin.org).
 - Marzneshin is decoupled from VPN backends
 - Resilient and fault tolerant node management
 
-- **China split tunneling** in generated Xray and sing-box subscriptions: Chinese destinations, `njxzc.17gz.org`, `njxzc.edu.cn`, AETC, WeChat, Alipay, Taobao, Pinduoduo, Zhuanzhuan, and Dianping bypass the proxy while all other public traffic continues through NyawitVPN.
+- **China split tunneling** in generated Xray and sing-box subscriptions: Chinese destinations, `njxzc.17gz.org`, `njxzc.edu.cn`, AETC, WeChat, Alipay, Taobao, Pinduoduo, Zhuanzhuan, and Dianping bypass the proxy while all other public traffic continues through NyawitVPN. Client DNS and direct connections use IPv4 to support Chinese services that publish unreachable IPv6 addresses.
 
 - **Source deployments** build the dashboard and backend together through the repository Dockerfile.
 

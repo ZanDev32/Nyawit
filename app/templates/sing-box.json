@@ -22,7 +22,7 @@
       }
     ],
     "final": "dns-remote",
-    "strategy": "prefer_ipv4"
+    "strategy": "ipv4_only"
   },
   "inbounds": [
     {
@@ -39,7 +39,7 @@
         "fc00::/7"
       ],
       "sniff": true,
-      "domain_strategy": "prefer_ipv4"
+      "domain_strategy": "ipv4_only"
     }
   ],
   "outbounds": [
@@ -56,7 +56,8 @@
     },
     {
       "type": "direct",
-      "tag": "direct"
+      "tag": "direct",
+      "domain_strategy": "ipv4_only"
     },
     {
       "type": "block",
