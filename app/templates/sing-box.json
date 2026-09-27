@@ -74,11 +74,21 @@
         "outbound": "dns-out"
       },
       {
-        "domain_suffix": ".cn",
+        "domain_suffix": [
+          ".cn",
+          "njxzc.17gz.org",
+          "njxzc.edu.cn",
+          "aetc.cn"
+        ],
         "outbound": "direct"
       },
       {
         "rule_set": [
+          "geosite-tencent",
+          "geosite-alibaba",
+          "geosite-pinduoduo",
+          "geosite-58tongcheng",
+          "geosite-meituan",
           "geosite-cn",
           "geoip-cn"
         ],
@@ -98,6 +108,41 @@
         "type": "remote",
         "format": "binary",
         "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-cn.srs",
+        "download_detour": "proxy"
+      },
+      {
+        "tag": "geosite-tencent",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-tencent.srs",
+        "download_detour": "proxy"
+      },
+      {
+        "tag": "geosite-alibaba",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-alibaba.srs",
+        "download_detour": "proxy"
+      },
+      {
+        "tag": "geosite-pinduoduo",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-pinduoduo.srs",
+        "download_detour": "proxy"
+      },
+      {
+        "tag": "geosite-58tongcheng",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-58tongcheng.srs",
+        "download_detour": "proxy"
+      },
+      {
+        "tag": "geosite-meituan",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-meituan.srs",
         "download_detour": "proxy"
       },
       {

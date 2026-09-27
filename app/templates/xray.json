@@ -21,6 +21,14 @@
             },
             {
                 "domain": [
+                    "domain:njxzc.17gz.org",
+                    "domain:njxzc.edu.cn",
+                    "domain:aetc.cn",
+                    "geosite:tencent",
+                    "geosite:alibaba",
+                    "geosite:pinduoduo",
+                    "geosite:58tongcheng",
+                    "geosite:meituan",
                     "geosite:cn",
                     "domain:cn",
                     "geosite:private"
