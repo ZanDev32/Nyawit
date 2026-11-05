@@ -13,6 +13,7 @@ from app.models.exits import (
     ExitServiceCreate,
     ExitServiceInfo,
     ExitSetActiveRequest,
+    ExitSetModeRequest,
     ExitTestRequest,
     ExitTestResult,
 )
@@ -75,19 +76,14 @@ def get_exit_bench_settings(admin: SudoAdminDep):
 
 
 @router.put("/settings", response_model=ExitBenchSettings)
-async def update_exit_bench_settings(admin: SudoAdminDep, payload: ExitBenchSettings):
-    previous = exit_bench.load_settings()
+def update_exit_bench_settings(admin: SudoAdminDep, payload: ExitBenchSettings):
     exit_bench.save_settings(payload.model_dump())
-    if payload.mode != previous.get("mode", "oversee"):
-        await exit_routing.apply_routing(
-            exit_routing.load_nodes(), exit_routing.load_routing()
-        )
     return payload
 
 
 @router.post("/services", response_model=ExitServiceInfo)
 async def create_exit_service(admin: SudoAdminDep, payload: ExitServiceCreate):
-    service = exit_routing.add_service(payload.name, payload.url, payload.domains)
+    service = exit_routing.add_service(payload.name, payload.url, payload.domains, payload.icon)
     if service is None:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "name is required")
     asyncio.create_task(exit_routing.full_refresh("new-service"))
@@ -96,6 +92,8 @@ async def create_exit_service(admin: SudoAdminDep, payload: ExitServiceCreate):
             "id": service["id"],
             "name": service["name"],
             "domains": service["domains"],
+            "icon": service.get("icon", ""),
+            "mode": exit_routing.default_mode(service["id"]),
             "active": None,
             "backups": [],
         }
@@ -119,6 +117,19 @@ async def set_exit_service_active(
     routing = exit_routing.set_active(service_id, payload.label)
     if routing is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "node or service not found")
+    await exit_routing.apply_routing(exit_routing.load_nodes(), routing)
+    return ExitRoutingReport.model_validate(
+        await asyncio.to_thread(exit_routing.routing_payload)
+    )
+
+
+@router.post("/services/{service_id}/mode", response_model=ExitRoutingReport)
+async def set_exit_service_mode(
+    admin: SudoAdminDep, service_id: str, payload: ExitSetModeRequest
+):
+    routing = exit_routing.set_mode(service_id, payload.mode)
+    if routing is None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "invalid service or mode")
     await exit_routing.apply_routing(exit_routing.load_nodes(), routing)
     return ExitRoutingReport.model_validate(
         await asyncio.to_thread(exit_routing.routing_payload)

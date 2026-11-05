@@ -30,7 +30,6 @@ DEFAULT_SETTINGS = {
     "sources": [],
     "max_proposed": 12,
     "backups_per_service": 8,
-    "mode": "oversee",
 }
 _LOCK = threading.Lock()
 

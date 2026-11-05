@@ -26,7 +26,6 @@ class ExitBenchSettings(BaseModel):
     sources: list[str] = Field(default_factory=list)
     max_proposed: int = Field(default=24, ge=0, le=60)
     backups_per_service: int = Field(default=8, ge=1, le=16)
-    mode: str = "oversee"
 
 
 class ExitTestRequest(BaseModel):
@@ -57,6 +56,8 @@ class ExitServiceInfo(BaseModel):
     id: str
     name: str
     domains: list[str] = Field(default_factory=list)
+    icon: str = ""
+    mode: str = "oversee"
     active: ExitNodeInfo | None = None
     backups: list[ExitNodeInfo] = Field(default_factory=list)
 
@@ -77,3 +78,8 @@ class ExitServiceCreate(BaseModel):
     name: str
     url: str = ""
     domains: list[str] = Field(default_factory=list)
+    icon: str = ""
+
+
+class ExitSetModeRequest(BaseModel):
+    mode: str

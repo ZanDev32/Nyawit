@@ -53,8 +53,15 @@ CONFIG_FORMAT_JSON = 1
 MAX_POOL = 48
 MAX_CANDIDATES = 24
 
-# Services whose region block shows up as a plain 403: only 200 counts.
-STRICT_200 = {"chatgpt", "gemini", "grok"}
+# Services where a 403 means the service is unusable: only 200 counts.
+STRICT_200 = {"chatgpt", "claude", "grok"}
+
+# Services that need an overseas exit by default; the rest use the machine exit.
+OVERSEAS = {"chatgpt", "claude", "grok", "copilot"}
+
+
+def default_mode(service_id: str) -> str:
+    return "oversee" if service_id in OVERSEAS else "current"
 
 
 def _ok(service: str, status) -> bool:
@@ -133,12 +140,30 @@ def load_services() -> list[dict]:
     return SERVICES + [svc for svc in custom if svc.get("id") and svc.get("name")]
 
 
+def get_mode(routing: dict, service_id: str) -> str:
+    state = routing.get("services", {}).get(service_id) or {}
+    return state.get("mode") or default_mode(service_id)
+
+
+def set_mode(service_id: str, mode: str) -> dict | None:
+    if mode not in ("oversee", "current"):
+        return None
+    if service_id not in {svc["id"] for svc in load_services()}:
+        return None
+    routing = load_routing()
+    state = routing.setdefault("services", {}).setdefault(service_id, {})
+    state["mode"] = mode
+    routing["updated"] = now_iso()
+    _write(ROUTING, routing)
+    return routing
+
+
 def _slug(name: str) -> str:
     slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
     return slug or f"service-{int(time.time())}"
 
 
-def add_service(name: str, url: str, domains: list[str]) -> dict | None:
+def add_service(name: str, url: str, domains: list[str], icon: str = "") -> dict | None:
     name = (name or "").strip()
     if not name:
         return None
@@ -154,10 +179,14 @@ def add_service(name: str, url: str, domains: list[str]) -> dict | None:
     if not domains and url:
         host = re.sub(r"^https?://", "", url).split("/")[0]
         domains = [host.removeprefix("www.")]
+    icon = (icon or "").strip()
+    if icon and not icon.startswith(("http://", "https://", "data:image/")):
+        icon = ""
     service = {
         "id": sid,
         "name": name,
         "domains": domains,
+        "icon": icon,
         "url": url or (f"https://{domains[0]}/" if domains else ""),
     }
     services.append(service)
@@ -363,6 +392,7 @@ def reconcile(pool: list[dict], settings: dict) -> dict:
         services[sid] = {
             "active": active["label"] if active else None,
             "backups": [n["label"] for n in backups[:backups_n]],
+            "mode": (previous.get(sid) or {}).get("mode") or default_mode(sid),
         }
     routing["services"] = services
     routing["updated"] = now_iso()
@@ -374,7 +404,7 @@ def _service_domains() -> dict:
     return {s["id"]: s["domains"] for s in load_services()}
 
 
-def build_config(config: dict, pool: list[dict], routing: dict, mode: str = "oversee") -> dict:
+def build_config(config: dict, pool: list[dict], routing: dict) -> dict:
     by_label = {n["label"]: n for n in pool}
     domains = _service_domains()
 
@@ -389,15 +419,18 @@ def build_config(config: dict, pool: list[dict], routing: dict, mode: str = "ove
         None,
     )
     used = {}
-    if mode == "current" and current_label in by_label:
-        used[current_label] = by_label[current_label]
-    else:
-        for svc in load_services():
-            sid = svc["id"]
-            state = routing["services"].get(sid) or {}
-            for label in [state.get("active")] + list(state.get("backups") or []):
-                if label and label in by_label and label not in used:
-                    used[label] = by_label[label]
+    for svc in load_services():
+        sid = svc["id"]
+        state = routing["services"].get(sid) or {}
+        mode = get_mode(routing, sid)
+        labels = (
+            [current_label]
+            if mode == "current"
+            else [state.get("active")] + list(state.get("backups") or [])
+        )
+        for label in labels:
+            if label and label in by_label and label not in used:
+                used[label] = by_label[label]
     order = sorted(used, key=lambda l: by_label[l].get("coverage", 0), reverse=True)
     for label in order:
         node = by_label[label]
@@ -410,29 +443,20 @@ def build_config(config: dict, pool: list[dict], routing: dict, mode: str = "ove
         if not (r.get("outboundTag") or "").startswith("exit")
     ]
     rules = []
-    if mode == "current" and current_label in used:
-        all_domains = [f"domain:{d}" for svc in load_services() for d in domains[svc["id"]]]
-        if all_domains:
-            rules.append(
-                {
-                    "type": "field",
-                    "domain": all_domains,
-                    "outboundTag": node_tag(current_label),
-                }
-            )
-    else:
-        for svc in load_services():
-            state = routing["services"].get(svc["id"]) or {}
-            active = state.get("active")
-            if not active:
-                continue
-            rules.append(
-                {
-                    "type": "field",
-                    "domain": [f"domain:{d}" for d in domains[svc["id"]]],
-                    "outboundTag": node_tag(active),
-                }
-            )
+    for svc in load_services():
+        sid = svc["id"]
+        state = routing["services"].get(sid) or {}
+        mode = get_mode(routing, sid)
+        label = current_label if mode == "current" else state.get("active")
+        if not label or label not in used:
+            continue
+        rules.append(
+            {
+                "type": "field",
+                "domain": [f"domain:{d}" for d in domains[sid]],
+                "outboundTag": node_tag(label),
+            }
+        )
     config["outbounds"] = outbounds
     config.setdefault("routing", {})["rules"] = rules + old_rules
     return config
@@ -468,8 +492,7 @@ async def apply_routing(pool: list[dict], routing: dict) -> bool:
         logger.warning("cannot fetch live xray config: %s", exc)
         return False
     try:
-        settings = bench.load_settings()
-        patched = build_config(config, pool, routing, settings.get("mode", "oversee"))
+        patched = build_config(config, pool, routing)
     except Exception as exc:
         logger.warning("cannot build routing config: %s", exc)
         return False
@@ -747,6 +770,8 @@ def routing_payload() -> dict:
                 "id": svc["id"],
                 "name": svc["name"],
                 "domains": svc["domains"],
+                "icon": svc.get("icon", ""),
+                "mode": get_mode(routing, svc["id"]),
                 "active": node_info(active, svc["id"]) if active else None,
                 "backups": [node_info(n, svc["id"]) for n in backups],
             }

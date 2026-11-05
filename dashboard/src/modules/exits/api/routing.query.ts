@@ -17,6 +17,8 @@ export type ExitService = {
     id: string
     name: string
     domains: string[]
+    icon: string
+    mode: 'oversee' | 'current'
     active: ExitNode | null
     backups: ExitNode[]
 }
@@ -46,7 +48,6 @@ export type ExitSettings = {
     sources: string[]
     max_proposed: number
     backups_per_service: number
-    mode: string
 }
 
 export const ExitRoutingQueryKey = 'exit-routing'
@@ -114,8 +115,22 @@ export const useSetServiceActiveMutation = () => {
 export const useAddExitServiceMutation = () => {
     const queryClient = useQueryClient()
     return useMutation({
-        mutationFn: (body: { name: string; url: string; domains: string[] }) =>
+        mutationFn: (body: { name: string; url: string; domains: string[]; icon?: string }) =>
             fetch<ExitService>('/exits/services', { method: 'POST', body }),
+        onSuccess: () =>
+            queryClient.invalidateQueries({ queryKey: [ExitRoutingQueryKey] }),
+    })
+}
+
+
+export const useSetServiceModeMutation = () => {
+    const queryClient = useQueryClient()
+    return useMutation({
+        mutationFn: ({ serviceId, mode }: { serviceId: string; mode: string }) =>
+            fetch<ExitRoutingReport>(
+                `/exits/services/${encodeURIComponent(serviceId)}/mode`,
+                { method: 'POST', body: { mode } },
+            ),
         onSuccess: () =>
             queryClient.invalidateQueries({ queryKey: [ExitRoutingQueryKey] }),
     })

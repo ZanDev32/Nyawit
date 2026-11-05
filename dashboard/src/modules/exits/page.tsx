@@ -36,6 +36,7 @@ import {
     useAddExitServiceMutation,
     useRefreshExitNodeMutation,
     useSetServiceActiveMutation,
+    useSetServiceModeMutation,
     useRunExitRoutingMutation,
     useUpdateExitSettingsMutation,
     type ExitNode,
@@ -56,7 +57,16 @@ const SERVICE_ICONS: Record<string, string> = {
     poe: poeIcon,
 }
 
-const ProviderIcon: FC<{ id: string }> = ({ id }) => {
+const ProviderIcon: FC<{ id: string; icon?: string }> = ({ id, icon }) => {
+    if (icon) {
+        return (
+            <img
+                src={icon}
+                alt=""
+                className="size-8 rounded object-contain"
+            />
+        )
+    }
     const svg = SERVICE_ICONS[id]
     if (!svg) return <Globe className="size-8" />
     return (
@@ -75,7 +85,6 @@ const EMPTY_SETTINGS: ExitSettings = {
     sources: [],
     max_proposed: 24,
     backups_per_service: 8,
-    mode: 'oversee',
 }
 
 const toNumber = (value: string, fallback: number) => {
@@ -169,53 +178,23 @@ export const ExitsPage: FC = () => {
     const refreshNode = useRefreshExitNodeMutation()
     const setActive = useSetServiceActiveMutation()
     const addService = useAddExitServiceMutation()
+    const setMode = useSetServiceModeMutation()
 
     const [selectedId, setSelectedId] = useState<string | null>(null)
     const [settingsOpen, setSettingsOpen] = useState(false)
     const [addOpen, setAddOpen] = useState(false)
-    const [newService, setNewService] = useState({ name: '', url: '', domains: '' })
+    const [newService, setNewService] = useState({ name: '', url: '', domains: '', icon: '' })
     const [draft, setDraft] = useState<ExitSettings>(EMPTY_SETTINGS)
     const [sourcesText, setSourcesText] = useState('')
     const [downloading, setDownloading] = useState(false)
 
-    const selected = useMemo(() => {
-        if (selectedId === 'all') {
-            return {
-                id: 'all',
-                name: 'All services',
-                domains: [],
-                active: null,
-                backups: [],
-            }
-        }
-        return (
+    const selected = useMemo(
+        () =>
             data?.services.find((service) => service.id === selectedId) ??
             data?.services[0] ??
-            null
-        )
-    }, [data, selectedId])
-
-    const allActive = useMemo(() => {
-        const seen = new Map<string, ExitNode>()
-        for (const service of data?.services ?? []) {
-            if (service.active) seen.set(service.active.label, service.active)
-        }
-        return Array.from(seen.values())
-    }, [data])
-
-    const allBackups = useMemo(() => {
-        const active = new Set(allActive.map((node) => node.label))
-        const seen = new Map<string, ExitNode>()
-        for (const service of data?.services ?? []) {
-            for (const node of service.backups) {
-                if (!active.has(node.label)) seen.set(node.label, node)
-            }
-        }
-        return Array.from(seen.values())
-    }, [data, allActive])
-
-    const rowsActive = selected?.id === 'all' ? allActive : selected?.active ? [selected.active] : []
-    const rowsBackups = selected?.id === 'all' ? allBackups : selected?.backups ?? []
+            null,
+        [data, selectedId],
+    )
 
     const openSettings = () => {
         const current = settings ?? EMPTY_SETTINGS
@@ -245,15 +224,17 @@ export const ExitsPage: FC = () => {
 
     const refresh = (label: string) => refreshNode.mutate(label)
     const selectNode = (label: string) => {
-        if (selected && mode === 'oversee') {
+        if (selected && selected.mode !== 'current') {
             setActive.mutate({ serviceId: selected.id, label })
         }
     }
 
-    const mode = settings?.mode === 'current' ? 'current' : 'oversee'
-    const setMode = (oversee: boolean) => {
-        if (!settings) return
-        updateSettings.mutate({ ...settings, mode: oversee ? 'oversee' : 'current' })
+    const setServiceMode = (overseas: boolean) => {
+        if (!selected) return
+        setMode.mutate({
+            serviceId: selected.id,
+            mode: overseas ? 'oversee' : 'current',
+        })
     }
 
     const submitService = () => {
@@ -266,11 +247,12 @@ export const ExitsPage: FC = () => {
                     .split(/[\n,]+/)
                     .map((domain) => domain.trim())
                     .filter(Boolean),
+                icon: newService.icon.trim(),
             },
             {
                 onSuccess: () => {
                     setAddOpen(false)
-                    setNewService({ name: '', url: '', domains: '' })
+                    setNewService({ name: '', url: '', domains: '', icon: '' })
                 },
             },
         )
@@ -290,13 +272,6 @@ export const ExitsPage: FC = () => {
                         : ''}
                 </p>
                 <div className="flex flex-wrap items-center gap-2">
-                    <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                        <Switch
-                            checked={mode === 'oversee'}
-                            onCheckedChange={setMode}
-                        />
-                        {mode === 'oversee' ? 'Oversee exit' : 'Current machine exit'}
-                    </label>
                     <Button
                         variant="outline"
                         size="sm"
@@ -338,28 +313,6 @@ export const ExitsPage: FC = () => {
 
                     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
                         <div className="grid content-start grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
-                            <button
-                                type="button"
-                                onClick={() => setSelectedId('all')}
-                                aria-pressed={selected?.id === 'all'}
-                                style={{ aspectRatio: '1 / 1' }}
-                                className={cn(
-                                    'relative flex w-full self-start aspect-square flex-col items-center justify-center gap-2 rounded-lg border bg-card p-2 text-center transition-colors hover:bg-accent',
-                                    selected?.id === 'all' &&
-                                        'border-primary ring-1 ring-primary',
-                                )}
-                            >
-                                <span
-                                    className={cn(
-                                        'absolute right-2 top-2 size-2 rounded-full',
-                                        allActive.length
-                                            ? 'bg-emerald-500'
-                                            : 'bg-destructive',
-                                    )}
-                                />
-                                <Globe className="size-8" />
-                                <span className="text-xs font-medium">All services</span>
-                            </button>
                             {data.services.map((service) => {
                                 const isSelected = selected?.id === service.id
                                 return (
@@ -383,7 +336,7 @@ export const ExitsPage: FC = () => {
                                                     : 'bg-destructive',
                                             )}
                                         />
-                                        <ProviderIcon id={service.id} />
+                                        <ProviderIcon id={service.id} icon={service.icon} />
                                         <span className="text-xs font-medium">
                                             {service.name}
                                         </span>
@@ -403,9 +356,22 @@ export const ExitsPage: FC = () => {
 
                         <Card className="h-fit">
                             <CardHeader className="pb-2">
-                                <CardTitle className="text-lg">
-                                    {selected?.name ?? 'No service selected'}
-                                </CardTitle>
+                                <div className="flex items-center justify-between gap-2">
+                                    <CardTitle className="text-lg">
+                                        {selected?.name ?? 'No service selected'}
+                                    </CardTitle>
+                                    {selected ? (
+                                        <label className="flex items-center gap-2 text-[10px] uppercase text-muted-foreground">
+                                            <Switch
+                                                checked={selected.mode !== 'current'}
+                                                onCheckedChange={setServiceMode}
+                                            />
+                                            {selected.mode === 'current'
+                                                ? 'Machine exit'
+                                                : 'Overseas exit'}
+                                        </label>
+                                    ) : null}
+                                </div>
                                 {selected?.domains.length ? (
                                     <p className="text-xs text-muted-foreground">
                                         {selected.domains.join(', ')}
@@ -414,35 +380,36 @@ export const ExitsPage: FC = () => {
                             </CardHeader>
                             <CardContent className="flex max-h-[30rem] flex-col gap-2 overflow-y-auto pr-1">
                                 <p className="text-xs text-muted-foreground">
-                                    {mode === 'oversee'
-                                        ? `Click a node to route ${selected?.id === 'all' ? 'every service' : 'this service'} through it.`
-                                        : 'Routing through the current machine exit.'}
+                                    {selected?.mode === 'current'
+                                        ? 'Routing through the current machine exit.'
+                                        : 'Click a node to route this service through it.'}
                                 </p>
-                                {rowsActive.length === 0 ? (
-                                    <p className="text-sm text-muted-foreground">
-                                        No active node
-                                    </p>
+                                {selected?.active ? (
+                                    <NodeRow
+                                        node={selected.active}
+                                        active
+                                        refreshing={
+                                            refreshNode.isPending &&
+                                            refreshNode.variables === selected.active.label
+                                        }
+                                        onRefresh={refresh}
+                                        onSelect={
+                                            selected.mode === 'current'
+                                                ? undefined
+                                                : selectNode
+                                        }
+                                    />
                                 ) : (
-                                    rowsActive.map((node) => (
-                                        <NodeRow
-                                            key={node.label}
-                                            node={node}
-                                            active
-                                            refreshing={
-                                                refreshNode.isPending &&
-                                                refreshNode.variables === node.label
-                                            }
-                                            onRefresh={refresh}
-                                            onSelect={mode === 'oversee' ? selectNode : undefined}
-                                        />
-                                    ))
+                                    <p className="text-sm text-muted-foreground">
+                                        No exit currently passes this service.
+                                    </p>
                                 )}
-                                {rowsBackups.length > 0 && (
+                                {(selected?.backups.length ?? 0) > 0 && (
                                     <p className="mt-2 text-xs font-medium uppercase text-muted-foreground">
                                         Backups
                                     </p>
                                 )}
-                                {rowsBackups.map((node) => (
+                                {selected?.backups.map((node) => (
                                     <NodeRow
                                         key={node.label}
                                         node={node}
@@ -451,7 +418,11 @@ export const ExitsPage: FC = () => {
                                             refreshNode.variables === node.label
                                         }
                                         onRefresh={refresh}
-                                        onSelect={selectNode}
+                                        onSelect={
+                                            selected.mode === 'current'
+                                                ? undefined
+                                                : selectNode
+                                        }
                                     />
                                 ))}
                             </CardContent>
@@ -490,6 +461,46 @@ export const ExitsPage: FC = () => {
                                     setNewService({ ...newService, url: event.target.value })
                                 }
                             />
+                        </div>
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="svc-icon">Icon URL or upload (optional)</Label>
+                            <Input
+                                id="svc-icon"
+                                value={newService.icon}
+                                placeholder="https://…/icon.svg"
+                                onChange={(event) =>
+                                    setNewService({
+                                        ...newService,
+                                        icon: event.target.value,
+                                    })
+                                }
+                            />
+                            <Input
+                                type="file"
+                                accept="image/*"
+                                onChange={(event) => {
+                                    const file = event.target.files?.[0]
+                                    if (!file) return
+                                    if (file.size > 300_000) {
+                                        window.alert('Icon must be under 300 KB')
+                                        return
+                                    }
+                                    const reader = new FileReader()
+                                    reader.onload = () =>
+                                        setNewService((current) => ({
+                                            ...current,
+                                            icon: String(reader.result ?? ''),
+                                        }))
+                                    reader.readAsDataURL(file)
+                                }}
+                            />
+                            {newService.icon ? (
+                                <img
+                                    src={newService.icon}
+                                    alt=""
+                                    className="size-10 rounded object-contain"
+                                />
+                            ) : null}
                         </div>
                         <div className="grid gap-1.5">
                             <Label htmlFor="svc-domains">
