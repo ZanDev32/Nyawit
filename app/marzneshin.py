@@ -46,6 +46,10 @@ logger = logging.getLogger(__name__)
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     await nodes_startup()
+    try:
+        exit_routing.sync_probe_proxy(exit_routing.load_routing())
+    except Exception as exc:
+        logger.warning("cannot start byparr probe proxy: %s", exc)
     yield
     scheduler.shutdown()
 
