@@ -52,41 +52,47 @@ Each candidate gets a temporary local Xray SOCKS listener and is checked for:
 | `api.openai.com/v1/models` | HTTP 401 (reachable) |
 | `gemini.google.com` | HTTP 200 |
 
-Verdict is `PASS` only when both OpenAI checks succeed. Output is a Markdown
-table on stdout plus `bench/latest.md` and `bench/latest.json`.
+Verdict is `PASS` only when every target marked `required` returns HTTP 200.
+Targets default to the major AI services (ChatGPT, Claude, Gemini, Grok,
+Perplexity, Copilot, DeepSeek, Mistral, Meta AI, Poe) and can be overridden with
+`--targets` (JSON list of `{name, url, required}`). Each result carries a
+`checks` map. Output is a Markdown table on stdout plus `latest.md` and
+`latest.json`.
 
 Exit codes: `0` current exit healthy, `2` current failed but an alternative
 passed, `1` nothing passed.
 
-## Cron example (report only)
+## Scheduled runs
 
-```cron
-23 4 * * *  cd /path/to/marzneshin && python3 tools/exit_bench.py scrape --sources exits/sources.txt --output exits/candidates.json --saved ~/.config/xray-split/nodes.json >> bench/scrape.log 2>&1
-17 */6 * * * cd /path/to/marzneshin && python3 tools/exit_bench.py bench --current-config /var/lib/marznode/xray_config.json --saved ~/.config/xray-split/nodes.json --proposed exits/candidates.json --report-dir bench/ >> bench/cron.log 2>&1
-```
+The panel runs the benchmark itself; the image ships an `xray` binary. Settings
+live in `/var/lib/marzneshin/exit-bench/settings.json` and are edited from the
+dashboard: enable it and pick an interval (1-168 hours). A scheduler tick checks
+every minute and runs when due. Exits come from
+`/var/lib/marzneshin/exit-bench/exits.json`; targets from `targets.json`
+(defaults cover the major AI services).
 
 The tool never rewrites a node config and never restarts a service. Switching
 an exit stays a manual, reviewable change.
 
 ## Dashboard
 
-The panel exposes `GET /api/exits/bench` (sudo admin) and an **Exits** page under
-Management. It reads `EXIT_BENCH_REPORT` (default
-`/var/lib/marzneshin/exit-bench/latest.json`), so write the bench output there:
+The panel exposes these sudo-admin endpoints and an **Exits** page:
 
-```bash
-python3 tools/exit_bench.py bench ... --report-dir /tmp/exit-bench
-docker exec -i <marzneshin-container> sh -c \
-  'mkdir -p /var/lib/marzneshin/exit-bench && cat > /var/lib/marzneshin/exit-bench/latest.json' \
-  < /tmp/exit-bench/latest.json
-```
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/exits/bench` | latest report |
+| `GET /api/exits/bench/download` | report as a JSON attachment |
+| `POST /api/exits/run` | run the benchmark now (background) |
+| `GET/PUT /api/exits/settings` | schedule (enabled, interval_hours) |
+| `POST /api/exits/test` | test one URL through the first configured exit |
 
-No restart is needed; the page refetches every 60 seconds. The page has a manual
-**Refresh** button and a **Settings** panel (auto-refresh interval, only-failing
-filter, report path), persisted in browser localStorage. `/var/lib/marzneshin`
-is mounted read-only for the host user, so the `docker exec` write (container
-root) is the supported path. On this deployment Dokploy rebuilds the image on
-every push to `master`, including the dashboard.
+The page shows the report (dynamic target columns), a manual **Refresh**, **Run
+now** (polls until the background run finishes), **Download**, and a **Settings**
+sheet with the schedule and the custom site tester. `/var/lib/marzneshin` is
+root-owned for the host user, so host-side writes go through `docker exec`.
+
+Dokploy rebuilds the image on every push to `master`, including the dashboard
+and the bundled xray.
 
 ## Security
 
