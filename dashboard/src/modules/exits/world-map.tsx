@@ -1,13 +1,18 @@
-import { geoEquirectangular, geoPath, type GeoPermissibleObjects } from 'd3'
+import {
+    geoContains,
+    geoEquirectangular,
+    geoPath,
+    type GeoPermissibleObjects,
+} from 'd3'
 import { useMemo, type FC } from 'react'
 import landRaw from './land.geojson?raw'
 import type { ExitNode, ExitRoutingReport } from './api/routing.query'
 
 const WIDTH = 960
 const HEIGHT = 420
-const PADDING = 10
+const PADDING = 12
 
-const ONLINE = 'hsl(var(--success))'
+const ONLINE = 'hsl(var(--primary))'
 const OFFLINE = 'hsl(var(--destructive))'
 
 const world = JSON.parse(landRaw) as unknown as GeoPermissibleObjects
@@ -20,7 +25,24 @@ const projection = geoEquirectangular().fitExtent(
 )
 const landPath = geoPath(projection)(world) ?? ''
 
-const project = (lat: number | null, lon: number | null): [number, number] | null => {
+// Aceternity-style dotted world: sample a grid and keep points on land.
+const DOTS: [number, number][] = (() => {
+    const points: [number, number][] = []
+    const step = 2.8
+    for (let lat = -56; lat <= 84; lat += step) {
+        for (let lon = -180; lon <= 180; lon += step) {
+            if (!geoContains(world, [lon, lat])) continue
+            const point = projection([lon, lat])
+            if (point) points.push([point[0], point[1]])
+        }
+    }
+    return points
+})()
+
+const project = (
+    lat: number | null,
+    lon: number | null,
+): [number, number] | null => {
     if (typeof lat !== 'number' || typeof lon !== 'number') return null
     const projected = projection([lon, lat])
     return projected ? [projected[0], projected[1]] : null
@@ -36,7 +58,7 @@ const arcPath = (from: [number, number], to: [number, number]) => {
         px = -px
         py = -py
     }
-    const lift = Math.min(64, dist * 0.2)
+    const lift = Math.min(58, dist * 0.18)
     const c1x = from[0] + dx * 0.3 + px * lift
     const c1y = from[1] + dy * 0.3 + py * lift
     const c2x = from[0] + dx * 0.7 + px * lift
@@ -63,83 +85,94 @@ export const ExitWorldMap: FC<{ report: ExitRoutingReport }> = ({ report }) => {
             if (existing) existing.services.push(service.name)
             else grouped.set(node.label, { node, services: [service.name] })
         }
-        return Array.from(grouped.values()).flatMap<ActiveMarker>(({ node, services }) => {
-            const at = project(node.lat, node.lon)
-            if (!at) return []
-            return [
-                {
-                    node,
-                    services,
-                    at,
-                    online: node.online || Object.values(node.services).some(Boolean),
-                },
-            ]
-        })
+        return Array.from(grouped.values()).flatMap<ActiveMarker>(
+            ({ node, services }) => {
+                const at = project(node.lat, node.lon)
+                if (!at) return []
+                return [
+                    {
+                        node,
+                        services,
+                        at,
+                        online:
+                            node.online ||
+                            Object.values(node.services).some(Boolean),
+                    },
+                ]
+            },
+        )
     }, [report.services])
 
     return (
         <svg
             viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
             preserveAspectRatio="xMidYMid meet"
-            className="w-full h-auto"
+            className="h-auto w-full"
             role="img"
             aria-label="Exit routing map"
         >
-            <path
-                d={landPath}
-                fill="hsl(var(--muted))"
-                stroke="hsl(var(--border))"
-                strokeWidth={0.5}
-            />
+            <path d={landPath} fill="hsl(var(--muted))" fillOpacity={0.25} />
+
+            <g fill="currentColor" className="text-muted-foreground">
+                {DOTS.map(([x, y], index) => (
+                    <circle key={index} cx={x} cy={y} r={0.9} fillOpacity={0.35} />
+                ))}
+            </g>
 
             {vps &&
-                markers.map(({ node, services, at, online }) => (
-                    <path
-                        key={`arc-${node.label}`}
-                        d={arcPath(vps, at)}
-                        fill="none"
-                        stroke={online ? ONLINE : OFFLINE}
-                        strokeOpacity={0.12}
-                        strokeWidth={5}
-                        strokeLinecap="round"
-                    >
-                        <title>{`${node.label}: ${services.join(', ')}`}</title>
-                    </path>
-                ))}
-            {vps &&
-                markers.map(({ node, services, at, online }) => (
-                    <path
-                        key={`line-${node.label}`}
-                        d={arcPath(vps, at)}
-                        fill="none"
-                        stroke={online ? ONLINE : OFFLINE}
-                        strokeOpacity={0.65}
-                        strokeWidth={1.3}
-                        strokeLinecap="round"
-                    >
-                        <title>{`${node.label}: ${services.join(', ')}`}</title>
-                    </path>
-                ))}
+                markers.map(({ node, services, at, online }) => {
+                    const d = arcPath(vps, at)
+                    const stroke = online ? ONLINE : OFFLINE
+                    return (
+                        <g key={`arc-${node.label}`}>
+                            <path
+                                d={d}
+                                fill="none"
+                                stroke={stroke}
+                                strokeOpacity={0.12}
+                                strokeWidth={4}
+                                strokeLinecap="round"
+                            />
+                            <path
+                                d={d}
+                                fill="none"
+                                stroke={stroke}
+                                strokeOpacity={0.8}
+                                strokeWidth={1.4}
+                                strokeLinecap="round"
+                                strokeDasharray="6 5"
+                            >
+                                <animate
+                                    attributeName="stroke-dashoffset"
+                                    from="0"
+                                    to="-22"
+                                    dur="1.5s"
+                                    repeatCount="indefinite"
+                                />
+                                <title>{`${node.label}: ${services.join(', ')}`}</title>
+                            </path>
+                            <circle r={2.2} fill={stroke} fillOpacity={0.9}>
+                                <animateMotion
+                                    dur="4s"
+                                    repeatCount="indefinite"
+                                    path={d}
+                                />
+                            </circle>
+                        </g>
+                    )
+                })}
 
             {markers.map(({ node, services, at, online }) => (
-                <g key={node.label}>
+                <g key={`marker-${node.label}`}>
                     <title>{`${node.label} (${node.country}) — ${services.join(', ')}`}</title>
                     <circle
                         cx={at[0]}
                         cy={at[1]}
-                        r={4.5}
+                        r={3.6}
                         fill={online ? ONLINE : OFFLINE}
                         stroke="hsl(var(--card))"
                         strokeWidth={1.5}
                     />
-                    <text
-                        x={at[0] + 7}
-                        y={at[1] + 3}
-                        fontSize={9}
-                        fill="hsl(var(--muted-foreground))"
-                    >
-                        {node.country}
-                    </text>
                 </g>
             ))}
 
@@ -151,14 +184,32 @@ export const ExitWorldMap: FC<{ report: ExitRoutingReport }> = ({ report }) => {
                     <circle
                         cx={vps[0]}
                         cy={vps[1]}
-                        r={7}
+                        r={6}
                         fill="none"
                         stroke="hsl(var(--primary))"
-                        strokeWidth={1.5}
+                        strokeWidth={1.2}
+                    >
+                        <animate
+                            attributeName="r"
+                            values="4;11"
+                            dur="2.2s"
+                            repeatCount="indefinite"
+                        />
+                        <animate
+                            attributeName="opacity"
+                            values="0.7;0"
+                            dur="2.2s"
+                            repeatCount="indefinite"
+                        />
+                    </circle>
+                    <circle
+                        cx={vps[0]}
+                        cy={vps[1]}
+                        r={3}
+                        fill="hsl(var(--primary))"
                     />
-                    <circle cx={vps[0]} cy={vps[1]} r={3.5} fill="hsl(var(--primary))" />
                     <text
-                        x={vps[0] + 10}
+                        x={vps[0] + 9}
                         y={vps[1] + 3}
                         fontSize={10}
                         fontWeight={600}

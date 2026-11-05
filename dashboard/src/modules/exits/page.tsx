@@ -310,7 +310,7 @@ export const ExitsPage: FC = () => {
                                     </p>
                                 ) : null}
                             </CardHeader>
-                            <CardContent className="flex flex-col gap-2">
+                            <CardContent className="flex max-h-[30rem] flex-col gap-2 overflow-y-auto pr-1">
                                 <p className="text-xs text-muted-foreground">
                                     Click a node to route this service through it.
                                 </p>
