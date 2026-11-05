@@ -15,4 +15,5 @@ class ExitBenchResult(BaseModel):
 
 class ExitBenchReport(BaseModel):
     generated: str | None = None
+    report_path: str | None = None
     results: list[ExitBenchResult] = Field(default_factory=list)

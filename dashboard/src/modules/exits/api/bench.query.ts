@@ -15,14 +15,15 @@ export type ExitBenchResult = {
 
 export type ExitBenchReport = {
     generated: string | null
+    report_path?: string | null
     results: ExitBenchResult[]
 }
 
 export const ExitBenchQueryKey = 'exit-bench'
 
-export const useExitBenchQuery = () =>
+export const useExitBenchQuery = (refetchInterval = 60_000) =>
     useQuery({
         queryKey: [ExitBenchQueryKey],
         queryFn: () => fetch<ExitBenchReport>('/exits/bench'),
-        refetchInterval: 60_000,
+        refetchInterval: refetchInterval > 0 ? refetchInterval : false,
     })

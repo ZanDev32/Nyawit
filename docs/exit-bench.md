@@ -81,7 +81,9 @@ docker exec -i <marzneshin-container> sh -c \
   < /tmp/exit-bench/latest.json
 ```
 
-No restart is needed; the page refetches every 60 seconds. `/var/lib/marzneshin`
+No restart is needed; the page refetches every 60 seconds. The page has a manual
+**Refresh** button and a **Settings** panel (auto-refresh interval, only-failing
+filter, report path), persisted in browser localStorage. `/var/lib/marzneshin`
 is mounted read-only for the host user, so the `docker exec` write (container
 root) is the supported path. On this deployment Dokploy rebuilds the image on
 every push to `master`, including the dashboard.
