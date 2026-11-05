@@ -1,4 +1,14 @@
 import { Download, Globe, Play, RefreshCw, Settings2 } from 'lucide-react'
+import chatgptIcon from './icons/chatgpt.svg?raw'
+import claudeIcon from './icons/claude.svg?raw'
+import geminiIcon from './icons/gemini.svg?raw'
+import grokIcon from './icons/grok.svg?raw'
+import perplexityIcon from './icons/perplexity.svg?raw'
+import copilotIcon from './icons/copilot.svg?raw'
+import deepseekIcon from './icons/deepseek.svg?raw'
+import mistralIcon from './icons/mistral.svg?raw'
+import metaIcon from './icons/meta.svg?raw'
+import poeIcon from './icons/poe.svg?raw'
 import { useMemo, useState, type FC } from 'react'
 import {
     Badge,
@@ -32,30 +42,26 @@ import {
 } from './api/routing.query'
 import { ExitWorldMap } from './world-map'
 
-const SERVICE_DOMAINS: Record<string, string> = {
-    chatgpt: 'chatgpt.com',
-    claude: 'claude.ai',
-    gemini: 'gemini.google.com',
-    grok: 'grok.com',
-    perplexity: 'perplexity.ai',
-    copilot: 'copilot.microsoft.com',
-    deepseek: 'deepseek.com',
-    mistral: 'mistral.ai',
-    meta: 'meta.ai',
-    poe: 'poe.com',
+const SERVICE_ICONS: Record<string, string> = {
+    chatgpt: chatgptIcon,
+    claude: claudeIcon,
+    gemini: geminiIcon,
+    grok: grokIcon,
+    perplexity: perplexityIcon,
+    copilot: copilotIcon,
+    deepseek: deepseekIcon,
+    mistral: mistralIcon,
+    meta: metaIcon,
+    poe: poeIcon,
 }
 
-const ServiceFavicon: FC<{ id: string; domains: string[] }> = ({ id, domains }) => {
-    const [failed, setFailed] = useState(false)
-    const domain = domains[0] ?? SERVICE_DOMAINS[id] ?? ''
-    if (!domain || failed) return <Globe className="size-8" />
+const ProviderIcon: FC<{ id: string }> = ({ id }) => {
+    const svg = SERVICE_ICONS[id]
+    if (!svg) return <Globe className="size-8" />
     return (
-        <img
-            src={`https://www.google.com/s2/favicons?domain=${domain}&sz=64`}
-            alt=""
-            className="size-8 rounded"
-            loading="lazy"
-            onError={() => setFailed(true)}
+        <span
+            className="flex size-8 items-center justify-center text-foreground [&_svg]:size-8"
+            dangerouslySetInnerHTML={{ __html: svg }}
         />
     )
 }
@@ -283,10 +289,7 @@ export const ExitsPage: FC = () => {
                                                     : 'bg-destructive',
                                             )}
                                         />
-                                        <ServiceFavicon
-                                            id={service.id}
-                                            domains={service.domains}
-                                        />
+                                        <ProviderIcon id={service.id} />
                                         <span className="text-xs font-medium">
                                             {service.name}
                                         </span>
