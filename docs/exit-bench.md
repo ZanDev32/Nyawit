@@ -71,7 +71,8 @@ under **Exit sources**. Each scheduled run:
 
 1. scrapes those sources into `proposed.json` (skipping exits already in
    `exits.json`),
-2. benchmarks `exits.json` plus up to `max_proposed` new candidates,
+2. benchmarks `exits.json` plus a random sample of up to `max_proposed` new
+   candidates (so fresh nodes rotate across runs),
 3. writes `latest.json`.
 
 Scraped nodes are benchmarked only — they are never applied to a node

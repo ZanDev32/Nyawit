@@ -3,6 +3,7 @@
 import json
 import logging
 import os
+import random
 import subprocess
 import sys
 import threading
@@ -115,10 +116,19 @@ def run_bench():
         if os.path.exists(TARGETS):
             command += ["--targets", TARGETS]
         if os.path.exists(PROPOSED):
-            command += [
-                "--proposed", PROPOSED,
-                "--max-proposed", str(settings.get("max_proposed", 5)),
-            ]
+            try:
+                pool = read_json(PROPOSED, [])
+                count = max(0, int(settings.get("max_proposed", 5)))
+                if pool and count:
+                    sample = random.sample(pool, min(count, len(pool)))
+                    selected = os.path.join(DIR, "selected.json")
+                    write_json(selected, sample)
+                    command += [
+                        "--proposed", selected,
+                        "--max-proposed", str(len(sample)),
+                    ]
+            except Exception as exc:
+                logger.warning("cannot select proposed exits: %s", exc)
         logger.info("running exit benchmark")
         started = time.time()
         result = subprocess.run(
