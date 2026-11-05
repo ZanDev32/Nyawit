@@ -66,10 +66,17 @@ passed, `1` nothing passed.
 
 The panel runs the benchmark itself; the image ships an `xray` binary. Settings
 live in `/var/lib/marzneshin/exit-bench/settings.json` and are edited from the
-dashboard: enable it and pick an interval (1-168 hours). A scheduler tick checks
-every minute and runs when due. Exits come from
-`/var/lib/marzneshin/exit-bench/exits.json`; targets from `targets.json`
-(defaults cover the major AI services).
+dashboard: enable it, pick an interval (1-168 hours), and list subscription URLs
+under **Exit sources**. Each scheduled run:
+
+1. scrapes those sources into `proposed.json` (skipping exits already in
+   `exits.json`),
+2. benchmarks `exits.json` plus up to `max_proposed` new candidates,
+3. writes `latest.json`.
+
+Scraped nodes are benchmarked only — they are never applied to a node
+automatically. Targets come from `targets.json` (defaults cover the major AI
+services).
 
 The tool never rewrites a node config and never restarts a service. Switching
 an exit stays a manual, reviewable change.

@@ -22,6 +22,8 @@ class ExitBenchSettings(BaseModel):
     enabled: bool = False
     interval_hours: int = Field(default=6, ge=1, le=168)
     last_run: str | None = None
+    sources: list[str] = Field(default_factory=list)
+    max_proposed: int = Field(default=5, ge=0, le=20)
 
 
 class ExitTestRequest(BaseModel):

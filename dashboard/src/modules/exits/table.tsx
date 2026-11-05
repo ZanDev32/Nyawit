@@ -21,6 +21,7 @@ import {
     TableHead,
     TableHeader,
     TableRow,
+    Textarea,
 } from '@marzneshin/common/components'
 import { cn } from '@marzneshin/common/utils'
 import {
@@ -48,6 +49,8 @@ export const ExitBenchTable: FC = () => {
         enabled: false,
         interval_hours: 6,
         last_run: null,
+        sources: [],
+        max_proposed: 5,
     })
     const [saving, setSaving] = useState(false)
     const [running, setRunning] = useState(false)
@@ -250,6 +253,43 @@ export const ExitBenchTable: FC = () => {
                     <Button onClick={save} disabled={saving}>
                         {t('save')}
                     </Button>
+
+                    <div className="flex flex-col gap-2 border-t pt-4">
+                        <Label htmlFor="exit-sources">{t('sources')}</Label>
+                        <Textarea
+                            id="exit-sources"
+                            rows={4}
+                            value={settings.sources.join('\n')}
+                            placeholder="https://example.com/subscription"
+                            onChange={(event) =>
+                                setSettings({
+                                    ...settings,
+                                    sources: event.target.value
+                                        .split('\n')
+                                        .map((line) => line.trim())
+                                        .filter(Boolean),
+                                })
+                            }
+                        />
+                        <p className="text-xs text-muted-foreground">{t('sources_hint')}</p>
+                    </div>
+                    <div className="flex items-center justify-between gap-4">
+                        <Label htmlFor="exit-max-proposed">{t('max_proposed')}</Label>
+                        <Input
+                            id="exit-max-proposed"
+                            type="number"
+                            min={0}
+                            max={20}
+                            className="w-24"
+                            value={settings.max_proposed}
+                            onChange={(event) =>
+                                setSettings({
+                                    ...settings,
+                                    max_proposed: Number(event.target.value),
+                                })
+                            }
+                        />
+                    </div>
 
                     <div className="flex flex-col gap-2 border-t pt-4">
                         <Label htmlFor="exit-test-url">{t('custom_tester')}</Label>

@@ -238,5 +238,8 @@
   "custom_tester": "Custom site tester",
   "enabled": "Enabled",
   "interval": "Interval",
-  "last_run": "Last run"
+  "last_run": "Last run",
+  "sources": "Exit sources",
+  "sources_hint": "One subscription URL per line. Scraped exits are benchmarked but never applied automatically.",
+  "max_proposed": "Max proposed exits"
 }

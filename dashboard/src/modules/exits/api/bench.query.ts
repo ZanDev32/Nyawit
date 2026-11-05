@@ -23,6 +23,8 @@ export type ExitBenchSettings = {
     enabled: boolean
     interval_hours: number
     last_run: string | null
+    sources: string[]
+    max_proposed: number
 }
 
 export type ExitTestResult = {

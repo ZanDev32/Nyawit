@@ -16,10 +16,18 @@ EXITS = os.path.join(DIR, "exits.json")
 TARGETS = os.path.join(DIR, "targets.json")
 REPORT = os.path.join(DIR, "latest.json")
 SETTINGS = os.path.join(DIR, "settings.json")
+SOURCES = os.path.join(DIR, "sources.txt")
+PROPOSED = os.path.join(DIR, "proposed.json")
 TOOL = "/app/tools/exit_bench.py"
 XRAY = "/usr/local/bin/xray"
 
-DEFAULT_SETTINGS = {"enabled": False, "interval_hours": 6, "last_run": None}
+DEFAULT_SETTINGS = {
+    "enabled": False,
+    "interval_hours": 6,
+    "last_run": None,
+    "sources": [],
+    "max_proposed": 5,
+}
 _LOCK = threading.Lock()
 
 
@@ -46,11 +54,24 @@ def write_json(path, data):
 def load_settings():
     settings = dict(DEFAULT_SETTINGS)
     settings.update(read_json(SETTINGS, {}))
+    if not settings.get("sources") and os.path.exists(SOURCES):
+        try:
+            with open(SOURCES, "r", encoding="utf-8") as handle:
+                settings["sources"] = [
+                    line.strip()
+                    for line in handle
+                    if line.strip() and not line.startswith("#")
+                ]
+        except OSError:
+            settings["sources"] = []
     return settings
 
 
 def save_settings(settings):
     write_json(SETTINGS, settings)
+    sources = [url for url in settings.get("sources", []) if url]
+    with open(SOURCES, "w", encoding="utf-8") as handle:
+        handle.write("\n".join(sources) + ("\n" if sources else ""))
     return settings
 
 
@@ -67,6 +88,23 @@ def run_bench():
         if not os.path.exists(EXITS):
             logger.warning("exit benchmark skipped: %s missing", EXITS)
             return False
+        settings = load_settings()
+        if settings.get("sources"):
+            save_settings(settings)  # sync sources.txt for the scraper
+            logger.info("scraping exit sources")
+            scrape = subprocess.run(
+                [
+                    sys.executable, TOOL, "scrape",
+                    "--sources", SOURCES,
+                    "--output", PROPOSED,
+                    "--saved", EXITS,
+                ],
+                capture_output=True, text=True, timeout=180,
+            )
+            if scrape.returncode != 0:
+                logger.warning(
+                    "exit scrape failed: %s", (scrape.stderr or "")[-300:]
+                )
         command = [
             sys.executable, TOOL, "bench",
             "--exits", EXITS,
@@ -76,6 +114,11 @@ def run_bench():
         ]
         if os.path.exists(TARGETS):
             command += ["--targets", TARGETS]
+        if os.path.exists(PROPOSED):
+            command += [
+                "--proposed", PROPOSED,
+                "--max-proposed", str(settings.get("max_proposed", 5)),
+            ]
         logger.info("running exit benchmark")
         started = time.time()
         result = subprocess.run(
