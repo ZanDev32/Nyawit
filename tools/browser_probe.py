@@ -32,7 +32,7 @@ def main() -> int:
     payload = {
         "cmd": "request.get",
         "url": args.url,
-        "maxTimeout": max(15000, args.timeout * 1000),
+        "maxTimeout": max(120000, args.timeout * 1000),
     }
     try:
         request = urllib.request.Request(
@@ -40,7 +40,7 @@ def main() -> int:
             data=json.dumps(payload).encode(),
             headers={"Content-Type": "application/json"},
         )
-        raw = urllib.request.urlopen(request, timeout=args.timeout + 60).read()
+        raw = urllib.request.urlopen(request, timeout=args.timeout + 90).read()
         data = json.loads(raw)
         solution = data.get("solution") or {}
         html = (solution.get("response") or "").lower()

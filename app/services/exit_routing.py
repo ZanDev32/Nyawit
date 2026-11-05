@@ -51,6 +51,8 @@ XRAY = bench.XRAY
 
 CONFIG_FORMAT_JSON = 1
 PROBE_PORT = 20000
+BOT_SERVICES = {"claude", "copilot"}
+BOT_PROBE_TIMEOUT = 130
 PROBE_CONFIG = os.path.join(DIR, "probe-xray.json")
 _PROBE_PROC = None
 MAX_POOL = 48
@@ -311,7 +313,6 @@ def _run_bench(entries: list[dict], report_dir: str, timeout: int) -> dict:
         "--report-dir", report_dir,
         "--xray", XRAY,
         "--timeout", str(timeout),
-        "--browser",
     ]
     targets = _targets_file()
     if targets:
@@ -636,6 +637,51 @@ def vps_location() -> dict:
     return cached
 
 
+def _probe_bot_url(url: str) -> int | None:
+    try:
+        out = subprocess.run(
+            [
+                sys.executable, os.path.join(os.path.dirname(TOOL), "browser_probe.py"),
+                "--url", url,
+                "--timeout", str(BOT_PROBE_TIMEOUT),
+            ],
+            capture_output=True, text=True, timeout=BOT_PROBE_TIMEOUT + 90,
+        )
+        payload = json.loads((out.stdout or "").strip().splitlines()[-1])
+    except Exception as exc:
+        logger.warning("byparr probe failed: %s", exc)
+        return None
+    if payload.get("blocked"):
+        return 403
+    if payload.get("status") is None:
+        return None
+    return payload.get("status")
+
+
+async def probe_bot_services(pool: list[dict], routing: dict) -> None:
+    """Validate bot-protected services once per refresh via Byparr."""
+    targets = {t.get("name"): t.get("url") for t in _read(bench.TARGETS, [])}
+    by_label = {n["label"]: n for n in pool}
+    changed = False
+    for sid in BOT_SERVICES:
+        url = targets.get(sid)
+        if not url:
+            continue
+        status = await asyncio.to_thread(_probe_bot_url, url)
+        state = routing.get("services", {}).get(sid) or {}
+        label = state.get("active")
+        node = by_label.get(label)
+        if node is None:
+            continue
+        node.setdefault("checks", {})[sid] = status
+        node["coverage"] = sum(1 for k, v in node["checks"].items() if _ok(k, v))
+        node["seen"] = now_iso()
+        changed = True
+        logger.info("byparr probe %s -> %s", sid, status)
+    if changed:
+        _write(NODES, pool)
+
+
 async def full_refresh(reason: str = "schedule") -> dict:
     """Scrape, benchmark the pool plus candidates, reconcile, apply."""
     global _MUTATING
@@ -675,6 +721,7 @@ async def full_refresh(reason: str = "schedule") -> dict:
                 pass
             _write(ROUTING, routing)
             await apply_routing(pool, routing)
+            await probe_bot_services(pool, routing)
             logger.info("exit refresh done: %d nodes", len(pool))
             return routing
         finally:
@@ -709,6 +756,8 @@ async def health_check() -> None:
         results = {r.get("label"): r for r in report.get("results", [])}
         changed = False
         for sid, label in list(active.items()):
+            if sid in BOT_SERVICES:
+                continue
             item = results.get(label) or {}
             status = (item.get("checks") or {}).get(sid)
             if _ok(sid, status):
