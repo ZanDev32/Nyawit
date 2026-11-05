@@ -52,7 +52,7 @@ XRAY = bench.XRAY
 CONFIG_FORMAT_JSON = 1
 PROBE_PORT = 20000
 BOT_SERVICES = {"claude", "copilot"}
-BOT_PROBE_TIMEOUT = 130
+BOT_PROBE_TIMEOUT = 200
 PROBE_CONFIG = os.path.join(DIR, "probe-xray.json")
 _PROBE_PROC = None
 MAX_POOL = 48
@@ -669,6 +669,8 @@ async def probe_bot_services(pool: list[dict], routing: dict) -> None:
         if not url:
             continue
         status = await asyncio.to_thread(_probe_bot_url, url)
+        if status != 200:
+            status = await asyncio.to_thread(_probe_bot_url, url)
         state = routing.get("services", {}).get(sid) or {}
         label = state.get("active")
         node = by_label.get(label)
