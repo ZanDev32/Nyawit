@@ -94,3 +94,17 @@ export const useRefreshExitNodeMutation = () => {
             queryClient.invalidateQueries({ queryKey: [ExitRoutingQueryKey] }),
     })
 }
+
+
+export const useSetServiceActiveMutation = () => {
+    const queryClient = useQueryClient()
+    return useMutation({
+        mutationFn: ({ serviceId, label }: { serviceId: string; label: string }) =>
+            fetch<ExitRoutingReport>(
+                `/exits/services/${encodeURIComponent(serviceId)}/active`,
+                { method: 'POST', body: { label } },
+            ),
+        onSuccess: () =>
+            queryClient.invalidateQueries({ queryKey: [ExitRoutingQueryKey] }),
+    })
+}

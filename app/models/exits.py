@@ -66,3 +66,7 @@ class ExitRoutingReport(BaseModel):
     vps: dict = Field(default_factory=dict)
     services: list[ExitServiceInfo] = Field(default_factory=list)
     nodes: list[ExitNodeInfo] = Field(default_factory=list)
+
+
+class ExitSetActiveRequest(BaseModel):
+    label: str

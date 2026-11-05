@@ -10,6 +10,7 @@ from app.models.exits import (
     ExitBenchReport,
     ExitBenchSettings,
     ExitRoutingReport,
+    ExitSetActiveRequest,
     ExitTestRequest,
     ExitTestResult,
 )
@@ -85,3 +86,16 @@ def test_site(admin: SudoAdminDep, payload: ExitTestRequest):
         )
     result = exit_bench.run_test(payload.url)
     return ExitTestResult(**result)
+
+
+@router.post("/services/{service_id}/active", response_model=ExitRoutingReport)
+async def set_exit_service_active(
+    admin: SudoAdminDep, service_id: str, payload: ExitSetActiveRequest
+):
+    routing = exit_routing.set_active(service_id, payload.label)
+    if routing is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "node or service not found")
+    await exit_routing.apply_routing(exit_routing.load_nodes(), routing)
+    return ExitRoutingReport.model_validate(
+        await asyncio.to_thread(exit_routing.routing_payload)
+    )

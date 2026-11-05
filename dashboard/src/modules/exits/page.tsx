@@ -1,21 +1,4 @@
-import {
-    Bot,
-    Brain,
-    Download,
-    Facebook,
-    Gem,
-    Github,
-    Globe,
-    MessageSquare,
-    Play,
-    RefreshCw,
-    Search,
-    Settings2,
-    Sparkles,
-    Wind,
-    Zap,
-    type LucideIcon,
-} from 'lucide-react'
+import { Download, Globe, Play, RefreshCw, Settings2 } from 'lucide-react'
 import { useMemo, useState, type FC } from 'react'
 import {
     Badge,
@@ -41,6 +24,7 @@ import {
     useExitRoutingQuery,
     useExitSettingsQuery,
     useRefreshExitNodeMutation,
+    useSetServiceActiveMutation,
     useRunExitRoutingMutation,
     useUpdateExitSettingsMutation,
     type ExitNode,
@@ -48,17 +32,32 @@ import {
 } from './api/routing.query'
 import { ExitWorldMap } from './world-map'
 
-const SERVICE_ICONS: Record<string, LucideIcon> = {
-    chatgpt: Bot,
-    claude: Sparkles,
-    gemini: Gem,
-    grok: Zap,
-    perplexity: Search,
-    copilot: Github,
-    deepseek: Brain,
-    mistral: Wind,
-    meta: Facebook,
-    poe: MessageSquare,
+const SERVICE_DOMAINS: Record<string, string> = {
+    chatgpt: 'chatgpt.com',
+    claude: 'claude.ai',
+    gemini: 'gemini.google.com',
+    grok: 'grok.com',
+    perplexity: 'perplexity.ai',
+    copilot: 'copilot.microsoft.com',
+    deepseek: 'deepseek.com',
+    mistral: 'mistral.ai',
+    meta: 'meta.ai',
+    poe: 'poe.com',
+}
+
+const ServiceFavicon: FC<{ id: string; domains: string[] }> = ({ id, domains }) => {
+    const [failed, setFailed] = useState(false)
+    const domain = domains[0] ?? SERVICE_DOMAINS[id] ?? ''
+    if (!domain || failed) return <Globe className="size-8" />
+    return (
+        <img
+            src={`https://www.google.com/s2/favicons?domain=${domain}&sz=64`}
+            alt=""
+            className="size-8 rounded"
+            loading="lazy"
+            onError={() => setFailed(true)}
+        />
+    )
 }
 
 const EMPTY_SETTINGS: ExitSettings = {
@@ -81,13 +80,35 @@ type NodeRowProps = {
     active?: boolean
     refreshing: boolean
     onRefresh: (label: string) => void
+    onSelect?: (label: string) => void
 }
 
-const NodeRow: FC<NodeRowProps> = ({ node, active, refreshing, onRefresh }) => (
+const NodeRow: FC<NodeRowProps> = ({
+    node,
+    active,
+    refreshing,
+    onRefresh,
+    onSelect,
+}) => (
     <div
+        role={onSelect ? 'button' : undefined}
+        tabIndex={onSelect ? 0 : undefined}
+        onClick={onSelect ? () => onSelect(node.label) : undefined}
+        onKeyDown={
+            onSelect
+                ? (event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault()
+                          onSelect(node.label)
+                      }
+                  }
+                : undefined
+        }
+        title={onSelect ? 'Click to route this service through this node' : undefined}
         className={cn(
-            'flex items-center gap-2 rounded-md border p-2',
+            'flex items-center gap-2 rounded-md border p-2 transition-colors',
             active && 'border-primary/50 bg-accent/40',
+            onSelect && 'cursor-pointer hover:bg-accent/60',
         )}
     >
         <span
@@ -121,7 +142,10 @@ const NodeRow: FC<NodeRowProps> = ({ node, active, refreshing, onRefresh }) => (
                 className="size-7"
                 aria-label={`Refresh ${node.label}`}
                 disabled={refreshing}
-                onClick={() => onRefresh(node.label)}
+                onClick={(event) => {
+                    event.stopPropagation()
+                    onRefresh(node.label)
+                }}
             >
                 <RefreshCw className={cn('size-3.5', refreshing && 'animate-spin')} />
             </Button>
@@ -135,6 +159,7 @@ export const ExitsPage: FC = () => {
     const updateSettings = useUpdateExitSettingsMutation()
     const runRouting = useRunExitRoutingMutation()
     const refreshNode = useRefreshExitNodeMutation()
+    const setActive = useSetServiceActiveMutation()
 
     const [selectedId, setSelectedId] = useState<string | null>(null)
     const [settingsOpen, setSettingsOpen] = useState(false)
@@ -177,6 +202,9 @@ export const ExitsPage: FC = () => {
     }
 
     const refresh = (label: string) => refreshNode.mutate(label)
+    const selectNode = (label: string) => {
+        if (selected) setActive.mutate({ serviceId: selected.id, label })
+    }
 
     if (isLoading && !data) return <Loading />
 
@@ -234,7 +262,6 @@ export const ExitsPage: FC = () => {
                     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
                         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
                             {data.services.map((service) => {
-                                const Icon = SERVICE_ICONS[service.id] ?? Globe
                                 const isSelected = selected?.id === service.id
                                 return (
                                     <button
@@ -256,7 +283,10 @@ export const ExitsPage: FC = () => {
                                                     : 'bg-destructive',
                                             )}
                                         />
-                                        <Icon className="size-6" />
+                                        <ServiceFavicon
+                                            id={service.id}
+                                            domains={service.domains}
+                                        />
                                         <span className="text-xs font-medium">
                                             {service.name}
                                         </span>
@@ -277,6 +307,9 @@ export const ExitsPage: FC = () => {
                                 ) : null}
                             </CardHeader>
                             <CardContent className="flex flex-col gap-2">
+                                <p className="text-xs text-muted-foreground">
+                                    Click a node to route this service through it.
+                                </p>
                                 {selected?.active ? (
                                     <NodeRow
                                         node={selected.active}
@@ -286,6 +319,7 @@ export const ExitsPage: FC = () => {
                                             refreshNode.variables === selected.active.label
                                         }
                                         onRefresh={refresh}
+                                        onSelect={selectNode}
                                     />
                                 ) : (
                                     <p className="text-sm text-muted-foreground">
@@ -307,6 +341,7 @@ export const ExitsPage: FC = () => {
                                             refreshNode.variables === node.label
                                         }
                                         onRefresh={refresh}
+                                        onSelect={selectNode}
                                     />
                                 ))}
                             </CardContent>

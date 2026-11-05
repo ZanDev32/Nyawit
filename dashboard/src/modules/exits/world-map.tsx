@@ -30,17 +30,18 @@ const arcPath = (from: [number, number], to: [number, number]) => {
     const dx = to[0] - from[0]
     const dy = to[1] - from[1]
     const dist = Math.hypot(dx, dy) || 1
-    // perpendicular, forced upwards on screen so the arc reads as a parabola
     let px = -dy / dist
     let py = dx / dist
     if (py > 0) {
         px = -px
         py = -py
     }
-    const lift = Math.min(130, dist * 0.32)
-    const cx = (from[0] + to[0]) / 2 + px * lift
-    const cy = (from[1] + to[1]) / 2 + py * lift
-    return `M ${from[0]} ${from[1]} Q ${cx} ${cy} ${to[0]} ${to[1]}`
+    const lift = Math.min(64, dist * 0.2)
+    const c1x = from[0] + dx * 0.3 + px * lift
+    const c1y = from[1] + dy * 0.3 + py * lift
+    const c2x = from[0] + dx * 0.7 + px * lift
+    const c2y = from[1] + dy * 0.7 + py * lift
+    return `M ${from[0]} ${from[1]} C ${c1x} ${c1y} ${c2x} ${c2y} ${to[0]} ${to[1]}`
 }
 
 type ActiveMarker = {
@@ -98,8 +99,23 @@ export const ExitWorldMap: FC<{ report: ExitRoutingReport }> = ({ report }) => {
                         d={arcPath(vps, at)}
                         fill="none"
                         stroke={online ? ONLINE : OFFLINE}
-                        strokeOpacity={0.45}
-                        strokeWidth={1.2}
+                        strokeOpacity={0.12}
+                        strokeWidth={5}
+                        strokeLinecap="round"
+                    >
+                        <title>{`${node.label}: ${services.join(', ')}`}</title>
+                    </path>
+                ))}
+            {vps &&
+                markers.map(({ node, services, at, online }) => (
+                    <path
+                        key={`line-${node.label}`}
+                        d={arcPath(vps, at)}
+                        fill="none"
+                        stroke={online ? ONLINE : OFFLINE}
+                        strokeOpacity={0.65}
+                        strokeWidth={1.3}
+                        strokeLinecap="round"
                     >
                         <title>{`${node.label}: ${services.join(', ')}`}</title>
                     </path>
@@ -130,7 +146,7 @@ export const ExitWorldMap: FC<{ report: ExitRoutingReport }> = ({ report }) => {
             {vps && (
                 <g>
                     <title>
-                        {`VPS${report.vps.city ? ` (${report.vps.city})` : ''}`}
+                        {`Gateway${report.vps.city ? ` (${report.vps.city})` : ''}`}
                     </title>
                     <circle
                         cx={vps[0]}
@@ -148,7 +164,7 @@ export const ExitWorldMap: FC<{ report: ExitRoutingReport }> = ({ report }) => {
                         fontWeight={600}
                         fill="hsl(var(--foreground))"
                     >
-                        VPS
+                        Gateway
                     </text>
                 </g>
             )}
