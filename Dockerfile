@@ -16,10 +16,6 @@ ENV PYTHONUNBUFFERED=1
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends curl ca-certificates \
-      libgtk-3-0t64 libdbus-glib-1-2 libxt6t64 libasound2t64 libx11-xcb1 \
-      libxcomposite1 libxdamage1 libxrandr2 libatk1.0-0t64 libatk-bridge2.0-0t64 \
-      libcups2t64 libdrm2 libgbm1 libnspr4 libnss3 libpango-1.0-0 libxfixes3 \
-      libxkbcommon0 libxshmfence1 \
  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
@@ -43,7 +39,5 @@ zipfile.ZipFile(io.BytesIO(data)).extract("xray", "/usr/local/bin")
 PY
 RUN chmod +x /usr/local/bin/xray
 
-RUN pip install --no-cache-dir camoufox \
- && python3 -m camoufox fetch
 
 CMD ["sh", "-c", "alembic upgrade head && python3 main.py"]

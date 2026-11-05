@@ -14,6 +14,14 @@ services:
     volumes:
       - /var/lib/marzneshin:/var/lib/marzneshin
 
+  byparr:
+    image: ghcr.io/thephaseless/byparr:latest
+    restart: always
+    environment:
+      PROXY_SERVER: socks5://marzneshin:20000
+    depends_on:
+      - marzneshin
+
   marznode:
     image: dawsh/marznode:latest
     restart: always

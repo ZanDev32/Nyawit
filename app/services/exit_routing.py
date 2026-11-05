@@ -50,6 +50,9 @@ TOOL = bench.TOOL
 XRAY = bench.XRAY
 
 CONFIG_FORMAT_JSON = 1
+PROBE_PORT = 20000
+PROBE_CONFIG = os.path.join(DIR, "probe-xray.json")
+_PROBE_PROC = None
 MAX_POOL = 48
 MAX_CANDIDATES = 24
 
@@ -482,6 +485,60 @@ async def _push_config(config: dict) -> bool:
     return ok
 
 
+def _probe_outbound(routing: dict) -> dict | None:
+    pool = load_nodes()
+    by_label = {n["label"]: n for n in pool}
+    for sid in ("claude", "chatgpt", "grok", "copilot"):
+        state = routing.get("services", {}).get(sid) or {}
+        if get_mode(routing, sid) != "oversee":
+            continue
+        label = state.get("active")
+        if label in by_label:
+            return by_label[label].get("outbound")
+    current = next((n for n in pool if n["label"].startswith("current")), None)
+    return (current or {}).get("outbound")
+
+
+def sync_probe_proxy(routing: dict) -> None:
+    """Restart the SOCKS listener Byparr uses for bot-protected probes."""
+    global _PROBE_PROC
+    outbound = _probe_outbound(routing)
+    if not outbound:
+        return
+    config = {
+        "log": {"loglevel": "warning"},
+        "inbounds": [
+            {
+                "tag": "probe-in",
+                "listen": "0.0.0.0",
+                "port": PROBE_PORT,
+                "protocol": "socks",
+                "settings": {"udp": False},
+            }
+        ],
+        "outbounds": [
+            dict(outbound, tag="probe-out"),
+            {"protocol": "freedom", "tag": "direct"},
+        ],
+    }
+    try:
+        _write(PROBE_CONFIG, config)
+        if _PROBE_PROC is not None and _PROBE_PROC.poll() is None:
+            _PROBE_PROC.terminate()
+            try:
+                _PROBE_PROC.wait(timeout=5)
+            except Exception:
+                _PROBE_PROC.kill()
+        _PROBE_PROC = subprocess.Popen(
+            [XRAY, "run", "-config", PROBE_CONFIG],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        logger.info("byparr probe proxy synced")
+    except Exception as exc:
+        logger.warning("cannot start byparr probe proxy: %s", exc)
+
+
 async def apply_routing(pool: list[dict], routing: dict) -> bool:
     node = next(iter(marznode.nodes.values()), None)
     if node is None:
@@ -510,6 +567,7 @@ async def apply_routing(pool: list[dict], routing: dict) -> bool:
     routing["config_hash"] = digest
     routing["applied"] = now_iso()
     _write(ROUTING, routing)
+    sync_probe_proxy(routing)
     logger.info("exit routing applied")
     return True
 

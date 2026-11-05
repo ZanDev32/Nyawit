@@ -1,13 +1,15 @@
-"""Probe one URL with Camoufox through an exit SOCKS listener.
+"""Probe one URL through Byparr (Cloudflare solver).
 
 Prints one JSON object: {"status": int|null, "blocked": bool, "title": str, "error": str}
+The Byparr service uses the proxy configured in its environment (see compose).
 """
 
 import argparse
 import json
 import os
+import urllib.request
 
-os.environ.setdefault("MOZ_DISABLE_CONTENT_SANDBOX", "1")
+BYPARR_URL = os.environ.get("BYPARR_URL", "http://byparr:8191/v1")
 
 BLOCK_MARKERS = (
     "just a moment",
@@ -22,40 +24,29 @@ BLOCK_MARKERS = (
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--url", required=True)
-    parser.add_argument("--proxy-port", type=int, default=0)
+    parser.add_argument("--proxy-port", type=int, default=0,
+                        help="unused; kept for bench compatibility")
     parser.add_argument("--timeout", type=int, default=25)
     args = parser.parse_args()
 
-    try:
-        from camoufox.sync_api import Camoufox
-    except Exception as exc:  # browser not installed
-        print(json.dumps({"status": None, "blocked": False, "error": f"camoufox: {exc}"}))
-        return 0
-
-    options = {
-        "headless": True,
-        "firefox_user_prefs": {"security.sandbox.content.level": 0},
+    payload = {
+        "cmd": "request.get",
+        "url": args.url,
+        "maxTimeout": max(15000, args.timeout * 1000),
     }
-    if args.proxy_port:
-        options["proxy"] = {"server": f"socks5://127.0.0.1:{args.proxy_port}"}
-
     try:
-        with Camoufox(**options) as browser:
-            page = browser.new_page()
-            response = page.goto(
-                args.url, wait_until="domcontentloaded", timeout=args.timeout * 1000
-            )
-            html = page.content().lower()
-            blocked = any(marker in html for marker in BLOCK_MARKERS)
-            print(
-                json.dumps(
-                    {
-                        "status": response.status if response else None,
-                        "blocked": blocked,
-                        "title": page.title()[:120],
-                    }
-                )
-            )
+        request = urllib.request.Request(
+            BYPARR_URL,
+            data=json.dumps(payload).encode(),
+            headers={"Content-Type": "application/json"},
+        )
+        raw = urllib.request.urlopen(request, timeout=args.timeout + 60).read()
+        data = json.loads(raw)
+        solution = data.get("solution") or {}
+        html = (solution.get("response") or "").lower()
+        status = solution.get("status")
+        blocked = any(marker in html for marker in BLOCK_MARKERS)
+        print(json.dumps({"status": status, "blocked": blocked, "title": ""}))
     except Exception as exc:
         print(json.dumps({"status": None, "blocked": False, "error": str(exc)[:200]}))
     return 0
