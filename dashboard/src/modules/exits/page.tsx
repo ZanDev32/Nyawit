@@ -1,0 +1,434 @@
+import {
+    Bot,
+    Brain,
+    Download,
+    Facebook,
+    Gem,
+    Github,
+    Globe,
+    MessageSquare,
+    Play,
+    RefreshCw,
+    Search,
+    Settings2,
+    Sparkles,
+    Wind,
+    Zap,
+    type LucideIcon,
+} from 'lucide-react'
+import { useMemo, useState, type FC } from 'react'
+import {
+    Badge,
+    Button,
+    Card,
+    CardContent,
+    CardHeader,
+    CardTitle,
+    Dialog,
+    DialogContent,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    Input,
+    Label,
+    Loading,
+    Switch,
+    Textarea,
+} from '@marzneshin/common/components'
+import { cn } from '@marzneshin/common/utils'
+import { downloadExitReport } from './api'
+import {
+    useExitRoutingQuery,
+    useExitSettingsQuery,
+    useRefreshExitNodeMutation,
+    useRunExitRoutingMutation,
+    useUpdateExitSettingsMutation,
+    type ExitNode,
+    type ExitSettings,
+} from './api/routing.query'
+import { ExitWorldMap } from './world-map'
+
+const SERVICE_ICONS: Record<string, LucideIcon> = {
+    chatgpt: Bot,
+    claude: Sparkles,
+    gemini: Gem,
+    grok: Zap,
+    perplexity: Search,
+    copilot: Github,
+    deepseek: Brain,
+    mistral: Wind,
+    meta: Facebook,
+    poe: MessageSquare,
+}
+
+const EMPTY_SETTINGS: ExitSettings = {
+    enabled: false,
+    interval_hours: 3,
+    health_minutes: 5,
+    last_run: null,
+    sources: [],
+    max_proposed: 24,
+    backups_per_service: 8,
+}
+
+const toNumber = (value: string, fallback: number) => {
+    const parsed = Number(value)
+    return Number.isFinite(parsed) ? parsed : fallback
+}
+
+type NodeRowProps = {
+    node: ExitNode
+    active?: boolean
+    refreshing: boolean
+    onRefresh: (label: string) => void
+}
+
+const NodeRow: FC<NodeRowProps> = ({ node, active, refreshing, onRefresh }) => (
+    <div
+        className={cn(
+            'flex items-center gap-2 rounded-md border p-2',
+            active && 'border-primary/50 bg-accent/40',
+        )}
+    >
+        <span
+            className={cn(
+                'size-2 shrink-0 rounded-full',
+                node.online ? 'bg-emerald-500' : 'bg-destructive',
+            )}
+        />
+        <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5">
+                <span className="truncate text-sm font-medium">{node.label}</span>
+                {active && (
+                    <Badge variant="outline" className="px-1.5 py-0 text-[10px]">
+                        active
+                    </Badge>
+                )}
+            </div>
+            <p className="truncate text-xs text-muted-foreground">{node.server}</p>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+            <span className="hidden text-xs text-muted-foreground sm:inline">
+                {node.country}
+                {node.city ? ` · ${node.city}` : ''}
+            </span>
+            <Badge variant="secondary" className="text-[10px]">
+                {node.coverage}
+            </Badge>
+            <Button
+                variant="ghost"
+                size="icon"
+                className="size-7"
+                aria-label={`Refresh ${node.label}`}
+                disabled={refreshing}
+                onClick={() => onRefresh(node.label)}
+            >
+                <RefreshCw className={cn('size-3.5', refreshing && 'animate-spin')} />
+            </Button>
+        </div>
+    </div>
+)
+
+export const ExitsPage: FC = () => {
+    const { data, isLoading, isError } = useExitRoutingQuery()
+    const { data: settings } = useExitSettingsQuery()
+    const updateSettings = useUpdateExitSettingsMutation()
+    const runRouting = useRunExitRoutingMutation()
+    const refreshNode = useRefreshExitNodeMutation()
+
+    const [selectedId, setSelectedId] = useState<string | null>(null)
+    const [settingsOpen, setSettingsOpen] = useState(false)
+    const [draft, setDraft] = useState<ExitSettings>(EMPTY_SETTINGS)
+    const [sourcesText, setSourcesText] = useState('')
+    const [downloading, setDownloading] = useState(false)
+
+    const selected = useMemo(
+        () =>
+            data?.services.find((service) => service.id === selectedId) ??
+            data?.services[0] ??
+            null,
+        [data, selectedId],
+    )
+
+    const openSettings = () => {
+        const current = settings ?? EMPTY_SETTINGS
+        setDraft(current)
+        setSourcesText(current.sources.join('\n'))
+        setSettingsOpen(true)
+    }
+
+    const saveSettings = () => {
+        updateSettings.mutate(
+            {
+                ...draft,
+                sources: sourcesText
+                    .split('\n')
+                    .map((line) => line.trim())
+                    .filter(Boolean),
+            },
+            { onSuccess: () => setSettingsOpen(false) },
+        )
+    }
+
+    const download = async () => {
+        setDownloading(true)
+        await downloadExitReport().catch(() => undefined)
+        setDownloading(false)
+    }
+
+    const refresh = (label: string) => refreshNode.mutate(label)
+
+    if (isLoading && !data) return <Loading />
+
+    return (
+        <div className="flex w-full flex-col gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm text-muted-foreground">
+                    {data?.updated
+                        ? `Updated: ${new Date(data.updated).toLocaleString()}`
+                        : 'Never updated'}
+                    {data?.last_full
+                        ? ` · Last full run: ${new Date(data.last_full).toLocaleString()}`
+                        : ''}
+                </p>
+                <div className="flex items-center gap-2">
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={runRouting.isPending}
+                        onClick={() => runRouting.mutate()}
+                    >
+                        <Play className="size-4" />
+                        Run now
+                    </Button>
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={downloading}
+                        onClick={download}
+                    >
+                        <Download className="size-4" />
+                        Download
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={openSettings}>
+                        <Settings2 className="size-4" />
+                        Settings
+                    </Button>
+                </div>
+            </div>
+
+            {isError && (
+                <p className="text-sm text-destructive">
+                    Failed to load exit routing data.
+                </p>
+            )}
+
+            {data && (
+                <>
+                    <Card>
+                        <CardContent className="overflow-hidden rounded-lg p-1">
+                            <ExitWorldMap report={data} />
+                        </CardContent>
+                    </Card>
+
+                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
+                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+                            {data.services.map((service) => {
+                                const Icon = SERVICE_ICONS[service.id] ?? Globe
+                                const isSelected = selected?.id === service.id
+                                return (
+                                    <button
+                                        key={service.id}
+                                        type="button"
+                                        onClick={() => setSelectedId(service.id)}
+                                        aria-pressed={isSelected}
+                                        className={cn(
+                                            'relative flex aspect-square flex-col items-center justify-center gap-2 rounded-lg border bg-card p-2 text-center transition-colors hover:bg-accent',
+                                            isSelected &&
+                                                'border-primary ring-1 ring-primary',
+                                        )}
+                                    >
+                                        <span
+                                            className={cn(
+                                                'absolute right-2 top-2 size-2 rounded-full',
+                                                service.active
+                                                    ? 'bg-emerald-500'
+                                                    : 'bg-destructive',
+                                            )}
+                                        />
+                                        <Icon className="size-6" />
+                                        <span className="text-xs font-medium">
+                                            {service.name}
+                                        </span>
+                                    </button>
+                                )
+                            })}
+                        </div>
+
+                        <Card className="h-fit">
+                            <CardHeader className="pb-2">
+                                <CardTitle className="text-lg">
+                                    {selected?.name ?? 'No service selected'}
+                                </CardTitle>
+                                {selected?.domains.length ? (
+                                    <p className="text-xs text-muted-foreground">
+                                        {selected.domains.join(', ')}
+                                    </p>
+                                ) : null}
+                            </CardHeader>
+                            <CardContent className="flex flex-col gap-2">
+                                {selected?.active ? (
+                                    <NodeRow
+                                        node={selected.active}
+                                        active
+                                        refreshing={
+                                            refreshNode.isPending &&
+                                            refreshNode.variables === selected.active.label
+                                        }
+                                        onRefresh={refresh}
+                                    />
+                                ) : (
+                                    <p className="text-sm text-muted-foreground">
+                                        No active node
+                                    </p>
+                                )}
+
+                                {(selected?.backups.length ?? 0) > 0 && (
+                                    <p className="mt-2 text-xs font-medium uppercase text-muted-foreground">
+                                        Backups
+                                    </p>
+                                )}
+                                {selected?.backups.map((node) => (
+                                    <NodeRow
+                                        key={node.label}
+                                        node={node}
+                                        refreshing={
+                                            refreshNode.isPending &&
+                                            refreshNode.variables === node.label
+                                        }
+                                        onRefresh={refresh}
+                                    />
+                                ))}
+                            </CardContent>
+                        </Card>
+                    </div>
+                </>
+            )}
+
+            <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
+                <DialogContent className="sm:max-w-[32rem]">
+                    <DialogHeader>
+                        <DialogTitle>Exit routing settings</DialogTitle>
+                    </DialogHeader>
+                    <div className="grid gap-4 py-2">
+                        <div className="flex items-center justify-between gap-2">
+                            <Label htmlFor="exit-enabled">Enabled</Label>
+                            <Switch
+                                id="exit-enabled"
+                                checked={draft.enabled}
+                                onCheckedChange={(checked) =>
+                                    setDraft({ ...draft, enabled: checked })
+                                }
+                            />
+                        </div>
+                        <div className="grid grid-cols-2 gap-3">
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="exit-interval">Interval (hours)</Label>
+                                <Input
+                                    id="exit-interval"
+                                    type="number"
+                                    min={1}
+                                    max={168}
+                                    value={draft.interval_hours}
+                                    onChange={(event) =>
+                                        setDraft({
+                                            ...draft,
+                                            interval_hours: toNumber(
+                                                event.target.value,
+                                                draft.interval_hours,
+                                            ),
+                                        })
+                                    }
+                                />
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="exit-health">Health (minutes)</Label>
+                                <Input
+                                    id="exit-health"
+                                    type="number"
+                                    min={1}
+                                    max={120}
+                                    value={draft.health_minutes}
+                                    onChange={(event) =>
+                                        setDraft({
+                                            ...draft,
+                                            health_minutes: toNumber(
+                                                event.target.value,
+                                                draft.health_minutes,
+                                            ),
+                                        })
+                                    }
+                                />
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="exit-backups">Backups per service</Label>
+                                <Input
+                                    id="exit-backups"
+                                    type="number"
+                                    min={1}
+                                    max={16}
+                                    value={draft.backups_per_service}
+                                    onChange={(event) =>
+                                        setDraft({
+                                            ...draft,
+                                            backups_per_service: toNumber(
+                                                event.target.value,
+                                                draft.backups_per_service,
+                                            ),
+                                        })
+                                    }
+                                />
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="exit-max">Max proposed</Label>
+                                <Input
+                                    id="exit-max"
+                                    type="number"
+                                    min={0}
+                                    max={60}
+                                    value={draft.max_proposed}
+                                    onChange={(event) =>
+                                        setDraft({
+                                            ...draft,
+                                            max_proposed: toNumber(
+                                                event.target.value,
+                                                draft.max_proposed,
+                                            ),
+                                        })
+                                    }
+                                />
+                            </div>
+                        </div>
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="exit-sources">Sources (one per line)</Label>
+                            <Textarea
+                                id="exit-sources"
+                                rows={5}
+                                value={sourcesText}
+                                onChange={(event) => setSourcesText(event.target.value)}
+                            />
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setSettingsOpen(false)}>
+                            Cancel
+                        </Button>
+                        <Button onClick={saveSettings} disabled={updateSettings.isPending}>
+                            Save
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        </div>
+    )
+}

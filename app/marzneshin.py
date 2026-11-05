@@ -38,7 +38,7 @@ from .tasks import (
     expire_days_reached,
 )
 from .webhooks import webhooks_router
-from .services import exit_bench
+from .services import exit_routing
 
 logger = logging.getLogger(__name__)
 
@@ -106,7 +106,7 @@ scheduler.add_job(
     coalesce=True,
 )
 scheduler.add_job(
-    exit_bench.tick,
+    exit_routing.tick,
     "interval",
     seconds=60,
     coalesce=True,

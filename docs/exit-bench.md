@@ -99,6 +99,27 @@ now** (polls until the background run finishes), **Download**, and a **Settings*
 sheet with the schedule and the custom site tester. `/var/lib/marzneshin` is
 root-owned for the host user, so host-side writes go through `docker exec`.
 
+## Autonomous routing
+
+Every AI service must stay reachable; there is no "minimum active" concept.
+`app/services/exit_routing.py` keeps the pool healthy:
+
+- a full scrape + benchmark runs every `interval_hours` (default **3h**);
+- the active exit is probed every `health_minutes` (default **5m**); a failing
+  service is switched to its best backup immediately, the broken exit is
+  removed from the pool, and a new scrape starts in the background;
+- each service keeps up to `backups_per_service` (default **8**) verified
+  backups;
+- the active exit for a service is the node covering the most services;
+- routing is pushed to marznode over gRPC (`RestartBackend`) — the panel does
+  not need a host mount;
+- ChatGPT/Gemini/Grok count only HTTP 200; bot-protected services count any
+  non-5xx response.
+
+The dashboard `/exits` page shows a world map (VPS + active exits with traffic
+arcs), a 1:1 grid of AI services, and the active/backup node list for the
+selected service with per-node refresh.
+
 Dokploy rebuilds the image on every push to `master`, including the dashboard
 and the bundled xray.
 

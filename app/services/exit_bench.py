@@ -24,10 +24,12 @@ XRAY = "/usr/local/bin/xray"
 
 DEFAULT_SETTINGS = {
     "enabled": False,
-    "interval_hours": 6,
+    "interval_hours": 3,
+    "health_minutes": 5,
     "last_run": None,
     "sources": [],
-    "max_proposed": 5,
+    "max_proposed": 12,
+    "backups_per_service": 8,
 }
 _LOCK = threading.Lock()
 

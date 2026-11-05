@@ -1,5 +1,5 @@
 import { Page } from '@marzneshin/common/components'
-import { ExitBenchTable } from '@marzneshin/modules/exits'
+import { ExitsPage as ExitsDashboard } from '@marzneshin/modules/exits'
 import { SudoRoute } from '@marzneshin/libs/sudo-routes'
 import { createLazyFileRoute } from '@tanstack/react-router'
 import { type FC } from 'react'
@@ -9,7 +9,7 @@ export const ExitsPage: FC = () => {
     const { t } = useTranslation()
     return (
         <Page title={t('exits')} className="sm:w-screen md:w-full">
-            <ExitBenchTable />
+            <ExitsDashboard />
         </Page>
     )
 }

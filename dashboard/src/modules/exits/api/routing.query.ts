@@ -1,0 +1,96 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { fetch } from '@marzneshin/common/utils'
+
+export type ExitNode = {
+    label: string
+    server: string
+    country: string
+    city: string | null
+    lat: number | null
+    lon: number | null
+    coverage: number
+    online: boolean
+    services: Record<string, boolean>
+}
+
+export type ExitService = {
+    id: string
+    name: string
+    domains: string[]
+    active: ExitNode | null
+    backups: ExitNode[]
+}
+
+export type ExitVpsGeo = {
+    ip?: string | null
+    country?: string | null
+    city?: string | null
+    lat?: number | null
+    lon?: number | null
+    ts?: number | null
+}
+
+export type ExitRoutingReport = {
+    updated: string | null
+    last_full: string | null
+    vps: ExitVpsGeo
+    services: ExitService[]
+    nodes: ExitNode[]
+}
+
+export type ExitSettings = {
+    enabled: boolean
+    interval_hours: number
+    health_minutes: number
+    last_run: string | null
+    sources: string[]
+    max_proposed: number
+    backups_per_service: number
+}
+
+export const ExitRoutingQueryKey = 'exit-routing'
+export const ExitSettingsQueryKey = 'exit-settings'
+
+export const useExitRoutingQuery = (refetchInterval = 30_000) =>
+    useQuery({
+        queryKey: [ExitRoutingQueryKey],
+        queryFn: () => fetch<ExitRoutingReport>('/exits/routing'),
+        refetchInterval: refetchInterval > 0 ? refetchInterval : false,
+    })
+
+export const useExitSettingsQuery = () =>
+    useQuery({
+        queryKey: [ExitSettingsQueryKey],
+        queryFn: () => fetch<ExitSettings>('/exits/settings'),
+    })
+
+export const useUpdateExitSettingsMutation = () => {
+    const queryClient = useQueryClient()
+    return useMutation({
+        mutationFn: (settings: ExitSettings) =>
+            fetch<ExitSettings>('/exits/settings', { method: 'PUT', body: settings }),
+        onSuccess: () =>
+            queryClient.invalidateQueries({ queryKey: [ExitSettingsQueryKey] }),
+    })
+}
+
+export const useRunExitRoutingMutation = () => {
+    const queryClient = useQueryClient()
+    return useMutation({
+        mutationFn: () => fetch<{ started: boolean }>('/exits/run', { method: 'POST' }),
+        onSuccess: () =>
+            queryClient.invalidateQueries({ queryKey: [ExitRoutingQueryKey] }),
+    })
+}
+
+export const useRefreshExitNodeMutation = () => {
+    const queryClient = useQueryClient()
+    return useMutation({
+        mutationFn: (label: string) =>
+            fetch<ExitNode>(`/exits/nodes/${encodeURIComponent(label)}/refresh`, {
+                method: 'POST',
+            }),
+        onSuccess: () =>
+            queryClient.invalidateQueries({ queryKey: [ExitRoutingQueryKey] }),
+    })
+}

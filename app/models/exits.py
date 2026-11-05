@@ -20,10 +20,12 @@ class ExitBenchReport(BaseModel):
 
 class ExitBenchSettings(BaseModel):
     enabled: bool = False
-    interval_hours: int = Field(default=6, ge=1, le=168)
+    interval_hours: float = Field(default=3, ge=1, le=168)
+    health_minutes: float = Field(default=5, ge=1, le=120)
     last_run: str | None = None
     sources: list[str] = Field(default_factory=list)
-    max_proposed: int = Field(default=5, ge=0, le=20)
+    max_proposed: int = Field(default=24, ge=0, le=60)
+    backups_per_service: int = Field(default=8, ge=1, le=16)
 
 
 class ExitTestRequest(BaseModel):
@@ -36,3 +38,31 @@ class ExitTestResult(BaseModel):
     status: int | None = None
     latency_s: float | None = None
     error: str | None = None
+
+
+class ExitNodeInfo(BaseModel):
+    label: str
+    server: str = ""
+    country: str = "?"
+    city: str | None = None
+    lat: float | None = None
+    lon: float | None = None
+    coverage: int = 0
+    online: bool = True
+    services: dict[str, bool] = Field(default_factory=dict)
+
+
+class ExitServiceInfo(BaseModel):
+    id: str
+    name: str
+    domains: list[str] = Field(default_factory=list)
+    active: ExitNodeInfo | None = None
+    backups: list[ExitNodeInfo] = Field(default_factory=list)
+
+
+class ExitRoutingReport(BaseModel):
+    updated: str | None = None
+    last_full: str | None = None
+    vps: dict = Field(default_factory=dict)
+    services: list[ExitServiceInfo] = Field(default_factory=list)
+    nodes: list[ExitNodeInfo] = Field(default_factory=list)

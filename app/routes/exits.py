@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import os
 
@@ -8,10 +9,11 @@ from app.dependencies import SudoAdminDep
 from app.models.exits import (
     ExitBenchReport,
     ExitBenchSettings,
+    ExitRoutingReport,
     ExitTestRequest,
     ExitTestResult,
 )
-from app.services import exit_bench
+from app.services import exit_bench, exit_routing
 
 logger = logging.getLogger(__name__)
 
@@ -39,9 +41,29 @@ def download_exit_bench(admin: SudoAdminDep):
 
 
 @router.post("/run", status_code=status.HTTP_202_ACCEPTED)
-def run_exit_bench(admin: SudoAdminDep, tasks: BackgroundTasks):
-    tasks.add_task(exit_bench.run_bench)
+async def run_exit_bench(admin: SudoAdminDep):
+    asyncio.create_task(exit_routing.full_refresh("manual"))
     return {"started": True}
+
+
+@router.get("/routing", response_model=ExitRoutingReport)
+async def get_exit_routing(admin: SudoAdminDep):
+    payload = await asyncio.to_thread(exit_routing.routing_payload)
+    return ExitRoutingReport.model_validate(payload)
+
+
+@router.post("/refresh", status_code=status.HTTP_202_ACCEPTED)
+async def refresh_exit_routing(admin: SudoAdminDep):
+    asyncio.create_task(exit_routing.full_refresh("manual"))
+    return {"started": True}
+
+
+@router.post("/nodes/{label}/refresh")
+async def refresh_exit_node(admin: SudoAdminDep, label: str):
+    node = await asyncio.to_thread(exit_routing.refresh_node, label)
+    if "error" in node:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, node["error"])
+    return node
 
 
 @router.get("/settings", response_model=ExitBenchSettings)

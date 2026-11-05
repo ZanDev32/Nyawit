@@ -1,0 +1,699 @@
+"""Autonomous per-service AI exit routing.
+
+Rules implemented here:
+
+* every AI service must stay reachable — there is no "minimum active" concept;
+* each service keeps up to ``backups_per_service`` (default 8) verified backup
+  exits;
+* a full scrape + benchmark runs every ``interval_hours`` (default 3);
+* active exits are probed every ``health_minutes`` (default 5); a failing
+  service is switched to its best backup immediately, the broken exit is
+  dropped from the pool, and a new scrape/benchmark starts in the background;
+* the active exit for a service is the node covering the most services.
+
+Routing is pushed to marznode over gRPC (``RestartBackend``), so no host mount
+is required. The patched Xray config is kept in ``routing.json`` (hash) and is
+re-applied whenever it drifts.
+"""
+
+import asyncio
+import hashlib
+import json
+import logging
+import os
+import random
+import socket
+import subprocess
+import sys
+import time
+import urllib.request
+from datetime import datetime, timezone
+
+from app import marznode
+from app.services import exit_bench as bench
+
+logger = logging.getLogger(__name__)
+
+DIR = bench.DIR
+NODES = os.path.join(DIR, "nodes.json")
+ROUTING = os.path.join(DIR, "routing.json")
+MATRIX = os.path.join(DIR, "matrix.json")
+HEALTH_REPORT = os.path.join(DIR, "health.json")
+BENCH_SET = os.path.join(DIR, "bench-set.json")
+TESTED = os.path.join(DIR, "tested.json")
+SAVED_ALL = os.path.join(DIR, "saved-all.json")
+HEALTH_SET = os.path.join(DIR, "health-set.json")
+VPS_GEO = os.path.join(DIR, "vps.json")
+TOOL = bench.TOOL
+XRAY = bench.XRAY
+
+CONFIG_FORMAT_JSON = 1
+MAX_POOL = 48
+MAX_CANDIDATES = 24
+
+# Services whose region block shows up as a plain 403: only 200 counts.
+STRICT_200 = {"chatgpt", "gemini", "grok"}
+
+
+def _ok(service: str, status) -> bool:
+    """Reachability per service; bot-protected sites count any non-5xx."""
+    if status is None:
+        return False
+    if service in STRICT_200:
+        return status == 200
+    return 200 <= status < 500
+
+SERVICES = [
+    {
+        "id": "chatgpt",
+        "name": "ChatGPT",
+        "domains": [
+            "chatgpt.com", "openai.com", "oaistatic.com", "oaiusercontent.com",
+            "chatgpt.livekit.cloud", "platform.openai.com", "sora.com",
+        ],
+    },
+    {
+        "id": "claude",
+        "name": "Claude",
+        "domains": ["claude.ai", "anthropic.com", "claudeusercontent.com"],
+    },
+    {
+        "id": "gemini",
+        "name": "Gemini",
+        "domains": [
+            "gemini.google.com", "aistudio.google.com",
+            "generativelanguage.googleapis.com", "cloudcode-pa.googleapis.com",
+            "daily-cloudcode-pa.googleapis.com",
+            "cloudaicompanion.googleapis.com", "antigravity.google",
+            "makersuite.google.com",
+        ],
+    },
+    {
+        "id": "grok",
+        "name": "Grok",
+        "domains": ["grok.com", "x.ai", "grokusercontent.com"],
+    },
+    {
+        "id": "perplexity",
+        "name": "Perplexity",
+        "domains": ["perplexity.ai"],
+    },
+    {
+        "id": "copilot",
+        "name": "Copilot",
+        "domains": ["copilot.microsoft.com", "githubcopilot.com", "api.githubcopilot.com"],
+    },
+    {
+        "id": "deepseek",
+        "name": "DeepSeek",
+        "domains": ["deepseek.com"],
+    },
+    {
+        "id": "mistral",
+        "name": "Mistral",
+        "domains": ["mistral.ai"],
+    },
+    {
+        "id": "meta",
+        "name": "Meta AI",
+        "domains": ["meta.ai"],
+    },
+    {
+        "id": "poe",
+        "name": "Poe",
+        "domains": ["poe.com"],
+    },
+]
+
+_LOCK = asyncio.Lock()
+_MUTATING = False
+
+
+def now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _read(path, default):
+    return bench.read_json(path, default)
+
+
+def _write(path, data):
+    bench.write_json(path, data)
+
+
+def load_nodes() -> list[dict]:
+    return _read(NODES, [])
+
+
+def load_routing() -> dict:
+    return _read(ROUTING, {"updated": None, "last_full": None, "services": {}, "config_hash": None})
+
+
+def node_server(node: dict) -> str:
+    try:
+        server = node["outbound"]["settings"]["servers"][0]
+        return f"{server['address']}:{server['port']}"
+    except Exception:
+        return node.get("label", "")
+
+
+def node_tag(label: str) -> str:
+    return "exit-" + hashlib.sha1(label.encode()).hexdigest()[:8]
+
+
+def _tag_for(node: dict) -> str:
+    return node_tag(node["label"])
+
+
+def _seed_pool() -> list[dict]:
+    """Seed the pool from the legacy exits.json on first run."""
+    pool = load_nodes()
+    if pool:
+        return pool
+    exits = _read(bench.EXITS, [])
+    for entry in exits:
+        label = entry.get("label")
+        if not label or not entry.get("outbound"):
+            continue
+        pool.append(
+            {
+                "label": label,
+                "server": node_server(entry),
+                "cc": entry.get("cc") or "?",
+                "outbound": entry["outbound"],
+                "checks": {},
+                "coverage": 0,
+            }
+        )
+    _write(NODES, pool)
+    return pool
+
+
+def _targets_file() -> str:
+    return bench.TARGETS if os.path.exists(bench.TARGETS) else ""
+
+
+def _scrape(settings: dict) -> int:
+    if not settings.get("sources"):
+        return 0
+    try:
+        bench.save_settings(settings)
+        saved = []
+        seen = set()
+        for item in _read(bench.EXITS, []) + load_nodes() + _read(TESTED, []):
+            label = item.get("label")
+            if label and label not in seen and item.get("outbound"):
+                seen.add(label)
+                saved.append({"label": label, "outbound": item["outbound"]})
+        _write(SAVED_ALL, saved)
+        result = subprocess.run(
+            [sys.executable, TOOL, "scrape", "--sources", bench.SOURCES,
+             "--output", bench.PROPOSED, "--saved", SAVED_ALL],
+            capture_output=True, text=True, timeout=240,
+        )
+        if result.returncode != 0:
+            logger.warning("exit scrape failed: %s", (result.stderr or "")[-300:])
+        return 0
+    except Exception as exc:
+        logger.warning("exit scrape failed: %s", exc)
+        return 0
+
+
+def _candidates(pool: list[dict], limit: int) -> list[dict]:
+    known = {n["label"] for n in pool}
+    proposed = _read(bench.PROPOSED, [])
+    fresh = [p for p in proposed if p.get("label") and p["label"] not in known and p.get("outbound")]
+    random.shuffle(fresh)
+    return fresh[:limit]
+
+
+def _run_bench(entries: list[dict], report_dir: str, timeout: int) -> dict:
+    _write(BENCH_SET, entries)
+    command = [
+        sys.executable, TOOL, "bench",
+        "--exits", BENCH_SET,
+        "--report-dir", report_dir,
+        "--xray", XRAY,
+        "--timeout", str(timeout),
+    ]
+    targets = _targets_file()
+    if targets:
+        command += ["--targets", targets]
+    result = subprocess.run(command, capture_output=True, text=True, timeout=1800)
+    if result.returncode != 0:
+        logger.warning("exit bench failed: %s", (result.stderr or "")[-300:])
+    return _read(os.path.join(report_dir, "latest.json"), {"results": []})
+
+
+def _apply_report(pool: list[dict], results: list[dict]) -> list[dict]:
+    by_label = {n["label"]: n for n in pool}
+    for item in results:
+        label = item.get("label")
+        if not label:
+            continue
+        node = by_label.get(label)
+        if node is None:
+            continue
+        checks = {k: v for k, v in (item.get("checks") or {}).items()}
+        node["checks"] = checks
+        node["coverage"] = sum(1 for k, v in checks.items() if _ok(k, v))
+        node["country"] = item.get("country") or node.get("country")
+        node["seen"] = now_iso()
+    return pool
+
+
+def _merge_candidates(pool: list[dict], candidates: list[dict], results: list[dict], limit: int) -> list[dict]:
+    """Add candidates that passed at least one service; keep the pool bounded."""
+    passed = {}
+    for item in results:
+        checks = item.get("checks") or {}
+        score = sum(1 for k, v in checks.items() if _ok(k, v))
+        if score:
+            passed[item.get("label")] = (score, checks)
+    by_label = {n["label"] for n in pool}
+    for cand in candidates:
+        label = cand.get("label")
+        if not label or label in by_label or label not in passed:
+            continue
+        score, checks = passed[label]
+        node = {
+            "label": label,
+            "server": node_server(cand),
+            "cc": cand.get("cc") or "?",
+            "outbound": cand["outbound"],
+            "checks": checks,
+            "coverage": score,
+            "seen": now_iso(),
+        }
+        pool.append(node)
+    pool = [n for n in pool if n.get("coverage", 0) > 0]
+    pool.sort(key=lambda n: n.get("coverage", 0), reverse=True)
+    return pool[:limit]
+
+
+def reconcile(pool: list[dict], settings: dict) -> dict:
+    """Per-service active/backup assignment; active covers the most services."""
+    backups_n = max(1, int(settings.get("backups_per_service", 8)))
+    routing = load_routing()
+    previous = routing.get("services", {})
+    services = {}
+    for svc in SERVICES:
+        sid = svc["id"]
+        healthy = [n for n in pool if _ok(sid, (n.get("checks") or {}).get(sid))]
+        healthy.sort(key=lambda n: (n.get("coverage", 0), n.get("label", "")), reverse=True)
+        previous_active = (previous.get(sid) or {}).get("active")
+        active = next((n for n in healthy if n["label"] == previous_active), None)
+        if active is None and healthy:
+            active = healthy[0]
+        backups = [n for n in healthy if active is None or n["label"] != active["label"]]
+        services[sid] = {
+            "active": active["label"] if active else None,
+            "backups": [n["label"] for n in backups[:backups_n]],
+        }
+    routing["services"] = services
+    routing["updated"] = now_iso()
+    _write(ROUTING, routing)
+    return routing
+
+
+def _service_domains() -> dict:
+    return {s["id"]: s["domains"] for s in SERVICES}
+
+
+def build_config(config: dict, pool: list[dict], routing: dict) -> dict:
+    by_label = {n["label"]: n for n in pool}
+    domains = _service_domains()
+
+    outbounds = [
+        o for o in config.get("outbounds", [])
+        if not (o.get("tag") or "").startswith("exit-")
+        and o.get("tag") not in ("exit", "exit4")
+    ]
+    used = {}
+    for svc in SERVICES:
+        sid = svc["id"]
+        state = routing["services"].get(sid) or {}
+        for label in [state.get("active")] + list(state.get("backups") or []):
+            if label and label in by_label and label not in used:
+                used[label] = by_label[label]
+    order = sorted(used, key=lambda l: by_label[l].get("coverage", 0), reverse=True)
+    for label in order:
+        node = by_label[label]
+        outbound = dict(node["outbound"])
+        outbound["tag"] = node_tag(label)
+        outbounds.append(outbound)
+
+    old_rules = [
+        r for r in config.get("routing", {}).get("rules", [])
+        if not (r.get("outboundTag") or "").startswith("exit")
+    ]
+    rules = []
+    for svc in SERVICES:
+        state = routing["services"].get(svc["id"]) or {}
+        active = state.get("active")
+        if not active:
+            continue
+        rules.append(
+            {
+                "type": "field",
+                "domain": [f"domain:{d}" for d in domains[svc["id"]]],
+                "outboundTag": node_tag(active),
+            }
+        )
+    config["outbounds"] = outbounds
+    config.setdefault("routing", {})["rules"] = rules + old_rules
+    return config
+
+
+async def _push_config(config: dict) -> bool:
+    if not marznode.nodes:
+        logger.warning("no marznode connected; routing not applied")
+        return False
+    payload = json.dumps(config, separators=(",", ":"))
+    nodes = list(marznode.nodes.values())
+    ok = False
+    for node in nodes:
+        try:
+            await asyncio.wait_for(
+                node.restart_backend(name="xray", config=payload, config_format=CONFIG_FORMAT_JSON),
+                10,
+            )
+            ok = True
+        except Exception as exc:
+            logger.warning("xray restart failed on node %s: %s", getattr(node, "id", "?"), exc)
+    return ok
+
+
+async def apply_routing(pool: list[dict], routing: dict) -> bool:
+    node = next(iter(marznode.nodes.values()), None)
+    if node is None:
+        return False
+    try:
+        raw, _fmt = await asyncio.wait_for(node.get_backend_config("xray"), 10)
+        config = json.loads(raw)
+    except Exception as exc:
+        logger.warning("cannot fetch live xray config: %s", exc)
+        return False
+    try:
+        patched = build_config(config, pool, routing)
+    except Exception as exc:
+        logger.warning("cannot build routing config: %s", exc)
+        return False
+    digest = hashlib.sha256(json.dumps(patched, sort_keys=True).encode()).hexdigest()
+    if digest == routing.get("config_hash"):
+        return True
+    backup = os.path.join(DIR, f"config-{int(time.time())}.json")
+    try:
+        _write(backup, config)
+    except Exception:
+        pass
+    if not await _push_config(patched):
+        return False
+    routing["config_hash"] = digest
+    routing["applied"] = now_iso()
+    _write(ROUTING, routing)
+    logger.info("exit routing applied")
+    return True
+
+
+def _enrich_geo(pool: list[dict]) -> None:
+    """Add lat/lon via ip-api.com batch; silently skips failures."""
+    todo = [n for n in pool if not n.get("geo")]
+    if not todo:
+        return
+    hosts = []
+    for node in todo:
+        try:
+            server = node["outbound"]["settings"]["servers"][0]
+            host = server["address"]
+            try:
+                host = socket.gethostbyname(host)
+            except Exception:
+                pass
+            hosts.append(host)
+        except Exception:
+            hosts.append(None)
+    payload = [h for h in hosts if h]
+    if not payload:
+        return
+    try:
+        req = urllib.request.Request(
+            "http://ip-api.com/batch?fields=status,country,countryCode,city,lat,lon",
+            data=json.dumps(payload).encode(),
+            headers={"Content-Type": "application/json"},
+        )
+        rows = json.loads(urllib.request.urlopen(req, timeout=15).read())
+    except Exception as exc:
+        logger.info("geo lookup failed: %s", exc)
+        return
+    by_host = {p: r for p, r in zip(payload, rows)}
+    for node, host in zip(todo, hosts):
+        row = by_host.get(host) or {}
+        if row.get("status") == "success":
+            node["geo"] = {
+                "lat": row.get("lat"), "lon": row.get("lon"),
+                "city": row.get("city"), "country": row.get("countryCode"),
+            }
+            node["country"] = row.get("countryCode") or node.get("country")
+
+
+def vps_location() -> dict:
+    cached = _read(VPS_GEO, {})
+    if cached and time.time() - cached.get("ts", 0) < 86400:
+        return cached
+    try:
+        row = json.loads(
+            urllib.request.urlopen(
+                "http://ip-api.com/json/?fields=status,country,countryCode,city,lat,lon,query",
+                timeout=10,
+            ).read()
+        )
+        if row.get("status") == "success":
+            cached = {
+                "ip": row.get("query"), "country": row.get("countryCode"),
+                "city": row.get("city"), "lat": row.get("lat"), "lon": row.get("lon"),
+                "ts": time.time(),
+            }
+            _write(VPS_GEO, cached)
+    except Exception as exc:
+        logger.info("vps geo lookup failed: %s", exc)
+    return cached
+
+
+async def full_refresh(reason: str = "schedule") -> dict:
+    """Scrape, benchmark the pool plus candidates, reconcile, apply."""
+    global _MUTATING
+    if _LOCK.locked():
+        logger.info("exit refresh already running; skipping (%s)", reason)
+        return load_routing()
+    async with _LOCK:
+        _MUTATING = True
+        try:
+            settings = bench.load_settings()
+            pool = _seed_pool()
+            logger.info("exit refresh starting (%s): %d pool nodes", reason, len(pool))
+            await asyncio.to_thread(_scrape, settings)
+            candidates = _candidates(pool, int(settings.get("max_proposed", MAX_CANDIDATES)))
+            entries = pool + candidates
+            report = await asyncio.to_thread(_run_bench, entries, DIR, 6)
+            results = report.get("results", [])
+            pool = _apply_report(pool, results)
+            tested = {t.get("label"): t for t in _read(TESTED, []) if t.get("label")}
+            for cand in candidates:
+                if cand.get("label"):
+                    tested[cand["label"]] = cand
+            tested_list = list(tested.values())[-300:]
+            _write(TESTED, tested_list)
+            pool = _merge_candidates(pool, candidates, results, MAX_POOL)
+            _write(NODES, pool)
+            _write(MATRIX, {"generated": report.get("generated"), "results": results})
+            _enrich_geo(pool)
+            _write(NODES, pool)
+            routing = reconcile(pool, settings)
+            routing["last_full"] = now_iso()
+            routing["last_reason"] = reason
+            settings["last_run"] = routing["last_full"]
+            try:
+                bench.save_settings(settings)
+            except Exception:
+                pass
+            _write(ROUTING, routing)
+            await apply_routing(pool, routing)
+            logger.info("exit refresh done: %d nodes", len(pool))
+            return routing
+        finally:
+            _MUTATING = False
+
+
+def _service_urls() -> dict:
+    targets = _read(bench.TARGETS, [])
+    return {t.get("name"): t.get("url") for t in targets if t.get("name") and t.get("url")}
+
+
+async def health_check() -> None:
+    """Probe the active exit of every service; fail over immediately."""
+    if _LOCK.locked():
+        return
+    async with _LOCK:
+        settings = bench.load_settings()
+        pool = load_nodes()
+        routing = load_routing()
+        by_label = {n["label"]: n for n in pool}
+        active = {}
+        for sid, state in routing.get("services", {}).items():
+            label = state.get("active")
+            if label and label in by_label:
+                active[sid] = label
+        if not active:
+            return
+        nodes = {label: by_label[label] for label in set(active.values())}
+        health_dir = os.path.join(DIR, "health")
+        os.makedirs(health_dir, exist_ok=True)
+        report = await asyncio.to_thread(_run_bench, list(nodes.values()), health_dir, 5)
+        results = {r.get("label"): r for r in report.get("results", [])}
+        changed = False
+        for sid, label in list(active.items()):
+            item = results.get(label) or {}
+            status = (item.get("checks") or {}).get(sid)
+            if _ok(sid, status):
+                continue
+            # one retry to avoid dropping a node on a transient timeout
+            retry = await asyncio.to_thread(_run_bench, [nodes[label]], health_dir, 5)
+            retry_item = next((r for r in retry.get("results", []) if r.get("label") == label), {})
+            if _ok(sid, (retry_item.get("checks") or {}).get(sid)):
+                continue
+            state = routing["services"].get(sid) or {}
+            backup = next(
+                (b for b in state.get("backups") or []
+                 if b in by_label and _ok(sid, (by_label[b].get("checks") or {}).get(sid))),
+                None,
+            )
+            logger.warning("service %s failed on %s; failover -> %s", sid, label, backup)
+            if label in by_label:
+                pool = [n for n in pool if n["label"] != label]
+            if backup:
+                state["active"] = backup
+                state["backups"] = [b for b in state.get("backups", []) if b != backup]
+            else:
+                state["active"] = None
+            routing["services"][sid] = state
+            changed = True
+        if changed:
+            _write(NODES, pool)
+            routing["updated"] = now_iso()
+            _write(ROUTING, routing)
+            await apply_routing(pool, routing)
+            asyncio.create_task(full_refresh("failover"))
+
+
+async def tick() -> None:
+    """Scheduler entry: full refresh every interval_hours, health checks between."""
+    try:
+        settings = bench.load_settings()
+        if not settings.get("enabled"):
+            return
+        routing = load_routing()
+        last_full = routing.get("last_full")
+        interval = max(1, float(settings.get("interval_hours", 3))) * 3600
+        due = True
+        if last_full:
+            try:
+                previous = datetime.fromisoformat(last_full)
+                due = (datetime.now(timezone.utc) - previous).total_seconds() >= interval
+            except Exception:
+                due = True
+        if due and not _LOCK.locked():
+            asyncio.create_task(full_refresh("schedule"))
+            return
+        health_every = max(1, float(settings.get("health_minutes", 5))) * 60
+        last_health = routing.get("last_health")
+        health_due = True
+        if last_health:
+            try:
+                previous = datetime.fromisoformat(last_health)
+                health_due = (datetime.now(timezone.utc) - previous).total_seconds() >= health_every
+            except Exception:
+                health_due = True
+        if health_due and not _LOCK.locked():
+            routing["last_health"] = now_iso()
+            _write(ROUTING, routing)
+            asyncio.create_task(health_check())
+    except Exception as exc:
+        logger.warning("exit routing tick failed: %s", exc)
+
+
+def refresh_node(label: str) -> dict:
+    """Re-test one node synchronously and persist the result."""
+    pool = load_nodes()
+    node = next((n for n in pool if n["label"] == label), None)
+    if node is None:
+        return {"error": "node not found"}
+    node_dir = os.path.join(DIR, "node")
+    os.makedirs(node_dir, exist_ok=True)
+    report = _run_bench([node], node_dir, 8)
+    pool = _apply_report(pool, report.get("results", []))
+    _write(NODES, pool)
+    reconcile(pool, bench.load_settings())
+    updated = next((n for n in pool if n["label"] == label), node)
+    return updated
+
+
+async def manual_refresh() -> None:
+    asyncio.create_task(full_refresh("manual"))
+
+
+def routing_payload() -> dict:
+    pool = load_nodes()
+    by_label = {n["label"]: n for n in pool}
+    routing = load_routing()
+
+    def node_info(node: dict, sid: str) -> dict:
+        checks = node.get("checks") or {}
+        geo = node.get("geo") or {}
+        return {
+            "label": node["label"],
+            "server": node.get("server") or node_server(node),
+            "country": geo.get("country") or node.get("country") or node.get("cc") or "?",
+            "city": geo.get("city"),
+            "lat": geo.get("lat"),
+            "lon": geo.get("lon"),
+            "coverage": node.get("coverage", 0),
+            "online": checks.get(sid) == 200,
+            "services": {k: v == 200 for k, v in checks.items()},
+        }
+
+    services = []
+    for svc in SERVICES:
+        state = routing.get("services", {}).get(svc["id"]) or {}
+        active = by_label.get(state.get("active") or "")
+        backups = [by_label[b] for b in state.get("backups") or [] if b in by_label]
+        services.append(
+            {
+                "id": svc["id"],
+                "name": svc["name"],
+                "domains": svc["domains"],
+                "active": node_info(active, svc["id"]) if active else None,
+                "backups": [node_info(n, svc["id"]) for n in backups],
+            }
+        )
+    nodes = [
+        {
+            "label": n["label"],
+            "server": n.get("server") or node_server(n),
+            "country": (n.get("geo") or {}).get("country") or n.get("country") or n.get("cc") or "?",
+            "city": (n.get("geo") or {}).get("city"),
+            "lat": (n.get("geo") or {}).get("lat"),
+            "lon": (n.get("geo") or {}).get("lon"),
+            "coverage": n.get("coverage", 0),
+            "online": n.get("coverage", 0) > 0,
+            "services": {k: v == 200 for k, v in (n.get("checks") or {}).items()},
+        }
+        for n in pool
+    ]
+    return {
+        "updated": routing.get("updated"),
+        "last_full": routing.get("last_full"),
+        "vps": vps_location(),
+        "services": services,
+        "nodes": nodes,
+    }
