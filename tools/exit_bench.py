@@ -367,7 +367,32 @@ def stop_xray(proc, path):
         pass
 
 
-def bench_candidate(candidate, xray, timeout, targets):
+BOT_PROTECTED = {"claude", "copilot"}
+PROBE_SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "browser_probe.py")
+
+
+def browser_http(port, url, timeout):
+    """Load a URL with Camoufox through the exit; return a curl-like status."""
+    try:
+        out = subprocess.run(
+            [
+                sys.executable, PROBE_SCRIPT,
+                "--url", url,
+                "--proxy-port", str(port),
+                "--timeout", str(min(30, max(10, timeout))),
+            ],
+            capture_output=True, text=True, timeout=timeout + 25,
+        )
+        payload = json.loads((out.stdout or "").strip().splitlines()[-1])
+    except Exception as exc:
+        print(f"warn: browser probe failed: {exc}", file=sys.stderr)
+        return None
+    if payload.get("blocked"):
+        return 403
+    return payload.get("status")
+
+
+def bench_candidate(candidate, xray, timeout, targets, browser=False):
     outbound = candidate["outbound"]
     port, proc, path = start_xray(outbound, xray)
     result = {
@@ -391,7 +416,10 @@ def bench_candidate(candidate, xray, timeout, targets):
             )
         ok = True
         for target in targets:
-            status, seconds = curl_http(port, target["url"], timeout)
+            if browser and target["name"] in BOT_PROTECTED:
+                status, seconds = browser_http(port, target["url"], timeout), None
+            else:
+                status, seconds = curl_http(port, target["url"], timeout)
             result["checks"][target["name"]] = status
             if target.get("required") and status != 200:
                 ok = False
@@ -528,7 +556,7 @@ def cmd_bench(args):
             f"({server_key(candidate['outbound'])}) ...",
             file=sys.stderr,
         )
-        results.append(bench_candidate(candidate, args.xray, args.timeout, targets))
+        results.append(bench_candidate(candidate, args.xray, args.timeout, targets, args.browser))
 
     payload, markdown = render(results, targets)
     print(markdown)
@@ -606,6 +634,11 @@ def main():
     bench.add_argument("--max-proposed", type=int, default=5)
     bench.add_argument("--xray", default="xray", help="xray binary (default: xray)")
     bench.add_argument("--timeout", type=int, default=10, help="per-request seconds")
+    bench.add_argument(
+        "--browser",
+        action="store_true",
+        help="use Camoufox for bot-protected services",
+    )
     bench.add_argument("--report-dir", help="write latest.json and latest.md here")
     bench.set_defaults(func=cmd_bench)
 

@@ -308,6 +308,7 @@ def _run_bench(entries: list[dict], report_dir: str, timeout: int) -> dict:
         "--report-dir", report_dir,
         "--xray", XRAY,
         "--timeout", str(timeout),
+        "--browser",
     ]
     targets = _targets_file()
     if targets:
