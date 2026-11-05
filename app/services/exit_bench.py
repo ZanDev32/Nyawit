@@ -6,6 +6,7 @@ import os
 import subprocess
 import sys
 import threading
+import time
 from datetime import datetime, timezone
 
 logger = logging.getLogger(__name__)
@@ -74,15 +75,20 @@ def run_bench():
             "--timeout", "8",
         ]
         if os.path.exists(TARGETS):
-            command[4:4] = ["--targets", TARGETS]
+            command += ["--targets", TARGETS]
         logger.info("running exit benchmark")
+        started = time.time()
         result = subprocess.run(
             command, capture_output=True, text=True, timeout=900
         )
-        if result.returncode not in (0, 2):
+        report_fresh = (
+            os.path.exists(REPORT) and os.path.getmtime(REPORT) >= started
+        )
+        if result.returncode not in (0, 2) or not report_fresh:
             logger.warning(
-                "exit benchmark exited %s: %s",
+                "exit benchmark failed (rc=%s, fresh=%s): %s",
                 result.returncode,
+                report_fresh,
                 (result.stderr or "")[-500:],
             )
             return False
