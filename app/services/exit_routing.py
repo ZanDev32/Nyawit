@@ -580,7 +580,8 @@ async def health_check() -> None:
             changed = True
         if changed:
             _write(NODES, pool)
-            routing["updated"] = now_iso()
+            routing = reconcile(pool, settings)
+            routing["last_health"] = now_iso()
             _write(ROUTING, routing)
             await apply_routing(pool, routing)
             asyncio.create_task(full_refresh("failover"))
