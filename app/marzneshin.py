@@ -38,6 +38,7 @@ from .tasks import (
     expire_days_reached,
 )
 from .webhooks import webhooks_router
+from .services import exit_bench
 
 logger = logging.getLogger(__name__)
 
@@ -103,6 +104,13 @@ scheduler.add_job(
     "interval",
     seconds=TASKS_RESET_USER_DATA_USAGE,
     coalesce=True,
+)
+scheduler.add_job(
+    exit_bench.tick,
+    "interval",
+    seconds=60,
+    coalesce=True,
+    max_instances=1,
 )
 
 

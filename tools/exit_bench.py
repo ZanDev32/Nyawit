@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
-"""Scrape and benchmark proxy exits used by marzneshin nodes.
+"""Scrape, benchmark, and test proxy exits used by marzneshin nodes.
 
 Subcommands
 -----------
   scrape  Fetch ss:// nodes from subscription URLs into a candidates file.
-  bench   Test candidates through a temporary local Xray SOCKS listener and
-          report which one still passes OpenAI and Gemini.
+  bench   Test exits against AI service targets through temporary Xray SOCKS
+          listeners and write a report.
+  test    Test one URL through one exit and print the result as JSON.
 
-Only Python's standard library and `curl` are required. `bench` additionally
-needs an xray binary (default: `xray` on PATH).
+Only Python's standard library and `curl` are required. `bench` and `test`
+additionally need an xray binary (default: `xray` on PATH).
 
-Exit candidates may come from three places:
-  current   an outbound tagged "exit" in a marznode xray config
-  saved     a nodes list such as ~/.config/xray-split/nodes.json
-  proposed  the output of `scrape`
+Exit candidates may come from:
+  --exits           a JSON list of {"label", "outbound"} (written by the panel)
+  --current-config  an outbound tagged "exit" in a marznode xray config
+  --saved           a nodes list such as ~/.config/xray-split/nodes.json
+  --proposed        the output of `scrape`
 
 Nothing is applied automatically: this tool reports, the operator decides.
 """
@@ -38,12 +40,20 @@ DEFAULT_UA = (
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
 )
-CHECK_URLS = {
-    "chatgpt": "https://chatgpt.com/",
-    "api": "https://api.openai.com/v1/models",
-    "gemini": "https://gemini.google.com/",
-}
 SS_LINK_RE = re.compile(r"ss://[^\s\"'<>]+")
+
+DEFAULT_TARGETS = [
+    {"name": "chatgpt", "url": "https://chatgpt.com/", "required": True},
+    {"name": "claude", "url": "https://claude.ai/", "required": False},
+    {"name": "gemini", "url": "https://gemini.google.com/", "required": True},
+    {"name": "grok", "url": "https://grok.com/", "required": True},
+    {"name": "perplexity", "url": "https://www.perplexity.ai/", "required": False},
+    {"name": "copilot", "url": "https://copilot.microsoft.com/", "required": False},
+    {"name": "deepseek", "url": "https://chat.deepseek.com/", "required": False},
+    {"name": "mistral", "url": "https://chat.mistral.ai/", "required": False},
+    {"name": "meta", "url": "https://www.meta.ai/", "required": False},
+    {"name": "poe", "url": "https://poe.com/", "required": False},
+]
 
 
 # --------------------------------------------------------------------------
@@ -134,6 +144,29 @@ def read_json(path):
         return json.load(handle)
 
 
+def from_exits_file(path):
+    candidates = []
+    try:
+        items = read_json(path)
+    except FileNotFoundError:
+        return candidates
+    except Exception as exc:
+        print(f"warn: cannot read {path}: {exc}", file=sys.stderr)
+        return candidates
+    for index, item in enumerate(items):
+        outbound = item.get("outbound")
+        if not outbound:
+            continue
+        candidates.append(
+            {
+                "label": item.get("label") or f"exit-{index}",
+                "source": item.get("source", "exits"),
+                "outbound": outbound,
+            }
+        )
+    return candidates
+
+
 def from_marznode_config(path):
     candidates = []
     try:
@@ -214,6 +247,17 @@ def merge_candidates(*groups):
     return merged
 
 
+def load_targets(path):
+    if not path:
+        return DEFAULT_TARGETS
+    try:
+        targets = read_json(path)
+    except Exception as exc:
+        print(f"warn: cannot read targets {path}: {exc}", file=sys.stderr)
+        return DEFAULT_TARGETS
+    return targets or DEFAULT_TARGETS
+
+
 # --------------------------------------------------------------------------
 # network checks
 # --------------------------------------------------------------------------
@@ -283,9 +327,7 @@ def curl_json(port, url, timeout):
         return None
 
 
-def bench_candidate(candidate, xray, timeout):
-    outbound = dict(candidate["outbound"])
-    outbound["tag"] = "proxy"
+def start_xray(outbound, xray):
     port = free_port()
     config = {
         "log": {"loglevel": "error"},
@@ -298,30 +340,45 @@ def bench_candidate(candidate, xray, timeout):
                 "settings": {"udp": False},
             }
         ],
-        "outbounds": [outbound],
+        "outbounds": [dict(outbound, tag="proxy")],
     }
     handle = tempfile.NamedTemporaryFile(
         "w", suffix=".json", delete=False, encoding="utf-8"
     )
     json.dump(config, handle)
     handle.close()
-
-    result = {
-        "label": candidate["label"],
-        "source": candidate.get("source", "?"),
-        "server": server_key(candidate["outbound"]),
-        "country": None,
-        "chatgpt": None,
-        "api": None,
-        "gemini": None,
-        "latency_s": None,
-        "verdict": "FAIL",
-    }
     proc = subprocess.Popen(
         [xray, "run", "-config", handle.name],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
+    return port, proc, handle.name
+
+
+def stop_xray(proc, path):
+    proc.terminate()
+    try:
+        proc.wait(timeout=5)
+    except Exception:
+        proc.kill()
+    try:
+        os.unlink(path)
+    except OSError:
+        pass
+
+
+def bench_candidate(candidate, xray, timeout, targets):
+    outbound = candidate["outbound"]
+    port, proc, path = start_xray(outbound, xray)
+    result = {
+        "label": candidate["label"],
+        "source": candidate.get("source", "?"),
+        "server": server_key(outbound),
+        "country": None,
+        "latency_s": None,
+        "checks": {},
+        "verdict": "FAIL",
+    }
     try:
         if not wait_port(port):
             result["verdict"] = "UNREACHABLE"
@@ -332,50 +389,39 @@ def bench_candidate(candidate, xray, timeout):
                 info.get("country", "?"),
                 info.get("city", "?"),
             )
-        status, seconds = curl_http(port, CHECK_URLS["chatgpt"], timeout)
-        result["chatgpt"] = status
-        result["latency_s"] = round(seconds, 2) if seconds is not None else None
-        result["api"] = curl_http(port, CHECK_URLS["api"], timeout)[0]
-        result["gemini"] = curl_http(port, CHECK_URLS["gemini"], timeout)[0]
-        if result["chatgpt"] == 200 and result["api"] == 401:
-            result["verdict"] = "PASS"
+        ok = True
+        for target in targets:
+            status, seconds = curl_http(port, target["url"], timeout)
+            result["checks"][target["name"]] = status
+            if target.get("required") and status != 200:
+                ok = False
+            if target["name"] == "chatgpt" and seconds is not None:
+                result["latency_s"] = round(seconds, 2)
+        result["verdict"] = "PASS" if ok else "FAIL"
     finally:
-        proc.terminate()
-        try:
-            proc.wait(timeout=5)
-        except Exception:
-            proc.kill()
-        try:
-            os.unlink(handle.name)
-        except OSError:
-            pass
+        stop_xray(proc, path)
     return result
 
 
 # --------------------------------------------------------------------------
 # reporting
 # --------------------------------------------------------------------------
-def render(results):
+def render(results, targets):
     generated = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-    payload = {"generated": generated, "results": results}
-    lines = [
-        "# Exit benchmark",
-        "",
-        f"Generated: {generated}",
-        "",
-        "| Exit | Source | Country | chatgpt | api | gemini | Latency | Verdict |",
-        "|---|---|---|---|---|---|---|---|",
-    ]
+    names = [target["name"] for target in targets]
+    payload = {"generated": generated, "targets": names, "results": results}
+    header = "| Exit | Source | Country | " + " | ".join(names) + " | Latency | Verdict |"
+    divider = "|---|---|---|" + "---|" * len(names) + "---|---|"
+    lines = ["# Exit benchmark", "", f"Generated: {generated}", "", header, divider]
     for item in results:
+        cells = [item["checks"].get(name) for name in names]
+        cells = ["-" if cell is None else str(cell) for cell in cells]
         lines.append(
-            "| {label} | {source} | {country} | {chatgpt} | {api} | {gemini} | "
-            "{latency}s | {verdict} |".format(
+            "| {label} | {source} | {country} | {cells} | {latency}s | {verdict} |".format(
                 label=item["label"],
                 source=item["source"],
                 country=item["country"] or "-",
-                chatgpt="-" if item["chatgpt"] is None else item["chatgpt"],
-                api="-" if item["api"] is None else item["api"],
-                gemini="-" if item["gemini"] is None else item["gemini"],
+                cells=" | ".join(cells),
                 latency="-" if item["latency_s"] is None else item["latency_s"],
                 verdict=item["verdict"],
             )
@@ -463,18 +509,18 @@ def cmd_scrape(args):
 
 
 def cmd_bench(args):
-    if not args.current_config and not args.saved and not args.proposed:
-        sys.exit("error: give at least one of --current-config/--saved/--proposed")
-    if not shutil.which(args.xray) and not os.path.exists(args.xray):
-        sys.exit(f"error: xray binary not found: {args.xray}")
     candidates = merge_candidates(
+        from_exits_file(args.exits) if args.exits else [],
         from_marznode_config(args.current_config) if args.current_config else [],
         from_nodes_file(args.saved) if args.saved else [],
         from_candidates_file(args.proposed, args.max_proposed) if args.proposed else [],
     )
     if not candidates:
         sys.exit("error: no candidates found")
+    if not shutil.which(args.xray) and not os.path.exists(args.xray):
+        sys.exit(f"error: xray binary not found: {args.xray}")
 
+    targets = load_targets(args.targets)
     results = []
     for candidate in candidates:
         print(
@@ -482,9 +528,9 @@ def cmd_bench(args):
             f"({server_key(candidate['outbound'])}) ...",
             file=sys.stderr,
         )
-        results.append(bench_candidate(candidate, args.xray, args.timeout))
+        results.append(bench_candidate(candidate, args.xray, args.timeout, targets))
 
-    payload, markdown = render(results)
+    payload, markdown = render(results, targets)
     print(markdown)
     if args.report_dir:
         os.makedirs(args.report_dir, exist_ok=True)
@@ -502,9 +548,41 @@ def cmd_bench(args):
     return 2 if passing else 1
 
 
+def cmd_test(args):
+    candidates = from_exits_file(args.exits)
+    if not candidates:
+        sys.exit(f"error: no exits in {args.exits}")
+    if args.server:
+        candidates = [
+            item for item in candidates if server_key(item["outbound"]) == args.server
+        ]
+        if not candidates:
+            sys.exit(f"error: exit {args.server} not found")
+    candidate = candidates[args.index]
+    port, proc, path = start_xray(candidate["outbound"], args.xray)
+    try:
+        if not wait_port(port):
+            sys.exit("error: exit did not start")
+        status, seconds = curl_http(port, args.url, args.timeout)
+        print(
+            json.dumps(
+                {
+                    "server": server_key(candidate["outbound"]),
+                    "url": args.url,
+                    "status": status,
+                    "latency_s": round(seconds, 2) if seconds is not None else None,
+                },
+                indent=2,
+            )
+        )
+        return 0 if status is not None else 1
+    finally:
+        stop_xray(proc, path)
+
+
 def main():
     parser = argparse.ArgumentParser(
-        description="Scrape and benchmark proxy exits for marzneshin nodes."
+        description="Scrape, benchmark, and test proxy exits for marzneshin nodes."
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -520,14 +598,25 @@ def main():
     scrape.set_defaults(func=cmd_scrape)
 
     bench = sub.add_parser("bench", help="test candidate exits")
+    bench.add_argument("--exits", help="JSON list of {label, outbound}")
     bench.add_argument("--current-config", help="marznode xray config with tag 'exit'")
     bench.add_argument("--saved", help="nodes.json to include as saved backups")
     bench.add_argument("--proposed", help="candidates JSON (scrape output)")
+    bench.add_argument("--targets", help="JSON list of {name, url, required}")
     bench.add_argument("--max-proposed", type=int, default=5)
     bench.add_argument("--xray", default="xray", help="xray binary (default: xray)")
     bench.add_argument("--timeout", type=int, default=10, help="per-request seconds")
     bench.add_argument("--report-dir", help="write latest.json and latest.md here")
     bench.set_defaults(func=cmd_bench)
+
+    test = sub.add_parser("test", help="test one URL through one exit")
+    test.add_argument("--exits", required=True, help="JSON list of exits")
+    test.add_argument("--url", required=True, help="URL to test")
+    test.add_argument("--server", help="address:port to use (default: first)")
+    test.add_argument("--index", type=int, default=0)
+    test.add_argument("--xray", default="xray")
+    test.add_argument("--timeout", type=int, default=15)
+    test.set_defaults(func=cmd_test)
 
     args = parser.parse_args()
     sys.exit(args.func(args))

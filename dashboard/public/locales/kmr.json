@@ -229,5 +229,14 @@
   "only_failing": "Only failing",
   "report_path": "Report path",
   "current_exit": "Current exit",
-  "passing": "Passing"
+  "passing": "Passing",
+  "download": "Download",
+  "run_now": "Run now",
+  "running": "Running...",
+  "save": "Save",
+  "test": "Test",
+  "custom_tester": "Custom site tester",
+  "enabled": "Enabled",
+  "interval": "Interval",
+  "last_run": "Last run"
 }

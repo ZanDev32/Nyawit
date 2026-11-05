@@ -1,0 +1,148 @@
+"""Exit benchmark execution and scheduling for the panel."""
+
+import json
+import logging
+import os
+import subprocess
+import sys
+import threading
+from datetime import datetime, timezone
+
+logger = logging.getLogger(__name__)
+
+DIR = "/var/lib/marzneshin/exit-bench"
+EXITS = os.path.join(DIR, "exits.json")
+TARGETS = os.path.join(DIR, "targets.json")
+REPORT = os.path.join(DIR, "latest.json")
+SETTINGS = os.path.join(DIR, "settings.json")
+TOOL = "/app/tools/exit_bench.py"
+XRAY = "/usr/local/bin/xray"
+
+DEFAULT_SETTINGS = {"enabled": False, "interval_hours": 6, "last_run": None}
+_LOCK = threading.Lock()
+
+
+def _ensure_dir():
+    os.makedirs(DIR, exist_ok=True)
+
+
+def read_json(path, default):
+    try:
+        with open(path, "r", encoding="utf-8") as handle:
+            return json.load(handle)
+    except Exception:
+        return default
+
+
+def write_json(path, data):
+    _ensure_dir()
+    tmp = f"{path}.tmp"
+    with open(tmp, "w", encoding="utf-8") as handle:
+        json.dump(data, handle, indent=2)
+    os.replace(tmp, path)
+
+
+def load_settings():
+    settings = dict(DEFAULT_SETTINGS)
+    settings.update(read_json(SETTINGS, {}))
+    return settings
+
+
+def save_settings(settings):
+    write_json(SETTINGS, settings)
+    return settings
+
+
+def load_report():
+    return read_json(REPORT, {"generated": None, "targets": [], "results": []})
+
+
+def run_bench():
+    """Run the benchmark synchronously; safe to call from a worker thread."""
+    if not _LOCK.acquire(blocking=False):
+        logger.info("exit benchmark already running; skipping")
+        return False
+    try:
+        if not os.path.exists(EXITS):
+            logger.warning("exit benchmark skipped: %s missing", EXITS)
+            return False
+        command = [
+            sys.executable, TOOL, "bench",
+            "--exits", EXITS,
+            "--report-dir", DIR,
+            "--xray", XRAY,
+            "--timeout", "8",
+        ]
+        if os.path.exists(TARGETS):
+            command[4:4] = ["--targets", TARGETS]
+        logger.info("running exit benchmark")
+        result = subprocess.run(
+            command, capture_output=True, text=True, timeout=900
+        )
+        if result.returncode not in (0, 2):
+            logger.warning(
+                "exit benchmark exited %s: %s",
+                result.returncode,
+                (result.stderr or "")[-500:],
+            )
+            return False
+        settings = load_settings()
+        settings["last_run"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        save_settings(settings)
+        return True
+    except Exception as exc:
+        logger.warning("exit benchmark failed: %s", exc)
+        return False
+    finally:
+        _LOCK.release()
+
+
+def run_test(url):
+    """Test one URL through the first configured exit; return a result dict."""
+    if not os.path.exists(EXITS):
+        return {"error": f"no exits configured at {EXITS}"}
+    if not os.path.exists(XRAY):
+        return {"error": "xray binary not installed"}
+    try:
+        result = subprocess.run(
+            [
+                sys.executable, TOOL, "test",
+                "--exits", EXITS,
+                "--url", url,
+                "--xray", XRAY,
+                "--timeout", "15",
+            ],
+            capture_output=True, text=True, timeout=120,
+        )
+        if result.returncode != 0 and not result.stdout.strip():
+            return {"error": (result.stderr or "test failed")[-300:]}
+        return json.loads(result.stdout)
+    except Exception as exc:
+        return {"error": str(exc)}
+
+
+def is_due(settings, now=None):
+    if not settings.get("enabled"):
+        return False
+    now = now or datetime.now(timezone.utc)
+    last_run = settings.get("last_run")
+    if not last_run:
+        return True
+    try:
+        previous = datetime.fromisoformat(last_run)
+    except ValueError:
+        return True
+    if previous.tzinfo is None:
+        previous = previous.replace(tzinfo=timezone.utc)
+    hours = max(1, int(settings.get("interval_hours", 6)))
+    return (now - previous).total_seconds() >= hours * 3600
+
+
+def tick():
+    """Called by the scheduler every minute."""
+    try:
+        settings = load_settings()
+        if is_due(settings):
+            run_bench()
+    except Exception as exc:
+        logger.warning("exit benchmark tick failed: %s", exc)

@@ -1,11 +1,17 @@
-import json
 import logging
+import os
 
-from fastapi import APIRouter
+from fastapi import APIRouter, BackgroundTasks, HTTPException, status
+from fastapi.responses import FileResponse
 
-from app.config import env
 from app.dependencies import SudoAdminDep
-from app.models.exits import ExitBenchReport
+from app.models.exits import (
+    ExitBenchReport,
+    ExitBenchSettings,
+    ExitTestRequest,
+    ExitTestResult,
+)
+from app.services import exit_bench
 
 logger = logging.getLogger(__name__)
 
@@ -14,19 +20,46 @@ router = APIRouter(tags=["Exits"], prefix="/exits")
 
 @router.get("/bench", response_model=ExitBenchReport)
 def get_exit_bench(admin: SudoAdminDep):
-    """Return the latest exit benchmark report, or an empty one.
+    data = exit_bench.load_report()
+    data["report_path"] = exit_bench.REPORT
+    data.setdefault("targets", [])
+    data.setdefault("results", [])
+    return ExitBenchReport.model_validate(data)
 
-    The report is produced by tools/exit_bench.py and written to
-    EXIT_BENCH_REPORT (inside the panel's mounted /var/lib/marzneshin).
-    """
-    path = env.EXIT_BENCH_REPORT
-    try:
-        with open(path, "r", encoding="utf-8") as report:
-            data = json.load(report)
-            data["report_path"] = path
-            return ExitBenchReport.model_validate(data)
-    except FileNotFoundError:
-        return ExitBenchReport(report_path=path)
-    except Exception as exc:  # malformed report must not break the dashboard
-        logger.warning("cannot read exit benchmark report: %s", exc)
-        return ExitBenchReport(report_path=path)
+
+@router.get("/bench/download")
+def download_exit_bench(admin: SudoAdminDep):
+    if not os.path.exists(exit_bench.REPORT):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "no benchmark report yet")
+    return FileResponse(
+        exit_bench.REPORT,
+        media_type="application/json",
+        filename="exit-bench-latest.json",
+    )
+
+
+@router.post("/run", status_code=status.HTTP_202_ACCEPTED)
+def run_exit_bench(admin: SudoAdminDep, tasks: BackgroundTasks):
+    tasks.add_task(exit_bench.run_bench)
+    return {"started": True}
+
+
+@router.get("/settings", response_model=ExitBenchSettings)
+def get_exit_bench_settings(admin: SudoAdminDep):
+    return ExitBenchSettings(**exit_bench.load_settings())
+
+
+@router.put("/settings", response_model=ExitBenchSettings)
+def update_exit_bench_settings(admin: SudoAdminDep, payload: ExitBenchSettings):
+    exit_bench.save_settings(payload.model_dump())
+    return payload
+
+
+@router.post("/test", response_model=ExitTestResult)
+def test_site(admin: SudoAdminDep, payload: ExitTestRequest):
+    if not payload.url.startswith(("http://", "https://")):
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY, "url must start with http(s)://"
+        )
+    result = exit_bench.run_test(payload.url)
+    return ExitTestResult(**result)

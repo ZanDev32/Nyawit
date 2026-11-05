@@ -1,9 +1,10 @@
 import { FC, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { RefreshCw, Settings2 } from 'lucide-react'
+import { Download, Play, RefreshCw, Settings2 } from 'lucide-react'
 import {
     Badge,
     Button,
+    Input,
     Label,
     Loading,
     MiniWidget,
@@ -22,7 +23,17 @@ import {
     TableRow,
 } from '@marzneshin/common/components'
 import { cn } from '@marzneshin/common/utils'
-import { useExitBenchQuery, type ExitBenchResult } from './api'
+import {
+    downloadExitReport,
+    fetchExitSettings,
+    runExitBench,
+    saveExitSettings,
+    testExitSite,
+    useExitBenchQuery,
+    type ExitBenchResult,
+    type ExitBenchSettings,
+    type ExitTestResult,
+} from './api'
 
 const CellCode: FC<{ code: number | null }> = ({ code }) => (
     <span className={code === 200 || code === 401 ? 'text-emerald-500' : 'text-red-500'}>
@@ -32,27 +43,59 @@ const CellCode: FC<{ code: number | null }> = ({ code }) => (
 
 export const ExitBenchTable: FC = () => {
     const { t } = useTranslation()
-    const [interval, setInterval] = useState(() =>
-        Number(localStorage.getItem('exit-bench-interval') ?? 60_000),
-    )
-    const [onlyFailing, setOnlyFailing] = useState(
-        () => localStorage.getItem('exit-bench-only-failing') === '1',
-    )
     const [settingsOpen, setSettingsOpen] = useState(false)
-    const { data, isLoading, isFetching, refetch } = useExitBenchQuery(interval)
+    const [settings, setSettings] = useState<ExitBenchSettings>({
+        enabled: false,
+        interval_hours: 6,
+        last_run: null,
+    })
+    const [saving, setSaving] = useState(false)
+    const [running, setRunning] = useState(false)
+    const [downloading, setDownloading] = useState(false)
+    const [testUrl, setTestUrl] = useState('')
+    const [testResult, setTestResult] = useState<ExitTestResult | null>(null)
+    const [testing, setTesting] = useState(false)
+    const { data, isLoading, isFetching, refetch } = useExitBenchQuery()
 
     useEffect(() => {
-        localStorage.setItem('exit-bench-interval', String(interval))
-    }, [interval])
-    useEffect(() => {
-        localStorage.setItem('exit-bench-only-failing', onlyFailing ? '1' : '0')
-    }, [onlyFailing])
+        fetchExitSettings().then(setSettings).catch(() => undefined)
+    }, [])
 
-    const results: ExitBenchResult[] = (data?.results ?? []).filter(
-        (result) => !onlyFailing || result.verdict !== 'PASS',
-    )
+    const targets = data?.targets?.length
+        ? data.targets
+        : Object.keys(data?.results?.[0]?.checks ?? {})
     const current = data?.results.find((result) => result.label.startsWith('current'))
     const passing = (data?.results ?? []).filter((result) => result.verdict === 'PASS').length
+
+    const runNow = async () => {
+        setRunning(true)
+        await runExitBench().catch(() => undefined)
+        window.setTimeout(() => refetch(), 8_000)
+        window.setTimeout(() => {
+            refetch()
+            setRunning(false)
+        }, 25_000)
+    }
+
+    const download = async () => {
+        setDownloading(true)
+        await downloadExitReport().catch(() => undefined)
+        setDownloading(false)
+    }
+
+    const save = async () => {
+        setSaving(true)
+        await saveExitSettings(settings).catch(() => undefined)
+        setSaving(false)
+        setSettingsOpen(false)
+    }
+
+    const runTest = async () => {
+        if (!testUrl) return
+        setTesting(true)
+        setTestResult(await testExitSite(testUrl).catch((error) => ({ error: String(error) })))
+        setTesting(false)
+    }
 
     return (
         <div className="flex w-full flex-col gap-4">
@@ -60,15 +103,18 @@ export const ExitBenchTable: FC = () => {
                 <p className="text-sm text-muted-foreground">
                     {t('generated')}: {data?.generated ?? '-'}
                 </p>
-                <div className="flex items-center gap-2">
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => refetch()}
-                        disabled={isFetching}
-                    >
+                <div className="flex flex-wrap items-center gap-2">
+                    <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
                         <RefreshCw className={cn('mr-2 h-4 w-4', isFetching && 'animate-spin')} />
                         {t('refresh')}
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={runNow} disabled={running}>
+                        <Play className={cn('mr-2 h-4 w-4', running && 'animate-pulse')} />
+                        {running ? t('running') : t('run_now')}
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={download} disabled={downloading}>
+                        <Download className="mr-2 h-4 w-4" />
+                        {t('download')}
                     </Button>
                     <Button variant="outline" size="sm" onClick={() => setSettingsOpen(true)}>
                         <Settings2 className="mr-2 h-4 w-4" />
@@ -100,8 +146,10 @@ export const ExitBenchTable: FC = () => {
                         {passing} / {data?.results.length ?? 0}
                     </span>
                 </MiniWidget>
-                <MiniWidget title={t('generated')}>
-                    <span className="text-sm text-muted-foreground">{data?.generated ?? '-'}</span>
+                <MiniWidget title={t('last_run')}>
+                    <span className="break-all text-sm text-muted-foreground">
+                        {settings.last_run ?? '-'}
+                    </span>
                 </MiniWidget>
             </div>
 
@@ -117,17 +165,20 @@ export const ExitBenchTable: FC = () => {
                                 <TableHead>{t('exit')}</TableHead>
                                 <TableHead>{t('source')}</TableHead>
                                 <TableHead>{t('country')}</TableHead>
-                                <TableHead>ChatGPT</TableHead>
-                                <TableHead>API</TableHead>
-                                <TableHead>Gemini</TableHead>
+                                {targets.map((target) => (
+                                    <TableHead key={target}>{target}</TableHead>
+                                ))}
                                 <TableHead>{t('latency')}</TableHead>
                                 <TableHead>{t('verdict')}</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {results.length ? (
-                                results.map((result) => (
-                                    <TableRow key={`${result.label}-${result.server}`}>
+                            {data?.results.length ? (
+                                data.results.map((result: ExitBenchResult) => (
+                                    <TableRow
+                                        key={`${result.label}-${result.server}`}
+                                        className={result.verdict !== 'PASS' ? 'bg-destructive/5' : undefined}
+                                    >
                                         <TableCell>
                                             <div className="font-medium">{result.label}</div>
                                             <div className="text-xs text-muted-foreground">
@@ -136,9 +187,11 @@ export const ExitBenchTable: FC = () => {
                                         </TableCell>
                                         <TableCell>{result.source}</TableCell>
                                         <TableCell>{result.country ?? '-'}</TableCell>
-                                        <TableCell><CellCode code={result.chatgpt} /></TableCell>
-                                        <TableCell><CellCode code={result.api} /></TableCell>
-                                        <TableCell><CellCode code={result.gemini} /></TableCell>
+                                        {targets.map((target) => (
+                                            <TableCell key={target}>
+                                                <CellCode code={result.checks?.[target] ?? null} />
+                                            </TableCell>
+                                        ))}
                                         <TableCell>{result.latency_s ?? '-'}s</TableCell>
                                         <TableCell>
                                             <Badge
@@ -152,7 +205,7 @@ export const ExitBenchTable: FC = () => {
                             ) : (
                                 <TableRow>
                                     <TableCell
-                                        colSpan={8}
+                                        colSpan={targets.length + 5}
                                         className="h-24 text-center text-muted-foreground"
                                     >
                                         {t('no_exit_data')}
@@ -167,31 +220,60 @@ export const ExitBenchTable: FC = () => {
             <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen}>
                 <div className="flex flex-col gap-6">
                     <div className="flex items-center justify-between gap-4">
-                        <Label>{t('auto_refresh')}</Label>
+                        <Label htmlFor="exit-enabled">{t('enabled')}</Label>
+                        <Switch
+                            id="exit-enabled"
+                            checked={settings.enabled}
+                            onCheckedChange={(enabled) => setSettings({ ...settings, enabled })}
+                        />
+                    </div>
+                    <div className="flex items-center justify-between gap-4">
+                        <Label>{t('interval')}</Label>
                         <Select
-                            value={String(interval)}
-                            onValueChange={(value) => setInterval(Number(value))}
+                            value={String(settings.interval_hours)}
+                            onValueChange={(value) =>
+                                setSettings({ ...settings, interval_hours: Number(value) })
+                            }
                         >
                             <SelectTrigger className="w-32">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="0">{t('off')}</SelectItem>
-                                <SelectItem value="30000">30s</SelectItem>
-                                <SelectItem value="60000">60s</SelectItem>
-                                <SelectItem value="300000">5m</SelectItem>
+                                {[1, 3, 6, 12, 24].map((hours) => (
+                                    <SelectItem key={hours} value={String(hours)}>
+                                        {hours}h
+                                    </SelectItem>
+                                ))}
                             </SelectContent>
                         </Select>
                     </div>
-                    <div className="flex items-center justify-between gap-4">
-                        <Label htmlFor="only-failing">{t('only_failing')}</Label>
-                        <Switch
-                            id="only-failing"
-                            checked={onlyFailing}
-                            onCheckedChange={setOnlyFailing}
-                        />
+                    <Button onClick={save} disabled={saving}>
+                        {t('save')}
+                    </Button>
+
+                    <div className="flex flex-col gap-2 border-t pt-4">
+                        <Label htmlFor="exit-test-url">{t('custom_tester')}</Label>
+                        <div className="flex gap-2">
+                            <Input
+                                id="exit-test-url"
+                                value={testUrl}
+                                placeholder="https://example.com"
+                                onChange={(event) => setTestUrl(event.target.value)}
+                            />
+                            <Button variant="outline" onClick={runTest} disabled={testing || !testUrl}>
+                                {testing ? t('running') : t('test')}
+                            </Button>
+                        </div>
+                        {testResult && (
+                            <p className="break-all text-sm text-muted-foreground">
+                                {testResult.error
+                                    ? testResult.error
+                                    : `${testResult.server} · ${testResult.status} · ${testResult.latency_s}s`}
+                            </p>
+                        )}
                     </div>
-                    <div className="space-y-1">
+
+                    <div className="flex flex-col gap-1 border-t pt-4">
                         <Label>{t('report_path')}</Label>
                         <p className="break-all text-sm text-muted-foreground">
                             {data?.report_path ?? '-'}
