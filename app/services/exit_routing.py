@@ -658,8 +658,8 @@ def routing_payload() -> dict:
             "lat": geo.get("lat"),
             "lon": geo.get("lon"),
             "coverage": node.get("coverage", 0),
-            "online": checks.get(sid) == 200,
-            "services": {k: v == 200 for k, v in checks.items()},
+            "online": _ok(sid, checks.get(sid)),
+            "services": {k: _ok(k, v) for k, v in checks.items()},
         }
 
     services = []
@@ -686,7 +686,7 @@ def routing_payload() -> dict:
             "lon": (n.get("geo") or {}).get("lon"),
             "coverage": n.get("coverage", 0),
             "online": n.get("coverage", 0) > 0,
-            "services": {k: v == 200 for k, v in (n.get("checks") or {}).items()},
+            "services": {k: _ok(k, v) for k, v in (n.get("checks") or {}).items()},
         }
         for n in pool
     ]
