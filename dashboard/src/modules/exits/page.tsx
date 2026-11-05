@@ -275,6 +275,7 @@ export const ExitsPage: FC = () => {
                                         type="button"
                                         onClick={() => setSelectedId(service.id)}
                                         aria-pressed={isSelected}
+                                        style={{ aspectRatio: '1 / 1' }}
                                         className={cn(
                                             'relative flex w-full self-start aspect-square flex-col items-center justify-center gap-2 rounded-lg border bg-card p-2 text-center transition-colors hover:bg-accent',
                                             isSelected &&
