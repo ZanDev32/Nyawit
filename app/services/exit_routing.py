@@ -661,6 +661,7 @@ def _probe_bot_url(url: str) -> int | None:
 async def probe_bot_services(pool: list[dict], routing: dict) -> None:
     """Validate bot-protected services once per refresh via Byparr."""
     targets = {t.get("name"): t.get("url") for t in _read(bench.TARGETS, [])}
+    sync_probe_proxy(routing)
     by_label = {n["label"]: n for n in pool}
     changed = False
     for sid in BOT_SERVICES:
