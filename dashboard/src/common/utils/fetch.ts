@@ -3,7 +3,7 @@ import { FetchOptions, ofetch } from 'ofetch';
 import { useAuth } from '@marzneshin/modules/auth';
 
 export const $fetch = ofetch.create({
-    baseURL: import.meta.env.VITE_BASE_API,
+    baseURL: import.meta.env.VITE_BASE_API || '/api/',
 });
 
 export const fetcher = <T = any>(
