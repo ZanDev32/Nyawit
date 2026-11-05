@@ -671,6 +671,8 @@ async def probe_bot_services(pool: list[dict], routing: dict) -> None:
         state = routing.get("services", {}).get(sid) or {}
         label = state.get("active")
         node = by_label.get(label)
+        if node is None and pool:
+            node = max(pool, key=lambda n: n.get("coverage", 0))
         if node is None:
             continue
         node.setdefault("checks", {})[sid] = status
@@ -711,6 +713,7 @@ async def full_refresh(reason: str = "schedule") -> dict:
             _write(MATRIX, {"generated": report.get("generated"), "results": results})
             _enrich_geo(pool)
             _write(NODES, pool)
+            await probe_bot_services(pool, load_routing())
             routing = reconcile(pool, settings)
             routing["last_full"] = now_iso()
             routing["last_reason"] = reason
@@ -721,7 +724,6 @@ async def full_refresh(reason: str = "schedule") -> dict:
                 pass
             _write(ROUTING, routing)
             await apply_routing(pool, routing)
-            await probe_bot_services(pool, routing)
             logger.info("exit refresh done: %d nodes", len(pool))
             return routing
         finally:
