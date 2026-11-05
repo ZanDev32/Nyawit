@@ -26,6 +26,7 @@ class ExitBenchSettings(BaseModel):
     sources: list[str] = Field(default_factory=list)
     max_proposed: int = Field(default=24, ge=0, le=60)
     backups_per_service: int = Field(default=8, ge=1, le=16)
+    mode: str = "oversee"
 
 
 class ExitTestRequest(BaseModel):
@@ -70,3 +71,9 @@ class ExitRoutingReport(BaseModel):
 
 class ExitSetActiveRequest(BaseModel):
     label: str
+
+
+class ExitServiceCreate(BaseModel):
+    name: str
+    url: str = ""
+    domains: list[str] = Field(default_factory=list)

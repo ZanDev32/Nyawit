@@ -22,6 +22,7 @@ import json
 import logging
 import os
 import random
+import re
 import socket
 import subprocess
 import sys
@@ -41,6 +42,7 @@ MATRIX = os.path.join(DIR, "matrix.json")
 HEALTH_REPORT = os.path.join(DIR, "health.json")
 BENCH_SET = os.path.join(DIR, "bench-set.json")
 TESTED = os.path.join(DIR, "tested.json")
+CUSTOM_SERVICES = os.path.join(DIR, "services.json")
 SAVED_ALL = os.path.join(DIR, "saved-all.json")
 HEALTH_SET = os.path.join(DIR, "health-set.json")
 VPS_GEO = os.path.join(DIR, "vps.json")
@@ -124,6 +126,48 @@ SERVICES = [
         "domains": ["poe.com"],
     },
 ]
+
+def load_services() -> list[dict]:
+    """Built-in AI services plus user-added ones."""
+    custom = _read(CUSTOM_SERVICES, [])
+    return SERVICES + [svc for svc in custom if svc.get("id") and svc.get("name")]
+
+
+def _slug(name: str) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+    return slug or f"service-{int(time.time())}"
+
+
+def add_service(name: str, url: str, domains: list[str]) -> dict | None:
+    name = (name or "").strip()
+    if not name:
+        return None
+    services = _read(CUSTOM_SERVICES, [])
+    existing = {svc["id"] for svc in load_services()}
+    sid = _slug(name)
+    base, counter = sid, 2
+    while sid in existing:
+        sid = f"{base}-{counter}"
+        counter += 1
+    url = (url or "").strip()
+    domains = [d.strip().lower() for d in domains if d.strip()]
+    if not domains and url:
+        host = re.sub(r"^https?://", "", url).split("/")[0]
+        domains = [host.removeprefix("www.")]
+    service = {
+        "id": sid,
+        "name": name,
+        "domains": domains,
+        "url": url or (f"https://{domains[0]}/" if domains else ""),
+    }
+    services.append(service)
+    _write(CUSTOM_SERVICES, services)
+    targets = _read(bench.TARGETS, [])
+    if url and not any(t.get("name") == sid for t in targets):
+        targets.append({"name": sid, "url": url, "required": False})
+        _write(bench.TARGETS, targets)
+    return service
+
 
 _LOCK = asyncio.Lock()
 _MUTATING = False
@@ -307,7 +351,7 @@ def reconcile(pool: list[dict], settings: dict) -> dict:
     routing = load_routing()
     previous = routing.get("services", {})
     services = {}
-    for svc in SERVICES:
+    for svc in load_services():
         sid = svc["id"]
         healthy = [n for n in pool if _ok(sid, (n.get("checks") or {}).get(sid))]
         healthy.sort(key=lambda n: (n.get("coverage", 0), n.get("label", "")), reverse=True)
@@ -327,10 +371,10 @@ def reconcile(pool: list[dict], settings: dict) -> dict:
 
 
 def _service_domains() -> dict:
-    return {s["id"]: s["domains"] for s in SERVICES}
+    return {s["id"]: s["domains"] for s in load_services()}
 
 
-def build_config(config: dict, pool: list[dict], routing: dict) -> dict:
+def build_config(config: dict, pool: list[dict], routing: dict, mode: str = "oversee") -> dict:
     by_label = {n["label"]: n for n in pool}
     domains = _service_domains()
 
@@ -339,13 +383,21 @@ def build_config(config: dict, pool: list[dict], routing: dict) -> dict:
         if not (o.get("tag") or "").startswith("exit-")
         and o.get("tag") not in ("exit", "exit4")
     ]
+    current_label = next(
+        (e.get("label") for e in _read(bench.EXITS, [])
+         if str(e.get("label", "")).startswith("current")),
+        None,
+    )
     used = {}
-    for svc in SERVICES:
-        sid = svc["id"]
-        state = routing["services"].get(sid) or {}
-        for label in [state.get("active")] + list(state.get("backups") or []):
-            if label and label in by_label and label not in used:
-                used[label] = by_label[label]
+    if mode == "current" and current_label in by_label:
+        used[current_label] = by_label[current_label]
+    else:
+        for svc in load_services():
+            sid = svc["id"]
+            state = routing["services"].get(sid) or {}
+            for label in [state.get("active")] + list(state.get("backups") or []):
+                if label and label in by_label and label not in used:
+                    used[label] = by_label[label]
     order = sorted(used, key=lambda l: by_label[l].get("coverage", 0), reverse=True)
     for label in order:
         node = by_label[label]
@@ -358,18 +410,29 @@ def build_config(config: dict, pool: list[dict], routing: dict) -> dict:
         if not (r.get("outboundTag") or "").startswith("exit")
     ]
     rules = []
-    for svc in SERVICES:
-        state = routing["services"].get(svc["id"]) or {}
-        active = state.get("active")
-        if not active:
-            continue
-        rules.append(
-            {
-                "type": "field",
-                "domain": [f"domain:{d}" for d in domains[svc["id"]]],
-                "outboundTag": node_tag(active),
-            }
-        )
+    if mode == "current" and current_label in used:
+        all_domains = [f"domain:{d}" for svc in load_services() for d in domains[svc["id"]]]
+        if all_domains:
+            rules.append(
+                {
+                    "type": "field",
+                    "domain": all_domains,
+                    "outboundTag": node_tag(current_label),
+                }
+            )
+    else:
+        for svc in load_services():
+            state = routing["services"].get(svc["id"]) or {}
+            active = state.get("active")
+            if not active:
+                continue
+            rules.append(
+                {
+                    "type": "field",
+                    "domain": [f"domain:{d}" for d in domains[svc["id"]]],
+                    "outboundTag": node_tag(active),
+                }
+            )
     config["outbounds"] = outbounds
     config.setdefault("routing", {})["rules"] = rules + old_rules
     return config
@@ -405,7 +468,8 @@ async def apply_routing(pool: list[dict], routing: dict) -> bool:
         logger.warning("cannot fetch live xray config: %s", exc)
         return False
     try:
-        patched = build_config(config, pool, routing)
+        settings = bench.load_settings()
+        patched = build_config(config, pool, routing, settings.get("mode", "oversee"))
     except Exception as exc:
         logger.warning("cannot build routing config: %s", exc)
         return False
@@ -674,7 +738,7 @@ def routing_payload() -> dict:
         }
 
     services = []
-    for svc in SERVICES:
+    for svc in load_services():
         state = routing.get("services", {}).get(svc["id"]) or {}
         active = by_label.get(state.get("active") or "")
         backups = [by_label[b] for b in state.get("backups") or [] if b in by_label]
@@ -715,7 +779,7 @@ def set_active(service_id: str, label: str) -> dict | None:
     active becomes a backup."""
     pool = load_nodes()
     by_label = {n["label"]: n for n in pool}
-    ids = [svc["id"] for svc in SERVICES]
+    ids = [svc["id"] for svc in load_services()]
     if label not in by_label or (service_id != "all" and service_id not in ids):
         return None
     targets = ids if service_id == "all" else [service_id]

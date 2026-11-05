@@ -1,4 +1,4 @@
-import { Download, Globe, Play, RefreshCw, Settings2 } from 'lucide-react'
+import { Download, Globe, Play, Plus, RefreshCw, Settings2 } from 'lucide-react'
 import chatgptIcon from './icons/chatgpt.svg?raw'
 import claudeIcon from './icons/claude.svg?raw'
 import geminiIcon from './icons/gemini.svg?raw'
@@ -33,6 +33,7 @@ import { downloadExitReport } from './api'
 import {
     useExitRoutingQuery,
     useExitSettingsQuery,
+    useAddExitServiceMutation,
     useRefreshExitNodeMutation,
     useSetServiceActiveMutation,
     useRunExitRoutingMutation,
@@ -74,6 +75,7 @@ const EMPTY_SETTINGS: ExitSettings = {
     sources: [],
     max_proposed: 24,
     backups_per_service: 8,
+    mode: 'oversee',
 }
 
 const toNumber = (value: string, fallback: number) => {
@@ -166,9 +168,12 @@ export const ExitsPage: FC = () => {
     const runRouting = useRunExitRoutingMutation()
     const refreshNode = useRefreshExitNodeMutation()
     const setActive = useSetServiceActiveMutation()
+    const addService = useAddExitServiceMutation()
 
     const [selectedId, setSelectedId] = useState<string | null>(null)
     const [settingsOpen, setSettingsOpen] = useState(false)
+    const [addOpen, setAddOpen] = useState(false)
+    const [newService, setNewService] = useState({ name: '', url: '', domains: '' })
     const [draft, setDraft] = useState<ExitSettings>(EMPTY_SETTINGS)
     const [sourcesText, setSourcesText] = useState('')
     const [downloading, setDownloading] = useState(false)
@@ -240,7 +245,35 @@ export const ExitsPage: FC = () => {
 
     const refresh = (label: string) => refreshNode.mutate(label)
     const selectNode = (label: string) => {
-        if (selected) setActive.mutate({ serviceId: selected.id, label })
+        if (selected && mode === 'oversee') {
+            setActive.mutate({ serviceId: selected.id, label })
+        }
+    }
+
+    const mode = settings?.mode === 'current' ? 'current' : 'oversee'
+    const setMode = (oversee: boolean) => {
+        if (!settings) return
+        updateSettings.mutate({ ...settings, mode: oversee ? 'oversee' : 'current' })
+    }
+
+    const submitService = () => {
+        if (!newService.name.trim()) return
+        addService.mutate(
+            {
+                name: newService.name.trim(),
+                url: newService.url.trim(),
+                domains: newService.domains
+                    .split(/[\n,]+/)
+                    .map((domain) => domain.trim())
+                    .filter(Boolean),
+            },
+            {
+                onSuccess: () => {
+                    setAddOpen(false)
+                    setNewService({ name: '', url: '', domains: '' })
+                },
+            },
+        )
     }
 
     if (isLoading && !data) return <Loading />
@@ -256,7 +289,14 @@ export const ExitsPage: FC = () => {
                         ? ` · Last full run: ${new Date(data.last_full).toLocaleString()}`
                         : ''}
                 </p>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                    <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <Switch
+                            checked={mode === 'oversee'}
+                            onCheckedChange={setMode}
+                        />
+                        {mode === 'oversee' ? 'Oversee exit' : 'Current machine exit'}
+                    </label>
                     <Button
                         variant="outline"
                         size="sm"
@@ -350,6 +390,15 @@ export const ExitsPage: FC = () => {
                                     </button>
                                 )
                             })}
+                            <button
+                                type="button"
+                                onClick={() => setAddOpen(true)}
+                                style={{ aspectRatio: '1 / 1' }}
+                                className="relative flex w-full self-start aspect-square flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-card p-2 text-center text-muted-foreground transition-colors hover:bg-accent"
+                            >
+                                <Plus className="size-8" />
+                                <span className="text-xs font-medium">Add service</span>
+                            </button>
                         </div>
 
                         <Card className="h-fit">
@@ -365,9 +414,9 @@ export const ExitsPage: FC = () => {
                             </CardHeader>
                             <CardContent className="flex max-h-[30rem] flex-col gap-2 overflow-y-auto pr-1">
                                 <p className="text-xs text-muted-foreground">
-                                    Click a node to route{' '}
-                                    {selected?.id === 'all' ? 'every service' : 'this service'}{' '}
-                                    through it.
+                                    {mode === 'oversee'
+                                        ? `Click a node to route ${selected?.id === 'all' ? 'every service' : 'this service'} through it.`
+                                        : 'Routing through the current machine exit.'}
                                 </p>
                                 {rowsActive.length === 0 ? (
                                     <p className="text-sm text-muted-foreground">
@@ -384,7 +433,7 @@ export const ExitsPage: FC = () => {
                                                 refreshNode.variables === node.label
                                             }
                                             onRefresh={refresh}
-                                            onSelect={selectNode}
+                                            onSelect={mode === 'oversee' ? selectNode : undefined}
                                         />
                                     ))
                                 )}
@@ -410,6 +459,66 @@ export const ExitsPage: FC = () => {
                     </div>
                 </>
             )}
+
+            <Dialog open={addOpen} onOpenChange={setAddOpen}>
+                <DialogContent className="sm:max-w-[28rem]">
+                    <DialogHeader>
+                        <DialogTitle>Add AI service</DialogTitle>
+                    </DialogHeader>
+                    <div className="grid gap-3 py-2">
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="svc-name">Name</Label>
+                            <Input
+                                id="svc-name"
+                                value={newService.name}
+                                placeholder="e.g. Kimi"
+                                onChange={(event) =>
+                                    setNewService({
+                                        ...newService,
+                                        name: event.target.value,
+                                    })
+                                }
+                            />
+                        </div>
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="svc-url">Probe URL</Label>
+                            <Input
+                                id="svc-url"
+                                value={newService.url}
+                                placeholder="https://kimi.moonshot.cn/"
+                                onChange={(event) =>
+                                    setNewService({ ...newService, url: event.target.value })
+                                }
+                            />
+                        </div>
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="svc-domains">
+                                Domains (one per line, optional)
+                            </Label>
+                            <Textarea
+                                id="svc-domains"
+                                value={newService.domains}
+                                placeholder="kimi.moonshot.cn"
+                                rows={3}
+                                onChange={(event) =>
+                                    setNewService({
+                                        ...newService,
+                                        domains: event.target.value,
+                                    })
+                                }
+                            />
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button
+                            onClick={submitService}
+                            disabled={!newService.name.trim() || addService.isPending}
+                        >
+                            Add service
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
 
             <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
                 <DialogContent className="sm:max-w-[32rem]">

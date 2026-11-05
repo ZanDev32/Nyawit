@@ -10,6 +10,8 @@ from app.models.exits import (
     ExitBenchReport,
     ExitBenchSettings,
     ExitRoutingReport,
+    ExitServiceCreate,
+    ExitServiceInfo,
     ExitSetActiveRequest,
     ExitTestRequest,
     ExitTestResult,
@@ -73,9 +75,31 @@ def get_exit_bench_settings(admin: SudoAdminDep):
 
 
 @router.put("/settings", response_model=ExitBenchSettings)
-def update_exit_bench_settings(admin: SudoAdminDep, payload: ExitBenchSettings):
+async def update_exit_bench_settings(admin: SudoAdminDep, payload: ExitBenchSettings):
+    previous = exit_bench.load_settings()
     exit_bench.save_settings(payload.model_dump())
+    if payload.mode != previous.get("mode", "oversee"):
+        await exit_routing.apply_routing(
+            exit_routing.load_nodes(), exit_routing.load_routing()
+        )
     return payload
+
+
+@router.post("/services", response_model=ExitServiceInfo)
+async def create_exit_service(admin: SudoAdminDep, payload: ExitServiceCreate):
+    service = exit_routing.add_service(payload.name, payload.url, payload.domains)
+    if service is None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "name is required")
+    asyncio.create_task(exit_routing.full_refresh("new-service"))
+    return ExitServiceInfo.model_validate(
+        {
+            "id": service["id"],
+            "name": service["name"],
+            "domains": service["domains"],
+            "active": None,
+            "backups": [],
+        }
+    )
 
 
 @router.post("/test", response_model=ExitTestResult)
