@@ -173,13 +173,44 @@ export const ExitsPage: FC = () => {
     const [sourcesText, setSourcesText] = useState('')
     const [downloading, setDownloading] = useState(false)
 
-    const selected = useMemo(
-        () =>
+    const selected = useMemo(() => {
+        if (selectedId === 'all') {
+            return {
+                id: 'all',
+                name: 'All services',
+                domains: [],
+                active: null,
+                backups: [],
+            }
+        }
+        return (
             data?.services.find((service) => service.id === selectedId) ??
             data?.services[0] ??
-            null,
-        [data, selectedId],
-    )
+            null
+        )
+    }, [data, selectedId])
+
+    const allActive = useMemo(() => {
+        const seen = new Map<string, ExitNode>()
+        for (const service of data?.services ?? []) {
+            if (service.active) seen.set(service.active.label, service.active)
+        }
+        return Array.from(seen.values())
+    }, [data])
+
+    const allBackups = useMemo(() => {
+        const active = new Set(allActive.map((node) => node.label))
+        const seen = new Map<string, ExitNode>()
+        for (const service of data?.services ?? []) {
+            for (const node of service.backups) {
+                if (!active.has(node.label)) seen.set(node.label, node)
+            }
+        }
+        return Array.from(seen.values())
+    }, [data, allActive])
+
+    const rowsActive = selected?.id === 'all' ? allActive : selected?.active ? [selected.active] : []
+    const rowsBackups = selected?.id === 'all' ? allBackups : selected?.backups ?? []
 
     const openSettings = () => {
         const current = settings ?? EMPTY_SETTINGS
@@ -232,7 +263,7 @@ export const ExitsPage: FC = () => {
                         disabled={runRouting.isPending}
                         onClick={() => runRouting.mutate()}
                     >
-                        <Play className="size-4" />
+                        <Play className="mr-2 size-4" />
                         Run now
                     </Button>
                     <Button
@@ -241,11 +272,11 @@ export const ExitsPage: FC = () => {
                         disabled={downloading}
                         onClick={download}
                     >
-                        <Download className="size-4" />
+                        <Download className="mr-2 size-4" />
                         Download
                     </Button>
                     <Button variant="outline" size="sm" onClick={openSettings}>
-                        <Settings2 className="size-4" />
+                        <Settings2 className="mr-2 size-4" />
                         Settings
                     </Button>
                 </div>
@@ -266,7 +297,29 @@ export const ExitsPage: FC = () => {
                     </Card>
 
                     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
-                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+                        <div className="grid content-start grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
+                            <button
+                                type="button"
+                                onClick={() => setSelectedId('all')}
+                                aria-pressed={selected?.id === 'all'}
+                                style={{ aspectRatio: '1 / 1' }}
+                                className={cn(
+                                    'relative flex w-full self-start aspect-square flex-col items-center justify-center gap-2 rounded-lg border bg-card p-2 text-center transition-colors hover:bg-accent',
+                                    selected?.id === 'all' &&
+                                        'border-primary ring-1 ring-primary',
+                                )}
+                            >
+                                <span
+                                    className={cn(
+                                        'absolute right-2 top-2 size-2 rounded-full',
+                                        allActive.length
+                                            ? 'bg-emerald-500'
+                                            : 'bg-destructive',
+                                    )}
+                                />
+                                <Globe className="size-8" />
+                                <span className="text-xs font-medium">All services</span>
+                            </button>
                             {data.services.map((service) => {
                                 const isSelected = selected?.id === service.id
                                 return (
@@ -312,31 +365,35 @@ export const ExitsPage: FC = () => {
                             </CardHeader>
                             <CardContent className="flex max-h-[30rem] flex-col gap-2 overflow-y-auto pr-1">
                                 <p className="text-xs text-muted-foreground">
-                                    Click a node to route this service through it.
+                                    Click a node to route{' '}
+                                    {selected?.id === 'all' ? 'every service' : 'this service'}{' '}
+                                    through it.
                                 </p>
-                                {selected?.active ? (
-                                    <NodeRow
-                                        node={selected.active}
-                                        active
-                                        refreshing={
-                                            refreshNode.isPending &&
-                                            refreshNode.variables === selected.active.label
-                                        }
-                                        onRefresh={refresh}
-                                        onSelect={selectNode}
-                                    />
-                                ) : (
+                                {rowsActive.length === 0 ? (
                                     <p className="text-sm text-muted-foreground">
                                         No active node
                                     </p>
+                                ) : (
+                                    rowsActive.map((node) => (
+                                        <NodeRow
+                                            key={node.label}
+                                            node={node}
+                                            active
+                                            refreshing={
+                                                refreshNode.isPending &&
+                                                refreshNode.variables === node.label
+                                            }
+                                            onRefresh={refresh}
+                                            onSelect={selectNode}
+                                        />
+                                    ))
                                 )}
-
-                                {(selected?.backups.length ?? 0) > 0 && (
+                                {rowsBackups.length > 0 && (
                                     <p className="mt-2 text-xs font-medium uppercase text-muted-foreground">
                                         Backups
                                     </p>
                                 )}
-                                {selected?.backups.map((node) => (
+                                {rowsBackups.map((node) => (
                                     <NodeRow
                                         key={node.label}
                                         node={node}

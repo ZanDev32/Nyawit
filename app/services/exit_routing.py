@@ -711,18 +711,22 @@ def routing_payload() -> dict:
 
 
 def set_active(service_id: str, label: str) -> dict | None:
-    """Promote one node to active for a service; the old active becomes a backup."""
+    """Promote one node to active for a service (or every service); the old
+    active becomes a backup."""
     pool = load_nodes()
     by_label = {n["label"]: n for n in pool}
-    if service_id not in {svc["id"] for svc in SERVICES} or label not in by_label:
+    ids = [svc["id"] for svc in SERVICES]
+    if label not in by_label or (service_id != "all" and service_id not in ids):
         return None
+    targets = ids if service_id == "all" else [service_id]
     routing = load_routing()
-    state = routing.get("services", {}).get(service_id) or {}
-    previous = state.get("active")
-    backups = [b for b in state.get("backups", []) if b not in (previous, label)]
-    if previous and previous != label:
-        backups.insert(0, previous)
-    routing.setdefault("services", {})[service_id] = {"active": label, "backups": backups}
+    for sid in targets:
+        state = routing.get("services", {}).get(sid) or {}
+        previous = state.get("active")
+        backups = [b for b in state.get("backups", []) if b not in (previous, label)]
+        if previous and previous != label:
+            backups.insert(0, previous)
+        routing.setdefault("services", {})[sid] = {"active": label, "backups": backups}
     routing["updated"] = now_iso()
     _write(ROUTING, routing)
     return routing
