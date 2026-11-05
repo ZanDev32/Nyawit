@@ -667,7 +667,9 @@ async def health_check() -> None:
                 None,
             )
             logger.warning("service %s failed on %s; failover -> %s", sid, label, backup)
-            if label in by_label:
+            # only drop the node when a working replacement exists; otherwise
+            # a single bot-protected service would erode the whole pool
+            if label in by_label and backup:
                 pool = [n for n in pool if n["label"] != label]
             if backup:
                 state["active"] = backup
