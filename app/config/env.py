@@ -119,3 +119,7 @@ TASKS_EXPIRE_DAYS_REACHED_INTERVAL = config(
 TASKS_RESET_USER_DATA_USAGE = config(
     "TASKS_RESET_USER_DATA_USAGE", default=3600, cast=int
 )
+
+EXIT_BENCH_REPORT = config(
+    "EXIT_BENCH_REPORT", default="/var/lib/marzneshin/exit-bench/latest.json"
+)

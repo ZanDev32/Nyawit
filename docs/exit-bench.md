@@ -68,6 +68,24 @@ passed, `1` nothing passed.
 The tool never rewrites a node config and never restarts a service. Switching
 an exit stays a manual, reviewable change.
 
+## Dashboard
+
+The panel exposes `GET /api/exits/bench` (sudo admin) and an **Exits** page under
+Management. It reads `EXIT_BENCH_REPORT` (default
+`/var/lib/marzneshin/exit-bench/latest.json`), so write the bench output there:
+
+```bash
+python3 tools/exit_bench.py bench ... --report-dir /tmp/exit-bench
+docker exec -i <marzneshin-container> sh -c \
+  'mkdir -p /var/lib/marzneshin/exit-bench && cat > /var/lib/marzneshin/exit-bench/latest.json' \
+  < /tmp/exit-bench/latest.json
+```
+
+No restart is needed; the page refetches every 60 seconds. `/var/lib/marzneshin`
+is mounted read-only for the host user, so the `docker exec` write (container
+root) is the supported path. On this deployment Dokploy rebuilds the image on
+every push to `master`, including the dashboard.
+
 ## Security
 
 Public subscription nodes are untrusted infrastructure. Their operators can see

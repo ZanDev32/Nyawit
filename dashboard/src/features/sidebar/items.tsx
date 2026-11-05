@@ -1,5 +1,5 @@
 import { SidebarObject } from '@marzneshin/common/components';
-import { Box, Home, ShieldCheck, Server, ServerCog, Settings, UsersIcon } from 'lucide-react';
+import { Box, Home, Activity, ShieldCheck, Server, ServerCog, Settings, UsersIcon } from 'lucide-react';
 
 export const sidebarItems: SidebarObject = {
     Dashboard: [
@@ -27,6 +27,12 @@ export const sidebarItems: SidebarObject = {
             title: 'Nodes',
             to: '/nodes',
             icon: <Box />,
+            isParent: false,
+        },
+        {
+            title: 'Exits',
+            to: '/exits',
+            icon: <Activity />,
             isParent: false,
         },
         {

@@ -432,5 +432,13 @@
     "unhealthy": "Нездоровый",
     "limited": "Ограничен",
     "error": "Ошибка"
-  }
+  },
+  "exits": "Exits",
+  "exit": "Exit",
+  "source": "Source",
+  "country": "Country",
+  "latency": "Latency",
+  "verdict": "Verdict",
+  "generated": "Generated",
+  "no_exit_data": "No benchmark report yet. Run tools/exit_bench.py and write the report to EXIT_BENCH_REPORT."
 }
