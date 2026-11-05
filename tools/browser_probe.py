@@ -16,8 +16,6 @@ BLOCK_MARKERS = (
     "attention required",
     "cf-challenge",
     "verify you are human",
-    "captcha",
-    "unavailable in region",
 )
 
 
@@ -43,10 +41,16 @@ def main() -> int:
         raw = urllib.request.urlopen(request, timeout=args.timeout + 150).read()
         data = json.loads(raw)
         solution = data.get("solution") or {}
-        html = (solution.get("response") or "").lower()
+        html = solution.get("response") or ""
+        lower = html.lower()
         status = solution.get("status")
-        blocked = any(marker in html for marker in BLOCK_MARKERS)
-        print(json.dumps({"status": status, "blocked": blocked, "title": ""}))
+        title = ""
+        if "<title>" in lower:
+            title = html[lower.index("<title>") + 7:lower.index("</title>")][:120]
+        blocked = any(marker in lower for marker in BLOCK_MARKERS) or any(
+            marker in title.lower() for marker in BLOCK_MARKERS
+        )
+        print(json.dumps({"status": status, "blocked": blocked, "title": title}))
     except Exception as exc:
         print(json.dumps({"status": None, "blocked": False, "error": str(exc)[:200]}))
     return 0
