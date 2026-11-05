@@ -239,10 +239,20 @@ def _run_bench(entries: list[dict], report_dir: str, timeout: int) -> dict:
     targets = _targets_file()
     if targets:
         command += ["--targets", targets]
+    started = time.time()
     result = subprocess.run(command, capture_output=True, text=True, timeout=1800)
-    if result.returncode != 0:
-        logger.warning("exit bench failed: %s", (result.stderr or "")[-300:])
-    return _read(os.path.join(report_dir, "latest.json"), {"results": []})
+    report = _read(os.path.join(report_dir, "latest.json"), {"results": []})
+    generated = report.get("generated")
+    fresh = False
+    if generated:
+        try:
+            fresh = datetime.fromisoformat(generated).timestamp() >= started - 5
+        except Exception:
+            fresh = False
+    if not fresh:
+        logger.warning("exit bench produced no fresh report: %s", (result.stderr or "")[-300:])
+        return {"results": []}
+    return report
 
 
 def _apply_report(pool: list[dict], results: list[dict]) -> list[dict]:
