@@ -9,6 +9,7 @@ import deepseekIcon from './icons/deepseek.svg?raw'
 import mistralIcon from './icons/mistral.svg?raw'
 import metaIcon from './icons/meta.svg?raw'
 import poeIcon from './icons/poe.svg?raw'
+import playIcon from './icons/play.svg?raw'
 import { useMemo, useState, type FC } from 'react'
 import {
     Badge,
@@ -55,6 +56,7 @@ const SERVICE_ICONS: Record<string, string> = {
     mistral: mistralIcon,
     meta: metaIcon,
     poe: poeIcon,
+    play: playIcon,
 }
 
 const ProviderIcon: FC<{ id: string; icon?: string }> = ({ id, icon }) => {

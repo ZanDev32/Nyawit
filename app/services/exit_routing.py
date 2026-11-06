@@ -62,7 +62,7 @@ MAX_CANDIDATES = 24
 STRICT_200 = {"chatgpt", "claude", "grok"}
 
 # Services that need an overseas exit by default; the rest use the machine exit.
-OVERSEAS = {"chatgpt", "claude", "grok", "copilot"}
+OVERSEAS = {"chatgpt", "claude", "grok", "copilot", "play"}
 
 
 def default_mode(service_id: str) -> str:
@@ -136,6 +136,16 @@ SERVICES = [
         "id": "poe",
         "name": "Poe",
         "domains": ["poe.com"],
+    },
+    {
+        "id": "play",
+        "name": "Google Play",
+        "url": "https://play.google.com/store",
+        "domains": [
+            "play.google.com", "play.googleapis.com",
+            "playstore.googleapis.com", "android.clients.google.com",
+            "android.googleapis.com", "gvt1.com", "gvt2.com", "gvt3.com",
+        ],
     },
 ]
 
@@ -265,6 +275,20 @@ def _seed_pool() -> list[dict]:
         )
     _write(NODES, pool)
     return pool
+
+
+def ensure_targets() -> None:
+    targets = _read(bench.TARGETS, [])
+    known = {t.get("name") for t in targets}
+    changed = False
+    for svc in load_services():
+        url = svc.get("url")
+        if url and svc["id"] not in known:
+            targets.append({"name": svc["id"], "url": url, "required": False})
+            known.add(svc["id"])
+            changed = True
+    if changed:
+        _write(bench.TARGETS, targets)
 
 
 def _targets_file() -> str:
@@ -706,6 +730,7 @@ async def full_refresh(reason: str = "schedule") -> dict:
     async with _LOCK:
         _MUTATING = True
         try:
+            ensure_targets()
             settings = bench.load_settings()
             pool = _seed_pool()
             logger.info("exit refresh starting (%s): %d pool nodes", reason, len(pool))
