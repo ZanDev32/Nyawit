@@ -145,7 +145,7 @@ SERVICES = [
             "play.google.com", "play.googleapis.com",
             "playstore.googleapis.com", "android.clients.google.com",
             "android.googleapis.com", "googleplay.com", "gvt1.com",
-            "gvt2.com", "gvt3.com", "dl.google.com", "ggpht.com",
+            "gvt2.com", "gvt3.com", "play-lh.googleusercontent.com",
         ],
     },
 ]
@@ -497,6 +497,22 @@ def build_config(config: dict, pool: list[dict], routing: dict) -> dict:
                 "outboundTag": node_tag(label),
             }
         )
+    # keep ordinary Google browsing/downloads off the (slower) exit
+    rules.append(
+        {
+            "type": "field",
+            "domain": [
+                "domain:google.com",
+                "domain:gstatic.com",
+                "domain:googleusercontent.com",
+                "domain:youtube.com",
+                "domain:ytimg.com",
+                "domain:googlevideo.com",
+                "domain:googleapis.com",
+            ],
+            "outboundTag": "direct",
+        }
+    )
     for inbound in config.get("inbounds", []):
         inbound.setdefault(
             "sniffing",
