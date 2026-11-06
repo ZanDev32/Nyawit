@@ -343,7 +343,7 @@ def _apply_report(pool: list[dict], results: list[dict]) -> list[dict]:
         if node is None:
             continue
         checks = {k: v for k, v in (item.get("checks") or {}).items()}
-        node["checks"] = checks
+        node["checks"] = {**(node.get("checks") or {}), **checks}
         node["coverage"] = sum(1 for k, v in checks.items() if _ok(k, v))
         latency = item.get("latency_s")
         if isinstance(latency, (int, float)):
