@@ -345,6 +345,9 @@ def _apply_report(pool: list[dict], results: list[dict]) -> list[dict]:
         checks = {k: v for k, v in (item.get("checks") or {}).items()}
         node["checks"] = checks
         node["coverage"] = sum(1 for k, v in checks.items() if _ok(k, v))
+        latency = item.get("latency_s")
+        if isinstance(latency, (int, float)):
+            node["speed"] = round(float(latency), 2)
         node["country"] = item.get("country") or node.get("country")
         node["seen"] = now_iso()
     return pool
@@ -379,8 +382,18 @@ def _merge_candidates(pool: list[dict], candidates: list[dict], results: list[di
     return pool[:limit]
 
 
+def _rank(node: dict) -> tuple:
+    """Fastest first, then the most covered services."""
+    speed = node.get("speed")
+    return (
+        speed if isinstance(speed, (int, float)) else 999.0,
+        -node.get("coverage", 0),
+        node.get("label", ""),
+    )
+
+
 def reconcile(pool: list[dict], settings: dict) -> dict:
-    """Per-service active/backup assignment; active covers the most services."""
+    """Per-service active/backup assignment: fastest exit first, then coverage."""
     backups_n = max(1, int(settings.get("backups_per_service", 8)))
     routing = load_routing()
     previous = routing.get("services", {})
@@ -388,12 +401,9 @@ def reconcile(pool: list[dict], settings: dict) -> dict:
     for svc in load_services():
         sid = svc["id"]
         healthy = [n for n in pool if _ok(sid, (n.get("checks") or {}).get(sid))]
-        healthy.sort(key=lambda n: (n.get("coverage", 0), n.get("label", "")), reverse=True)
-        previous_active = (previous.get(sid) or {}).get("active")
-        active = next((n for n in healthy if n["label"] == previous_active), None)
-        if active is None and healthy:
-            active = healthy[0]
-        backups = [n for n in healthy if active is None or n["label"] != active["label"]]
+        healthy.sort(key=_rank)
+        active = healthy[0] if healthy else None
+        backups = healthy[1:]
         services[sid] = {
             "active": active["label"] if active else None,
             "backups": [n["label"] for n in backups[:backups_n]],
@@ -871,6 +881,7 @@ def routing_payload() -> dict:
             "lat": geo.get("lat"),
             "lon": geo.get("lon"),
             "coverage": node.get("coverage", 0),
+            "speed": node.get("speed"),
             "online": _ok(sid, checks.get(sid)),
             "services": {k: _ok(k, v) for k, v in checks.items()},
         }
@@ -900,6 +911,7 @@ def routing_payload() -> dict:
             "lat": (n.get("geo") or {}).get("lat"),
             "lon": (n.get("geo") or {}).get("lon"),
             "coverage": n.get("coverage", 0),
+            "speed": n.get("speed"),
             "online": n.get("coverage", 0) > 0,
             "services": {k: _ok(k, v) for k, v in (n.get("checks") or {}).items()},
         }

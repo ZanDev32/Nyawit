@@ -149,6 +149,7 @@ const NodeRow: FC<NodeRowProps> = ({
             <span className="hidden text-xs text-muted-foreground sm:inline">
                 {node.country}
                 {node.city ? ` · ${node.city}` : ''}
+                {typeof node.speed === 'number' ? ` · ${node.speed.toFixed(2)}s` : ''}
             </span>
             <Badge variant="secondary" className="text-[10px]">
                 {node.coverage}

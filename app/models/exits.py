@@ -48,6 +48,7 @@ class ExitNodeInfo(BaseModel):
     lat: float | None = None
     lon: float | None = None
     coverage: int = 0
+    speed: float | None = None
     online: bool = True
     services: dict[str, bool] = Field(default_factory=dict)
 

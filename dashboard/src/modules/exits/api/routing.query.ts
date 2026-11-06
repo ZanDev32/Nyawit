@@ -9,6 +9,7 @@ export type ExitNode = {
     lat: number | null
     lon: number | null
     coverage: number
+    speed: number | null
     online: boolean
     services: Record<string, boolean>
 }

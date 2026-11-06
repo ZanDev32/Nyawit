@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import statistics
 import datetime
 import json
 import os
@@ -415,16 +416,19 @@ def bench_candidate(candidate, xray, timeout, targets, browser=False):
                 info.get("city", "?"),
             )
         ok = True
+        times = []
         for target in targets:
             if browser and target["name"] in BOT_PROTECTED:
                 status, seconds = browser_http(port, target["url"], timeout), None
             else:
                 status, seconds = curl_http(port, target["url"], timeout)
             result["checks"][target["name"]] = status
+            if status is not None and 200 <= status < 400 and seconds:
+                times.append(seconds)
             if target.get("required") and status != 200:
                 ok = False
-            if target["name"] == "chatgpt" and seconds is not None:
-                result["latency_s"] = round(seconds, 2)
+        if times:
+            result["latency_s"] = round(statistics.median(times), 2)
         result["verdict"] = "PASS" if ok else "FAIL"
     finally:
         stop_xray(proc, path)
