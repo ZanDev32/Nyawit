@@ -46,6 +46,7 @@ import { Route as DashboardAdminsAdminIdDeleteImport } from './routes/_dashboard
 
 const DashboardIndexLazyImport = createFileRoute('/_dashboard/')()
 const DashboardUsersLazyImport = createFileRoute('/_dashboard/users')()
+const DashboardSplitLazyImport = createFileRoute('/_dashboard/split')()
 const DashboardSettingsLazyImport = createFileRoute('/_dashboard/settings')()
 const DashboardServicesLazyImport = createFileRoute('/_dashboard/services')()
 const DashboardNodesLazyImport = createFileRoute('/_dashboard/nodes')()
@@ -79,6 +80,14 @@ const DashboardUsersLazyRoute = DashboardUsersLazyImport.update({
   getParentRoute: () => DashboardRoute,
 } as any).lazy(() =>
   import('./routes/_dashboard/users.lazy').then((d) => d.Route),
+)
+
+const DashboardSplitLazyRoute = DashboardSplitLazyImport.update({
+  id: '/split',
+  path: '/split',
+  getParentRoute: () => DashboardRoute,
+} as any).lazy(() =>
+  import('./routes/_dashboard/split.lazy').then((d) => d.Route),
 )
 
 const DashboardSettingsLazyRoute = DashboardSettingsLazyImport.update({
@@ -366,6 +375,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof DashboardSettingsLazyImport
+      parentRoute: typeof DashboardImport
+    }
+    '/_dashboard/split': {
+      id: '/_dashboard/split'
+      path: '/split'
+      fullPath: '/split'
+      preLoaderRoute: typeof DashboardSplitLazyImport
       parentRoute: typeof DashboardImport
     }
     '/_dashboard/users': {
@@ -728,6 +744,7 @@ interface DashboardRouteChildren {
   DashboardNodesLazyRoute: typeof DashboardNodesLazyRouteWithChildren
   DashboardServicesLazyRoute: typeof DashboardServicesLazyRouteWithChildren
   DashboardSettingsLazyRoute: typeof DashboardSettingsLazyRoute
+  DashboardSplitLazyRoute: typeof DashboardSplitLazyRoute
   DashboardUsersLazyRoute: typeof DashboardUsersLazyRouteWithChildren
   DashboardIndexLazyRoute: typeof DashboardIndexLazyRoute
 }
@@ -739,6 +756,7 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardNodesLazyRoute: DashboardNodesLazyRouteWithChildren,
   DashboardServicesLazyRoute: DashboardServicesLazyRouteWithChildren,
   DashboardSettingsLazyRoute: DashboardSettingsLazyRoute,
+  DashboardSplitLazyRoute: DashboardSplitLazyRoute,
   DashboardUsersLazyRoute: DashboardUsersLazyRouteWithChildren,
   DashboardIndexLazyRoute: DashboardIndexLazyRoute,
 }
@@ -756,6 +774,7 @@ export interface FileRoutesByFullPath {
   '/nodes': typeof DashboardNodesLazyRouteWithChildren
   '/services': typeof DashboardServicesLazyRouteWithChildren
   '/settings': typeof DashboardSettingsLazyRoute
+  '/split': typeof DashboardSplitLazyRoute
   '/users': typeof DashboardUsersLazyRouteWithChildren
   '/': typeof DashboardIndexLazyRoute
   '/admins/$adminId': typeof DashboardAdminsAdminIdRouteWithChildren
@@ -794,6 +813,7 @@ export interface FileRoutesByTo {
   '/nodes': typeof DashboardNodesLazyRouteWithChildren
   '/services': typeof DashboardServicesLazyRouteWithChildren
   '/settings': typeof DashboardSettingsLazyRoute
+  '/split': typeof DashboardSplitLazyRoute
   '/users': typeof DashboardUsersLazyRouteWithChildren
   '/': typeof DashboardIndexLazyRoute
   '/admins/create': typeof DashboardAdminsCreateRoute
@@ -829,6 +849,7 @@ export interface FileRoutesById {
   '/_dashboard/nodes': typeof DashboardNodesLazyRouteWithChildren
   '/_dashboard/services': typeof DashboardServicesLazyRouteWithChildren
   '/_dashboard/settings': typeof DashboardSettingsLazyRoute
+  '/_dashboard/split': typeof DashboardSplitLazyRoute
   '/_dashboard/users': typeof DashboardUsersLazyRouteWithChildren
   '/_dashboard/': typeof DashboardIndexLazyRoute
   '/_dashboard/admins/$adminId': typeof DashboardAdminsAdminIdRouteWithChildren
@@ -869,6 +890,7 @@ export interface FileRouteTypes {
     | '/nodes'
     | '/services'
     | '/settings'
+    | '/split'
     | '/users'
     | '/'
     | '/admins/$adminId'
@@ -906,6 +928,7 @@ export interface FileRouteTypes {
     | '/nodes'
     | '/services'
     | '/settings'
+    | '/split'
     | '/users'
     | '/'
     | '/admins/create'
@@ -939,6 +962,7 @@ export interface FileRouteTypes {
     | '/_dashboard/nodes'
     | '/_dashboard/services'
     | '/_dashboard/settings'
+    | '/_dashboard/split'
     | '/_dashboard/users'
     | '/_dashboard/'
     | '/_dashboard/admins/$adminId'
@@ -1008,6 +1032,7 @@ export const routeTree = rootRoute
         "/_dashboard/nodes",
         "/_dashboard/services",
         "/_dashboard/settings",
+        "/_dashboard/split",
         "/_dashboard/users",
         "/_dashboard/"
       ]
@@ -1054,6 +1079,10 @@ export const routeTree = rootRoute
     },
     "/_dashboard/settings": {
       "filePath": "_dashboard/settings.lazy.tsx",
+      "parent": "/_dashboard"
+    },
+    "/_dashboard/split": {
+      "filePath": "_dashboard/split.lazy.tsx",
       "parent": "/_dashboard"
     },
     "/_dashboard/users": {

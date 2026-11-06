@@ -216,6 +216,7 @@
         "error": "Error"
     },
   "exits": "Exits",
+  "split": "Split Tunnel",
   "exit": "Exit",
   "source": "Source",
   "country": "Country",

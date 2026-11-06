@@ -38,7 +38,7 @@ from .tasks import (
     expire_days_reached,
 )
 from .webhooks import webhooks_router
-from .services import exit_routing
+from .services import exit_routing, split_tunnel
 
 logger = logging.getLogger(__name__)
 
@@ -46,6 +46,10 @@ logger = logging.getLogger(__name__)
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     await nodes_startup()
+    try:
+        split_tunnel.boot()
+    except Exception as exc:
+        logger.warning("cannot start split tunnel: %s", exc)
     try:
         exit_routing.sync_probe_proxy(exit_routing.load_routing())
     except Exception as exc:

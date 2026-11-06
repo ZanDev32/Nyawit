@@ -301,6 +301,7 @@
     "filter-placeholder": "过滤{{name}}"
   },
   "exits": "Exits",
+  "split": "Split Tunnel",
   "exit": "Exit",
   "source": "Source",
   "country": "Country",
