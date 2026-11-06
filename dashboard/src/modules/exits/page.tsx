@@ -136,7 +136,7 @@ const NodeRow: FC<NodeRowProps> = ({
         />
         <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5">
-                <span className="truncate text-sm font-medium">{node.label}</span>
+                <span className="truncate text-sm font-medium">{node.name || node.label}</span>
                 {active && (
                     <Badge variant="outline" className="px-1.5 py-0 text-[10px]">
                         active

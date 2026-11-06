@@ -149,7 +149,7 @@ export const ExitWorldMap: FC<{ report: ExitRoutingReport }> = ({ report }) => {
                                     dur="1.5s"
                                     repeatCount="indefinite"
                                 />
-                                <title>{`${node.label}: ${services.join(', ')}`}</title>
+                                <title>{`${node.name || node.label}: ${services.join(', ')}`}</title>
                             </path>
                             <circle r={2.2} fill={stroke} fillOpacity={0.9}>
                                 <animateMotion
@@ -164,7 +164,7 @@ export const ExitWorldMap: FC<{ report: ExitRoutingReport }> = ({ report }) => {
 
             {markers.map(({ node, services, at, online }) => (
                 <g key={`marker-${node.label}`}>
-                    <title>{`${node.label} (${node.country}) — ${services.join(', ')}`}</title>
+                    <title>{`${node.name || node.label} (${node.country}) — ${services.join(', ')}`}</title>
                     <circle
                         cx={at[0]}
                         cy={at[1]}

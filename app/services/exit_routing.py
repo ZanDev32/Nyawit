@@ -865,16 +865,34 @@ async def manual_refresh() -> None:
     asyncio.create_task(full_refresh("manual"))
 
 
+def _display_names(pool: list[dict]) -> dict:
+    """Location labels: US/Phoenix-01, numbered when a city repeats."""
+    groups: dict[tuple, list[str]] = {}
+    for node in sorted(pool, key=lambda n: n.get("label", "")):
+        geo = node.get("geo") or {}
+        cc = geo.get("country") or node.get("country") or node.get("cc") or "??"
+        city = geo.get("city")
+        groups.setdefault((cc, city), []).append(node["label"])
+    names = {}
+    for (cc, city), labels in groups.items():
+        base = f"{cc}/{city}" if city else str(cc)
+        for index, label in enumerate(labels, 1):
+            names[label] = f"{base}-{index:02d}"
+    return names
+
+
 def routing_payload() -> dict:
     pool = load_nodes()
     by_label = {n["label"]: n for n in pool}
     routing = load_routing()
+    names = _display_names(pool)
 
     def node_info(node: dict, sid: str) -> dict:
         checks = node.get("checks") or {}
         geo = node.get("geo") or {}
         return {
             "label": node["label"],
+            "name": names.get(node["label"], node["label"]),
             "server": node.get("server") or node_server(node),
             "country": geo.get("country") or node.get("country") or node.get("cc") or "?",
             "city": geo.get("city"),
@@ -905,6 +923,7 @@ def routing_payload() -> dict:
     nodes = [
         {
             "label": n["label"],
+            "name": names.get(n["label"], n["label"]),
             "server": n.get("server") or node_server(n),
             "country": (n.get("geo") or {}).get("country") or n.get("country") or n.get("cc") or "?",
             "city": (n.get("geo") or {}).get("city"),

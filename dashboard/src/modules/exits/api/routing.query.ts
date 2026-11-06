@@ -3,6 +3,7 @@ import { fetch } from '@marzneshin/common/utils'
 
 export type ExitNode = {
     label: string
+    name: string
     server: string
     country: string
     city: string | null

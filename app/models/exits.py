@@ -42,6 +42,7 @@ class ExitTestResult(BaseModel):
 
 class ExitNodeInfo(BaseModel):
     label: str
+    name: str = ""
     server: str = ""
     country: str = "?"
     city: str | None = None
