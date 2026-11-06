@@ -223,7 +223,7 @@ def verify() -> dict:
     if not running():
         return {"ok": False, "error": "proxy is not running"}
     port = int(settings.get("port", 1081))
-    url = "https://dns.google/resolve?name=o-o.myaddr.l.google.com&type=TXT"
+    url = "https://api.ipify.org"
     started = time.time()
     try:
         out = subprocess.run(
@@ -232,20 +232,9 @@ def verify() -> dict:
             text=True,
             timeout=20,
         )
-        payload = json.loads(out.stdout)
-        answers = payload.get("Answer") or []
-        ip = None
-        for answer in answers:
-            data = answer.get("data", "").strip('"')
-            match = re.search(r"(\d{1,3}(?:\.\d{1,3}){3})", data)
-            if not match:
-                continue
-            candidate = match.group(1)
-            if "edns0-client-subnet" in data:
-                ip = candidate
-                break
-            if ip is None:
-                ip = candidate
+        ip = (out.stdout or "").strip()
+        if not ip or " " in ip or len(ip) > 45:
+            ip = None
         latency = round(time.time() - started, 2)
         if not ip:
             return {"ok": False, "error": "no address in DNS answer", "latency_s": latency}
