@@ -144,7 +144,8 @@ SERVICES = [
         "domains": [
             "play.google.com", "play.googleapis.com",
             "playstore.googleapis.com", "android.clients.google.com",
-            "android.googleapis.com", "gvt1.com", "gvt2.com", "gvt3.com",
+            "android.googleapis.com", "googleplay.com", "gvt1.com",
+            "gvt2.com", "gvt3.com", "dl.google.com", "ggpht.com",
         ],
     },
 ]
@@ -495,6 +496,11 @@ def build_config(config: dict, pool: list[dict], routing: dict) -> dict:
                 "domain": [f"domain:{d}" for d in domains[sid]],
                 "outboundTag": node_tag(label),
             }
+        )
+    for inbound in config.get("inbounds", []):
+        inbound.setdefault(
+            "sniffing",
+            {"enabled": True, "destOverride": ["http", "tls", "quic"]},
         )
     config["outbounds"] = outbounds
     config.setdefault("routing", {})["rules"] = rules + old_rules
