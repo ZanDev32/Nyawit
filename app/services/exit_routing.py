@@ -370,7 +370,7 @@ def _apply_report(pool: list[dict], results: list[dict]) -> list[dict]:
         node["checks"] = {**(node.get("checks") or {}), **checks}
         node["coverage"] = sum(1 for k, v in checks.items() if _ok(k, v))
         latency = item.get("latency_s")
-        if isinstance(latency, (int, float)):
+        if isinstance(latency, (int, float)) and len(checks) >= 3:
             node["speed"] = round(float(latency), 2)
         node["country"] = item.get("country") or node.get("country")
         node["seen"] = now_iso()
