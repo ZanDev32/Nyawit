@@ -8,6 +8,7 @@ the selected pool node, everything else goes direct. State lives under
 import json
 import logging
 import os
+import re
 import subprocess
 import time
 from datetime import datetime, timezone
@@ -236,11 +237,15 @@ def verify() -> dict:
         ip = None
         for answer in answers:
             data = answer.get("data", "").strip('"')
+            match = re.search(r"(\d{1,3}(?:\.\d{1,3}){3})", data)
+            if not match:
+                continue
+            candidate = match.group(1)
             if "edns0-client-subnet" in data:
-                ip = data.split()[1]
+                ip = candidate
                 break
-        if ip is None and answers:
-            ip = answers[0].get("data", "").strip('"')
+            if ip is None:
+                ip = candidate
         latency = round(time.time() - started, 2)
         if not ip:
             return {"ok": False, "error": "no address in DNS answer", "latency_s": latency}
@@ -275,9 +280,11 @@ def status() -> dict:
     node_info = None
     if node:
         geo = node.get("geo") or {}
+        pool = _nodes()
+        names = exit_routing._display_names(pool)
         node_info = {
             "label": node["label"],
-            "name": node.get("name") or node["label"],
+            "name": names.get(node["label"], node["label"]),
             "country": geo.get("country") or node.get("country") or "?",
             "city": geo.get("city"),
             "speed": node.get("speed"),
