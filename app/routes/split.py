@@ -25,3 +25,8 @@ def update_split_config(admin: SudoAdminDep, payload: SplitSettings):
 @router.get("/preview")
 def preview_split_config(admin: SudoAdminDep):
     return split_template.preview()
+
+
+@router.get("/options")
+def split_options(admin: SudoAdminDep):
+    return split_template.options()

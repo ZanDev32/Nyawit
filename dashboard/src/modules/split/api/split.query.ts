@@ -32,3 +32,12 @@ export const useUpdateSplitConfigMutation = () => {
 
 export const fetchSplitPreview = () =>
     fetch<Record<string, unknown>>('/split/preview')
+
+
+export type SplitOption = { tag: string; label: string }
+
+export const useSplitOptionsQuery = () =>
+    useQuery({
+        queryKey: ['split-options'],
+        queryFn: () => fetch<SplitOption[]>('/split/options'),
+    })
