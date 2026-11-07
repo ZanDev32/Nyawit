@@ -59,6 +59,15 @@ marznode manages and interacts with vpn backends (such as xray).
 
 Marzneshin documentation may be found [here](https://docs.marzneshin.org).
 
+Project-specific docs:
+
+- [Exit routing and benchmarks](docs/exit-bench.md)
+- [Client split tunnel (sing-box)](docs/split-tunnel.md)
+
+Interactive API docs: `/docs` (Swagger) and `/redoc`, protected by HTTP Basic
+auth with a sudo admin; the schema is at `/openapi.json`. All endpoints are
+grouped under `Exits` and `Split` tags.
+
 ### Features
 
 - **Web UI** Dashboard
@@ -78,6 +87,13 @@ Marzneshin documentation may be found [here](https://docs.marzneshin.org).
 - Resilient and fault tolerant node management
 
 - **China split tunneling** in generated Xray and sing-box subscriptions: Chinese destinations, `njxzc.17gz.org`, `njxzc.edu.cn`, AETC, WeChat, Alipay, Taobao, Pinduoduo, Zhuanzhuan, and Dianping bypass the proxy while all other public traffic continues through NyawitVPN. Client DNS and direct connections use IPv4 to support Chinese services that publish unreachable IPv6 addresses.
+- **Exit Routing**: per-service egress through the machine or a benchmarked exit
+  node; scrape + benchmark every 3 h, health checks every 5 m, up to 8 verified
+  backups per service, automatic failover, speed-first ranking, Byparr for
+  bot-protected services, and a world-map dashboard.
+- **Client split management** in the dashboard: the CN Direct preset and DNS
+  split are edited in `/split` and the sing-box subscription template is
+  regenerated in the project volume — no external config files.
 
 - **Source deployments** build the dashboard and backend together through the repository Dockerfile.
 

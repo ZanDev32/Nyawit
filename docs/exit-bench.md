@@ -1,131 +1,96 @@
-# Exit benchmark and scraper
+# Exit routing, benchmarks and the client split
 
-`tools/exit_bench.py` keeps the proxy exits behind the panel honest. It
-benchmarks the exit currently used by a marznode, the exits saved in a nodes
-file, and newly scraped candidates, then reports which ones still pass.
+Two related features live behind the panel:
 
-## Why
+- **Exit Routing** (server side): every VPN service can be sent out through the
+  VPS directly or through an exit node, chosen automatically from a benchmarked
+  pool.
+- **Client Split** (device side): the sing-box subscription template decides
+  which traffic enters the VPN at all (CN domains direct, everything else
+  proxied).
 
-Node health (`nodes.status`) only proves the panel can reach marznode. It says
-nothing about whether the node's egress IP is accepted by services that gate by
-region or reputation. A free or datacenter exit can keep working for general
-traffic and still fail for `chatgpt.com` or `gemini.google.com`.
+Both are managed from the dashboard and need no configuration outside the
+project. State lives under `/var/lib/marzneshin/`.
 
-## Requirements
+## CLI
 
-- Python 3.10+
-- `curl`
-- `xray` on `PATH` (or pass `--xray`)
-
-No third-party Python packages.
-
-## Scrape
+`tools/exit_bench.py` still works standalone (Python 3.10+, `curl`, `xray`):
 
 ```bash
+# scrape candidates from subscription URLs
 python3 tools/exit_bench.py scrape \
   --sources exits/sources.txt \
   --output exits/candidates.json \
-  --saved ~/.config/xray-split/nodes.json
-```
+  --saved /var/lib/marzneshin/exit-bench/saved-all.json
 
-`sources.txt` holds one subscription URL per line. Plain link lists and base64
-subscription bodies are both accepted; only `ss://` entries are imported.
-Merging is on by default and deduplicates by `address:port`.
-
-## Bench
-
-```bash
+# benchmark exits / candidates
 python3 tools/exit_bench.py bench \
-  --current-config /var/lib/marznode/xray_config.json \
-  --saved ~/.config/xray-split/nodes.json \
-  --proposed exits/candidates.json \
-  --max-proposed 5 \
-  --report-dir bench/
+  --exits exits.json \
+  --targets targets.json \
+  --proposed candidates.json --max-proposed 12 \
+  --report-dir bench/ --xray /usr/local/bin/xray
+
+# one-off site test through the active exit
+python3 tools/exit_bench.py test --exits exits.json \
+  --url https://chatgpt.com/ --xray /usr/local/bin/xray
 ```
 
-Each candidate gets a temporary local Xray SOCKS listener and is checked for:
+`bench --browser` uses Byparr for bot-protected services instead of curl.
+Verdict is `PASS` only when every `required` target returns HTTP 200. Results
+carry a `checks` map plus `latency_s` (median of successful requests).
 
-| Check | Pass condition |
-|---|---|
-| `ipinfo.io` | reports a country (informational) |
-| `chatgpt.com` | HTTP 200 |
-| `api.openai.com/v1/models` | HTTP 401 (reachable) |
-| `gemini.google.com` | HTTP 200 |
+## Autonomous routing (panel)
 
-Verdict is `PASS` only when every target marked `required` returns HTTP 200.
-Targets default to the major AI services (ChatGPT, Claude, Gemini, Grok,
-Perplexity, Copilot, DeepSeek, Mistral, Meta AI, Poe) and can be overridden with
-`--targets` (JSON list of `{name, url, required}`). Each result carries a
-`checks` map. Output is a Markdown table on stdout plus `latest.md` and
-`latest.json`.
+`app/services/exit_routing.py`:
 
-Exit codes: `0` current exit healthy, `2` current failed but an alternative
-passed, `1` nothing passed.
+- full scrape + benchmark every `interval_hours` (default **3 h**);
+- active-exit health probe every `health_minutes` (default **5 min**);
+- up to `backups_per_service` (default **8**) verified backups per service;
+- a failing service is moved to its best backup, the broken node is dropped
+  (only when a replacement exists) and a scrape/refresh starts;
+- ranking is **fastest first, then the most covered services**;
+- ChatGPT / Claude / Grok count only HTTP 200; bot-protected services are
+  validated with Byparr (Cloudflare solve) once per full refresh.
 
-## Scheduled runs
+Routing is pushed to marznode over gRPC (`RestartBackend`), so the panel needs
+no host mount. Each service has a mode: `oversee` (exit node) or `current`
+(machine exit). Defaults: chatgpt, claude, grok, copilot, play → `oversee`;
+the rest → `current`.
 
-The panel runs the benchmark itself; the image ships an `xray` binary. Settings
-live in `/var/lib/marzneshin/exit-bench/settings.json` and are edited from the
-dashboard: enable it, pick an interval (1-168 hours), and list subscription URLs
-under **Exit sources**. Each scheduled run:
+## API
 
-1. scrapes those sources into `proposed.json` (skipping exits already in
-   `exits.json`),
-2. benchmarks `exits.json` plus a random sample of up to `max_proposed` new
-   candidates (so fresh nodes rotate across runs),
-3. writes `latest.json`.
+All routes require a sudo-admin bearer token. Interactive docs:
+`/docs` (Basic auth with a sudo admin), `/redoc`, `/openapi.json`.
 
-Scraped nodes are benchmarked only — they are never applied to a node
-automatically. Targets come from `targets.json` (defaults cover the major AI
-services).
-
-The tool never rewrites a node config and never restarts a service. Switching
-an exit stays a manual, reviewable change.
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/exits/report` | latest benchmark report |
+| GET | `/api/exits/report/download` | report as a JSON attachment |
+| GET | `/api/exits/routing` | per-service active/backups, nodes, geo |
+| POST | `/api/exits/refresh` | scrape + benchmark + re-apply (202) |
+| GET | `/api/exits/settings` | schedule, sources, backups |
+| PUT | `/api/exits/settings` | update settings |
+| POST | `/api/exits/services` | add a routed service |
+| PUT | `/api/exits/services/{id}/active` | set active exit for a service |
+| PUT | `/api/exits/services/{id}/mode` | `oversee` / `current` |
+| POST | `/api/exits/nodes/{label}/refresh` | re-test one node |
+| POST | `/api/exits/test` | test a URL through the active exit |
+| GET | `/api/split/settings` | client split preset |
+| PUT | `/api/split/settings` | update preset (regenerates template) |
+| GET | `/api/split/options` | supported CN rule-sets |
+| GET | `/api/split/preview` | preview generated sing-box template |
 
 ## Dashboard
 
-The panel exposes these sudo-admin endpoints and an **Exits** page:
+- **Exit Routing** (`/exits`): world map with traffic arcs, 1:1 service grid,
+  active/backup node list with speed, click-to-promote, run/refresh/download.
+- **Client Split** (`/split`): CN Direct preset toggle (default off), editable
+  domain chips / bulk editor, rule-set checkboxes, DNS split, template preview.
 
-| Endpoint | Purpose |
-|---|---|
-| `GET /api/exits/bench` | latest report |
-| `GET /api/exits/bench/download` | report as a JSON attachment |
-| `POST /api/exits/run` | run the benchmark now (background) |
-| `GET/PUT /api/exits/settings` | schedule (enabled, interval_hours) |
-| `POST /api/exits/test` | test one URL through the first configured exit |
-
-The page shows the report (dynamic target columns), a manual **Refresh**, **Run
-now** (polls until the background run finishes), **Download**, and a **Settings**
-sheet with the schedule and the custom site tester. `/var/lib/marzneshin` is
-root-owned for the host user, so host-side writes go through `docker exec`.
-
-## Autonomous routing
-
-Every AI service must stay reachable; there is no "minimum active" concept.
-`app/services/exit_routing.py` keeps the pool healthy:
-
-- a full scrape + benchmark runs every `interval_hours` (default **3h**);
-- the active exit is probed every `health_minutes` (default **5m**); a failing
-  service is switched to its best backup immediately, the broken exit is
-  removed from the pool, and a new scrape starts in the background;
-- each service keeps up to `backups_per_service` (default **8**) verified
-  backups;
-- the active exit for a service is the node covering the most services;
-- routing is pushed to marznode over gRPC (`RestartBackend`) — the panel does
-  not need a host mount;
-- ChatGPT/Gemini/Grok count only HTTP 200; bot-protected services count any
-  non-5xx response.
-
-The dashboard `/exits` page shows a world map (VPS + active exits with traffic
-arcs), a 1:1 grid of AI services, and the active/backup node list for the
-selected service with per-node refresh.
-
-Dokploy rebuilds the image on every push to `master`, including the dashboard
-and the bundled xray.
+See `docs/split-tunnel.md` for the client-side design.
 
 ## Security
 
-Public subscription nodes are untrusted infrastructure. Their operators can see
-which domains a client connects to, and can rate-limit or disappear at any
-time. TLS protects credentials, but metadata still leaks. Use scraped exits for
-throwaway traffic, not for accounts you care about; prefer an exit you control.
+Scraped exits are untrusted infrastructure: their operators can see which
+domains a client connects to and can disappear at any time. Treat them as
+throwaway egress, not as a place for accounts you care about.
