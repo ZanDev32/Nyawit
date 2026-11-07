@@ -117,7 +117,6 @@ export const SplitPage: FC = () => {
         <div className="flex w-full flex-col gap-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                    <h2 className="text-lg font-semibold">Client split</h2>
                     <p className="max-w-2xl text-sm text-muted-foreground">
                         Decides what your device sends through the VPN. CN sites go
                         direct; everything else uses the proxy. Applied to the sing-box
@@ -180,7 +179,11 @@ export const SplitPage: FC = () => {
                 </CardContent>
             </Card>
 
-            <div className="grid gap-4 lg:grid-cols-2">
+            <div
+                className={`grid gap-4 lg:grid-cols-2 ${
+                    draft.preset_enabled ? "" : "opacity-70"
+                }`}
+            >
                 <Card>
                     <CardHeader className="pb-2">
                         <div className="flex items-center justify-between">
