@@ -1,16 +1,5 @@
-import { useMemo, useState, type FC, type ReactNode } from 'react'
-import {
-    Activity,
-    Check,
-    ClipboardCopy,
-    Play,
-    RefreshCw,
-    ScrollText,
-    Settings2,
-    ShieldCheck,
-    Square,
-    Terminal,
-} from 'lucide-react'
+import { Download, Eye, Save } from 'lucide-react'
+import { useEffect, useState, type FC } from 'react'
 import {
     Badge,
     Button,
@@ -18,459 +7,241 @@ import {
     CardContent,
     CardHeader,
     CardTitle,
-    Collapsible,
-    CollapsibleContent,
-    CollapsibleTrigger,
-    CopyToClipboardButton,
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
     Input,
     Label,
     Loading,
     Switch,
+    Textarea,
 } from '@marzneshin/common/components'
-import { cn } from '@marzneshin/common/utils'
-import { useExitRoutingQuery } from '@marzneshin/modules/exits/api/routing.query'
 import {
-    useSplitLogsQuery,
-    useSplitQuery,
-    useStartSplitMutation,
-    useStopSplitMutation,
-    useUpdateSplitMutation,
-    useVerifySplitMutation,
+    fetchSplitPreview,
+    useSplitConfigQuery,
+    useUpdateSplitConfigMutation,
+    type SplitSettings,
 } from './api/split.query'
 
-const InfoRow: FC<{ label: string; children: ReactNode }> = ({ label, children }) => (
-    <div className="flex flex-col gap-1">
-        <span className="text-xs uppercase tracking-wide text-muted-foreground">
-            {label}
-        </span>
-        <div className="text-sm font-medium">{children}</div>
-    </div>
-)
+const EMPTY: SplitSettings = {
+    enabled: true,
+    cn_domains: [],
+    cn_rule_sets: [],
+    dns_cn: 'https://223.5.5.5/dns-query',
+    dns_remote: 'https://1.1.1.2/dns-query',
+    dns_local: 'local',
+    dns_strategy: 'prefer_ipv4',
+    final: 'proxy',
+}
+
+const lines = (value: string) =>
+    value
+        .split(/[\n,]+/)
+        .map((item) => item.trim())
+        .filter(Boolean)
 
 export const SplitPage: FC = () => {
-    const { data: status, isLoading, isError, isFetching, refetch } = useSplitQuery()
-    const { data: routing, isLoading: routingLoading, isError: routingError } =
-        useExitRoutingQuery()
-    const update = useUpdateSplitMutation()
-    const start = useStartSplitMutation()
-    const stop = useStopSplitMutation()
-    const verify = useVerifySplitMutation()
+    const { data, isLoading } = useSplitConfigQuery()
+    const update = useUpdateSplitConfigMutation()
+    const [draft, setDraft] = useState<SplitSettings>(EMPTY)
+    const [domains, setDomains] = useState('')
+    const [ruleSets, setRuleSets] = useState('')
+    const [preview, setPreview] = useState<string | null>(null)
+    const [previewOpen, setPreviewOpen] = useState(false)
+    const [previewing, setPreviewing] = useState(false)
 
-    const [enabledOverride, setEnabledOverride] = useState<boolean | null>(null)
-    const [portOverride, setPortOverride] = useState<number | null>(null)
-    const [logsOpen, setLogsOpen] = useState(false)
+    useEffect(() => {
+        if (!data) return
+        setDraft(data)
+        setDomains(data.cn_domains.join('\n'))
+        setRuleSets(data.cn_rule_sets.join('\n'))
+    }, [data])
 
-    const logs = useSplitLogsQuery(100, logsOpen)
+    if (isLoading && !data) return <Loading />
 
-    const nodes = useMemo(
-        () =>
-            [...(routing?.nodes ?? [])].sort((a, b) => {
-                const speed =
-                    (a.speed ?? Number.POSITIVE_INFINITY) -
-                    (b.speed ?? Number.POSITIVE_INFINITY)
-                return speed !== 0 ? speed : b.coverage - a.coverage
-            }),
-        [routing?.nodes],
-    )
-    const selectedLabel = status?.node?.label
-    const currentNode = nodes.find((node) => node.label === selectedLabel)
-    const enabled = enabledOverride ?? status?.enabled ?? false
-    const port = portOverride ?? status?.port ?? 1081
-    const portValid = Number.isInteger(port) && port >= 1024 && port <= 65535
-    const proxyLine = `HTTPS_PROXY=socks5h://127.0.0.1:${port}`
-    const logLines = logs.data?.lines.slice(-50) ?? []
-
-    if (isLoading && !status) return <Loading />
-
-    if (!status) {
-        return (
-            <p className="text-sm text-destructive">
-                Failed to load split tunnel status.
-            </p>
-        )
-    }
-
-    const selectNode = (label: string) =>
+    const save = () =>
         update.mutate({
-            enabled: status.enabled,
-            port: status.port,
-            node_label: label,
+            ...draft,
+            cn_domains: lines(domains),
+            cn_rule_sets: lines(ruleSets),
         })
 
-    const applySettings = () =>
-        update.mutate(
-            { enabled, port, node_label: status.node?.label ?? null },
-            {
-                onSuccess: () => {
-                    setEnabledOverride(null)
-                    setPortOverride(null)
-                },
-            },
-        )
+    const showPreview = async () => {
+        setPreviewing(true)
+        try {
+            const data = await fetchSplitPreview()
+            setPreview(JSON.stringify(data, null, 2))
+            setPreviewOpen(true)
+        } finally {
+            setPreviewing(false)
+        }
+    }
+
+    const download = () => {
+        if (!preview) return
+        const blob = new Blob([preview], { type: 'application/json' })
+        const url = URL.createObjectURL(blob)
+        const anchor = document.createElement('a')
+        anchor.href = url
+        anchor.download = 'sing-box.json'
+        anchor.click()
+        URL.revokeObjectURL(url)
+    }
 
     return (
         <div className="flex w-full flex-col gap-4">
-            <Card>
-                <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
-                    <CardTitle className="flex items-center gap-2 text-base">
-                        <ShieldCheck className="size-4" /> Split status
-                    </CardTitle>
-                    <div className="flex flex-wrap items-center gap-2">
-                        <Badge variant={status.running ? 'positive' : 'secondary'}>
-                            {status.running ? 'Running' : 'Stopped'}
-                        </Badge>
-                        <Badge variant="outline" className="font-mono">
-                            :{status.port}
-                        </Badge>
-                        {!status.enabled && (
-                            <Badge variant="warning">disabled</Badge>
-                        )}
-                    </div>
-                </CardHeader>
-                <CardContent className="flex flex-col gap-4">
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-                        <InfoRow label="Exit node">
-                            {status.node ? (
-                                <div className="flex flex-col">
-                                    <span>
-                                        {status.node.name || status.node.label}
-                                    </span>
-                                    <span className="truncate text-xs font-normal text-muted-foreground">
-                                        {status.node.label}
-                                        {currentNode?.server
-                                            ? ` · ${currentNode.server}`
-                                            : ''}
-                                    </span>
-                                </div>
-                            ) : (
-                                'None selected'
-                            )}
-                        </InfoRow>
-                        <InfoRow label="Location">
-                            {status.node
-                                ? [status.node.country, status.node.city]
-                                      .filter(Boolean)
-                                      .join(' · ') || '—'
-                                : '—'}
-                        </InfoRow>
-                        <InfoRow label="Speed">
-                            {status.node && typeof status.node.speed === 'number'
-                                ? `${status.node.speed.toFixed(2)}s`
-                                : '—'}
-                        </InfoRow>
-                        <InfoRow label="Exit IP">
-                            {status.exit_ip ?? '—'}
-                        </InfoRow>
-                        <InfoRow label="Verified">
-                            {status.verified_at
-                                ? new Date(status.verified_at).toLocaleString()
-                                : 'Never'}
-                        </InfoRow>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                        {status.running ? (
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                disabled={stop.isPending}
-                                onClick={() => stop.mutate()}
-                            >
-                                <Square className="mr-2 size-4" /> Stop
-                            </Button>
-                        ) : (
-                            <Button
-                                size="sm"
-                                disabled={start.isPending}
-                                onClick={() => start.mutate()}
-                            >
-                                <Play className="mr-2 size-4" /> Start
-                            </Button>
-                        )}
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={verify.isPending}
-                            onClick={() => verify.mutate()}
-                        >
-                            <ShieldCheck className="mr-2 size-4" />
-                            {verify.isPending ? 'Verifying…' : 'Verify'}
-                        </Button>
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={isFetching}
-                            onClick={() => refetch()}
-                        >
-                            <RefreshCw
-                                className={cn(
-                                    'mr-2 size-4',
-                                    isFetching && 'animate-spin',
-                                )}
-                            />
-                            Refresh
-                        </Button>
-                    </div>
-
-                    {verify.data && (
-                        <div className="flex flex-col gap-2 rounded-md border p-3">
-                            <div className="flex flex-wrap items-center gap-3">
-                                <Badge
-                                    variant={
-                                        verify.data.ok ? 'positive' : 'destructive'
-                                    }
-                                >
-                                    {verify.data.ok ? 'OK' : 'Failed'}
-                                </Badge>
-                                <span className="text-sm">
-                                    Exit IP: {verify.data.exit_ip ?? '—'}
-                                </span>
-                                <span className="text-sm">
-                                    Country: {verify.data.country ?? '—'}
-                                </span>
-                                <span className="text-sm">
-                                    Latency:{' '}
-                                    {verify.data.latency_s != null
-                                        ? `${verify.data.latency_s.toFixed(2)}s`
-                                        : '—'}
-                                </span>
-                            </div>
-                            {verify.data.error && (
-                                <p className="text-sm text-destructive">
-                                    {verify.data.error}
-                                </p>
-                            )}
-                        </div>
-                    )}
-
-                    {verify.isError && (
-                        <p className="text-sm text-destructive">
-                            Verification request failed.
-                        </p>
-                    )}
-                    {isError && (
-                        <p className="text-sm text-destructive">
-                            Failed to refresh split tunnel status.
-                        </p>
-                    )}
-                </CardContent>
-            </Card>
-
-            <Card>
-                <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
-                    <CardTitle className="flex items-center gap-2 text-base">
-                        <Activity className="size-4" /> Exit node
-                    </CardTitle>
-                    {status.node && (
-                        <Badge variant="outline" className="font-mono">
-                            {status.node.label}
-                        </Badge>
-                    )}
-                </CardHeader>
-                <CardContent>
-                    {routingLoading && !routing ? (
-                        <Loading />
-                    ) : routingError ? (
-                        <p className="text-sm text-destructive">
-                            Failed to load exit nodes.
-                        </p>
-                    ) : nodes.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">
-                            No exit nodes available.
-                        </p>
-                    ) : (
-                        <div className="flex max-h-96 flex-col gap-2 overflow-auto pr-1">
-                            {nodes.map((node) => {
-                                const active = status.node?.label === node.label
-                                return (
-                                    <button
-                                        type="button"
-                                        key={node.label}
-                                        disabled={update.isPending}
-                                        onClick={() => selectNode(node.label)}
-                                        className={cn(
-                                            'flex items-center gap-3 rounded-md border p-2 text-left transition-colors hover:bg-accent/60 disabled:opacity-60',
-                                            active && 'border-primary bg-accent/40',
-                                        )}
-                                    >
-                                        <span
-                                            className={cn(
-                                                'size-2 shrink-0 rounded-full',
-                                                node.online
-                                                    ? 'bg-emerald-500'
-                                                    : 'bg-destructive',
-                                            )}
-                                        />
-                                        <div className="min-w-0 flex-1">
-                                            <div className="flex items-center gap-1.5">
-                                                <span className="truncate text-sm font-medium">
-                                                    {node.name || node.label}
-                                                </span>
-                                                {active && (
-                                                    <Badge
-                                                        variant="outline"
-                                                        className="px-1.5 py-0 text-[10px]"
-                                                    >
-                                                        selected
-                                                    </Badge>
-                                                )}
-                                            </div>
-                                            <p className="truncate text-xs text-muted-foreground">
-                                                {node.server} · {node.country}
-                                                {node.city ? ` · ${node.city}` : ''}
-                                            </p>
-                                        </div>
-                                        <div className="flex shrink-0 items-center gap-2">
-                                            <span className="hidden text-xs text-muted-foreground sm:inline">
-                                                {typeof node.speed === 'number'
-                                                    ? `${node.speed.toFixed(2)}s`
-                                                    : '—'}
-                                            </span>
-                                            <Badge
-                                                variant="secondary"
-                                                className="text-[10px]"
-                                            >
-                                                {node.coverage}
-                                            </Badge>
-                                            <span
-                                                className={cn(
-                                                    'flex size-4 items-center justify-center rounded-full border',
-                                                    active && 'border-primary',
-                                                )}
-                                            >
-                                                {active && (
-                                                    <span className="size-2 rounded-full bg-primary" />
-                                                )}
-                                            </span>
-                                        </div>
-                                    </button>
-                                )
-                            })}
-                        </div>
-                    )}
-                </CardContent>
-            </Card>
-
-            <div className="grid gap-4 lg:grid-cols-2">
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2 text-base">
-                            <Settings2 className="size-4" /> Settings
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent className="flex flex-col gap-4">
-                        <div className="flex items-center justify-between gap-4">
-                            <div className="flex flex-col gap-1">
-                                <Label htmlFor="split-enabled">Enabled</Label>
-                                <p className="text-xs text-muted-foreground">
-                                    Route geosite:google through the selected exit.
-                                </p>
-                            </div>
-                            <Switch
-                                id="split-enabled"
-                                checked={enabled}
-                                onCheckedChange={(checked) =>
-                                    setEnabledOverride(checked)
-                                }
-                            />
-                        </div>
-                        <div className="flex flex-col gap-1.5">
-                            <Label htmlFor="split-port">SOCKS port</Label>
-                            <Input
-                                id="split-port"
-                                type="number"
-                                min={1024}
-                                max={65535}
-                                value={port}
-                                onChange={(event) =>
-                                    setPortOverride(Number(event.target.value))
-                                }
-                            />
-                            {!portValid && (
-                                <p className="text-xs text-destructive">
-                                    Port must be between 1024 and 65535.
-                                </p>
-                            )}
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2">
-                            <Button
-                                size="sm"
-                                disabled={!portValid || update.isPending}
-                                onClick={applySettings}
-                            >
-                                <Check className="mr-2 size-4" /> Apply
-                            </Button>
-                            {update.isError && (
-                                <p className="text-sm text-destructive">
-                                    Failed to apply settings.
-                                </p>
-                            )}
-                        </div>
-                        <p className="text-xs text-muted-foreground">
-                            Changing any setting restarts the proxy.
-                        </p>
-                    </CardContent>
-                </Card>
-
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2 text-base">
-                            <Terminal className="size-4" /> Usage
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent className="flex flex-col gap-2">
-                        <div className="flex items-center gap-2 rounded-md bg-muted p-2">
-                            <code className="flex-1 break-all font-mono text-xs">
-                                {proxyLine}
-                            </code>
-                            <CopyToClipboardButton
-                                text={proxyLine}
-                                successMessage="Copied"
-                                copyIcon={ClipboardCopy}
-                                tooltipMsg="Copy proxy command"
-                                className="shrink-0"
-                            />
-                        </div>
-                        <p className="text-xs text-muted-foreground">
-                            Only Google domains use the exit; all other traffic
-                            stays direct.
-                        </p>
-                    </CardContent>
-                </Card>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <p className="text-sm text-muted-foreground">
+                        CN domains and rule-sets go direct; everything else uses the
+                        proxy. Applied to the sing-box subscription template.
+                    </p>
+                </div>
+                <div className="flex items-center gap-2">
+                    <Button variant="outline" size="sm" onClick={showPreview} disabled={previewing}>
+                        <Eye className="mr-2 size-4" />
+                        Preview
+                    </Button>
+                    <Button size="sm" onClick={save} disabled={update.isPending}>
+                        <Save className="mr-2 size-4" />
+                        Save
+                    </Button>
+                </div>
             </div>
 
             <Card>
-                <Collapsible open={logsOpen} onOpenChange={setLogsOpen}>
-                    <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
-                        <CardTitle className="flex items-center gap-2 text-base">
-                            <ScrollText className="size-4" /> Logs
-                        </CardTitle>
-                        <CollapsibleTrigger asChild>
-                            <Button variant="ghost" size="sm">
-                                {logsOpen ? 'Hide' : 'Show'}
-                            </Button>
-                        </CollapsibleTrigger>
-                    </CardHeader>
-                    <CollapsibleContent>
-                        <CardContent>
-                            {logs.isLoading ? (
-                                <Loading />
-                            ) : logs.isError ? (
-                                <p className="text-sm text-destructive">
-                                    Failed to load logs.
-                                </p>
-                            ) : logLines.length === 0 ? (
-                                <p className="text-sm text-muted-foreground">
-                                    No log lines yet.
-                                </p>
-                            ) : (
-                                <pre className="max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted p-3 font-mono text-xs">
-                                    {logLines.join('\n')}
-                                </pre>
-                            )}
-                        </CardContent>
-                    </CollapsibleContent>
-                </Collapsible>
+                <CardHeader className="pb-2">
+                    <div className="flex items-center justify-between gap-2">
+                        <CardTitle className="text-lg">Split routing</CardTitle>
+                        <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                            <Switch
+                                checked={draft.enabled}
+                                onCheckedChange={(enabled) =>
+                                    setDraft({ ...draft, enabled })
+                                }
+                            />
+                            {draft.enabled ? 'Enabled' : 'Disabled'}
+                        </label>
+                    </div>
+                </CardHeader>
+                <CardContent className="grid gap-4 md:grid-cols-2">
+                    <div className="grid gap-1.5">
+                        <Label htmlFor="split-domains">
+                            Direct domains (domain_suffix, one per line)
+                        </Label>
+                        <Textarea
+                            id="split-domains"
+                            rows={10}
+                            className="font-mono text-xs"
+                            value={domains}
+                            onChange={(event) => setDomains(event.target.value)}
+                            placeholder={'.cn\nedu.cn\nnjxzc.17gz.org'}
+                        />
+                        <p className="text-xs text-muted-foreground">
+                            Matched suffixes bypass the proxy and use the local DNS.
+                        </p>
+                    </div>
+                    <div className="grid gap-1.5">
+                        <Label htmlFor="split-sets">
+                            Direct rule-sets (one per line)
+                        </Label>
+                        <Textarea
+                            id="split-sets"
+                            rows={10}
+                            className="font-mono text-xs"
+                            value={ruleSets}
+                            onChange={(event) => setRuleSets(event.target.value)}
+                            placeholder={'geosite-cn\ngeoip-cn'}
+                        />
+                        <p className="text-xs text-muted-foreground">
+                            Existing sing-box rule-set tags (must be defined in the
+                            template).
+                        </p>
+                    </div>
+                </CardContent>
             </Card>
+
+            <Card>
+                <CardHeader className="pb-2">
+                    <CardTitle className="text-lg">DNS split</CardTitle>
+                </CardHeader>
+                <CardContent className="grid gap-3 md:grid-cols-2">
+                    <div className="grid gap-1.5">
+                        <Label htmlFor="dns-cn">CN resolver</Label>
+                        <Input
+                            id="dns-cn"
+                            value={draft.dns_cn}
+                            onChange={(event) =>
+                                setDraft({ ...draft, dns_cn: event.target.value })
+                            }
+                        />
+                    </div>
+                    <div className="grid gap-1.5">
+                        <Label htmlFor="dns-remote">Remote resolver</Label>
+                        <Input
+                            id="dns-remote"
+                            value={draft.dns_remote}
+                            onChange={(event) =>
+                                setDraft({ ...draft, dns_remote: event.target.value })
+                            }
+                        />
+                    </div>
+                    <div className="grid gap-1.5">
+                        <Label htmlFor="dns-local">Local resolver</Label>
+                        <Input
+                            id="dns-local"
+                            value={draft.dns_local}
+                            onChange={(event) =>
+                                setDraft({ ...draft, dns_local: event.target.value })
+                            }
+                        />
+                    </div>
+                    <div className="grid gap-1.5">
+                        <Label htmlFor="dns-strategy">Strategy</Label>
+                        <Input
+                            id="dns-strategy"
+                            value={draft.dns_strategy}
+                            onChange={(event) =>
+                                setDraft({ ...draft, dns_strategy: event.target.value })
+                            }
+                        />
+                    </div>
+                    <div className="grid gap-1.5">
+                        <Label htmlFor="split-final">Default outbound</Label>
+                        <Input
+                            id="split-final"
+                            value={draft.final}
+                            onChange={(event) =>
+                                setDraft({ ...draft, final: event.target.value })
+                            }
+                        />
+                    </div>
+                    <div className="flex items-end">
+                        <Badge variant="secondary">
+                            {lines(domains).length} domains · {lines(ruleSets).length}{' '}
+                            rule-sets
+                        </Badge>
+                    </div>
+                </CardContent>
+            </Card>
+
+            <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
+                <DialogContent className="max-h-[85vh] sm:max-w-[52rem]">
+                    <DialogHeader>
+                        <div className="flex items-center justify-between gap-2 pr-6">
+                            <DialogTitle>Generated sing-box template</DialogTitle>
+                            <Button variant="outline" size="sm" onClick={download}>
+                                <Download className="mr-2 size-4" />
+                                Download
+                            </Button>
+                        </div>
+                    </DialogHeader>
+                    <pre className="max-h-[60vh] overflow-auto rounded-md bg-muted p-3 text-xs">
+                        {preview}
+                    </pre>
+                </DialogContent>
+            </Dialog>
         </div>
     )
 }

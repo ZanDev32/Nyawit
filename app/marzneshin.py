@@ -38,7 +38,7 @@ from .tasks import (
     expire_days_reached,
 )
 from .webhooks import webhooks_router
-from .services import exit_routing, split_tunnel
+from .services import exit_routing, split_template
 
 logger = logging.getLogger(__name__)
 
@@ -47,9 +47,10 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     await nodes_startup()
     try:
-        split_tunnel.boot()
+        if not __import__("os").path.exists(split_template.OUT):
+            split_template.generate()
     except Exception as exc:
-        logger.warning("cannot start split tunnel: %s", exc)
+        logger.warning("cannot generate split template: %s", exc)
     try:
         exit_routing.sync_probe_proxy(exit_routing.load_routing())
     except Exception as exc:

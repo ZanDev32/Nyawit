@@ -7,11 +7,10 @@ services:
     env_file: .env
     ports:
       - "8000:8000"
-      - "1081:1081"
     environment:
       CUSTOM_TEMPLATES_DIRECTORY: /var/lib/marzneshin/templates
       XRAY_SUBSCRIPTION_TEMPLATE: /app/app/templates/xray.json
-      SINGBOX_SUBSCRIPTION_TEMPLATE: /app/app/templates/sing-box.json
+      SINGBOX_SUBSCRIPTION_TEMPLATE: /var/lib/marzneshin/templates/sing-box.json
     volumes:
       - /var/lib/marzneshin:/var/lib/marzneshin
 

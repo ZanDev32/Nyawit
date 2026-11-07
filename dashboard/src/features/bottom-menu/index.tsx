@@ -2,7 +2,7 @@ import { Button, SidebarItem } from "@marzneshin/common/components";
 import i18n from "@marzneshin/features/i18n";
 import { Link } from "@tanstack/react-router";
 import { FC } from "react";
-import { Box, Home, Activity, Server, ServerCog, UsersIcon, Split } from 'lucide-react';
+import { Box, Home, Activity, Server, ServerCog, Split, UsersIcon } from 'lucide-react';
 import { useIsCurrentRoute } from "@marzneshin/common/hooks";
 import { cn } from "@marzneshin/common/utils";
 
