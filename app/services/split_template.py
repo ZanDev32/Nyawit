@@ -82,48 +82,54 @@ def build(settings: dict) -> dict:
     with open(BASE, encoding="utf-8") as handle:
         config = json.load(handle)
 
-    if not (settings.get("enabled") and settings.get("preset_enabled")):
-        return config
+    preset_on = bool(settings.get("enabled")) and bool(settings.get("preset_enabled"))
+    domains = settings.get("cn_domains") or []
+    rule_sets = settings.get("cn_rule_sets") or []
 
     dns = config.setdefault("dns", {})
-    servers = [
-        {
-            "tag": "dns-cn",
-            "address": settings.get("dns_cn") or "https://223.5.5.5/dns-query",
-            "detour": "direct",
-        },
+    servers = []
+    if preset_on and domains:
+        servers.append(
+            {
+                "tag": "dns-cn",
+                "address": settings.get("dns_cn") or "https://223.5.5.5/dns-query",
+                "detour": "direct",
+            }
+        )
+    servers.append(
         {
             "tag": "dns-remote",
             "address": settings.get("dns_remote") or "https://1.1.1.2/dns-query",
             "detour": "proxy",
-        },
+        }
+    )
+    servers.append(
         {
             "tag": "dns-local",
             "address": settings.get("dns_local") or "local",
             "detour": "direct",
-        },
-    ]
+        }
+    )
     dns["servers"] = servers
-    rules = []
-    for tag in settings.get("cn_rule_sets") or []:
-        rules.append({"rule_set": tag, "server": "dns-cn"})
-    if settings.get("cn_domains"):
-        rules.append({"domain_suffix": settings["cn_domains"], "server": "dns-cn"})
-    rules.append({"outbound": "any", "server": "dns-local"})
-    dns["rules"] = rules
+
+    dns_rules = []
+    if preset_on:
+        for tag in rule_sets:
+            dns_rules.append({"rule_set": tag, "server": "dns-cn"})
+        if domains:
+            dns_rules.append({"domain_suffix": domains, "server": "dns-cn"})
+    dns_rules.append({"outbound": "any", "server": "dns-local"})
+    dns["rules"] = dns_rules
     dns["final"] = "dns-remote"
     dns["strategy"] = settings.get("dns_strategy") or "prefer_ipv4"
 
     route = config.setdefault("route", {})
     route_rules = [{"protocol": "dns", "outbound": "dns-out"}]
-    if settings.get("cn_domains"):
-        route_rules.append(
-            {"domain_suffix": settings["cn_domains"], "outbound": "direct"}
-        )
-    if settings.get("cn_rule_sets"):
-        route_rules.append(
-            {"rule_set": settings["cn_rule_sets"], "outbound": "direct"}
-        )
+    if preset_on:
+        if domains:
+            route_rules.append({"domain_suffix": domains, "outbound": "direct"})
+        if rule_sets:
+            route_rules.append({"rule_set": rule_sets, "outbound": "direct"})
     route_rules.append({"ip_is_private": True, "outbound": "direct"})
     route["rules"] = route_rules
     route["final"] = settings.get("final") or "proxy"
