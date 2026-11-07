@@ -300,8 +300,8 @@
     "toggle-column": "切换列",
     "filter-placeholder": "过滤{{name}}"
   },
-  "exits": "Exits",
-  "split": "Split Tunnel",
+  "exits": "Exit Routing",
+  "split": "Client Split",
   "exit": "Exit",
   "source": "Source",
   "country": "Country",

@@ -30,13 +30,13 @@ export const sidebarItems: SidebarObject = {
             isParent: false,
         },
         {
-            title: 'Exits',
+            title: 'Exit Routing',
             to: '/exits',
             icon: <Activity />,
             isParent: false,
         },
         {
-            title: 'Split Tunnel',
+            title: 'Client Split',
             to: '/split',
             icon: <Split />,
             isParent: false,

@@ -26,6 +26,7 @@ import {
 
 const EMPTY: SplitSettings = {
     enabled: true,
+    preset_enabled: false,
     cn_domains: [],
     cn_rule_sets: [],
     dns_cn: 'https://223.5.5.5/dns-query',
@@ -94,8 +95,9 @@ export const SplitPage: FC = () => {
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                     <p className="text-sm text-muted-foreground">
-                        CN domains and rule-sets go direct; everything else uses the
-                        proxy. Applied to the sing-box subscription template.
+                        Prebuilt "CN Direct" template: toggle it on, edit the lists,
+                        but it cannot be deleted. Everything else uses the proxy.
+                        Applied to the sing-box subscription template.
                     </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -114,15 +116,26 @@ export const SplitPage: FC = () => {
                 <CardHeader className="pb-2">
                     <div className="flex items-center justify-between gap-2">
                         <CardTitle className="text-lg">Split routing</CardTitle>
-                        <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                            <Switch
-                                checked={draft.enabled}
-                                onCheckedChange={(enabled) =>
-                                    setDraft({ ...draft, enabled })
-                                }
-                            />
-                            {draft.enabled ? 'Enabled' : 'Disabled'}
-                        </label>
+                        <div className="flex items-center gap-3">
+                            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                                <Switch
+                                    checked={draft.enabled}
+                                    onCheckedChange={(enabled) =>
+                                        setDraft({ ...draft, enabled })
+                                    }
+                                />
+                                Split on
+                            </label>
+                            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                                <Switch
+                                    checked={draft.preset_enabled}
+                                    onCheckedChange={(preset_enabled) =>
+                                        setDraft({ ...draft, preset_enabled })
+                                    }
+                                />
+                                CN Direct preset
+                            </label>
+                        </div>
                     </div>
                 </CardHeader>
                 <CardContent className="grid gap-4 md:grid-cols-2">

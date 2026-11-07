@@ -47,8 +47,7 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     await nodes_startup()
     try:
-        if not __import__("os").path.exists(split_template.OUT):
-            split_template.generate()
+        split_template.generate()
     except Exception as exc:
         logger.warning("cannot generate split template: %s", exc)
     try:

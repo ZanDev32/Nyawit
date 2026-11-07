@@ -3,6 +3,7 @@ import { fetch } from '@marzneshin/common/utils'
 
 export type SplitSettings = {
     enabled: boolean
+    preset_enabled: boolean
     cn_domains: string[]
     cn_rule_sets: string[]
     dns_cn: string

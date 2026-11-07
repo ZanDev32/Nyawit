@@ -19,6 +19,7 @@ BASE = os.path.join(os.path.dirname(os.path.dirname(__file__)), "templates", "si
 
 DEFAULT = {
     "enabled": True,
+    "preset_enabled": False,
     "cn_domains": [
         ".cn",
         "edu.cn",
@@ -81,7 +82,7 @@ def build(settings: dict) -> dict:
     with open(BASE, encoding="utf-8") as handle:
         config = json.load(handle)
 
-    if not settings.get("enabled"):
+    if not (settings.get("enabled") and settings.get("preset_enabled")):
         return config
 
     dns = config.setdefault("dns", {})

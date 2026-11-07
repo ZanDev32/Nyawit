@@ -324,8 +324,8 @@
     "limited": "محدود شده",
     "error": "خطا"
   },
-  "exits": "Exits",
-  "split": "Split Tunnel",
+  "exits": "Exit Routing",
+  "split": "Client Split",
   "exit": "Exit",
   "source": "Source",
   "country": "Country",

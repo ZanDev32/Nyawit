@@ -345,8 +345,8 @@
     "limited": "Limited",
     "error": "Error"
   },
-  "exits": "Exits",
-  "split": "Split Tunnel",
+  "exits": "Exit Routing",
+  "split": "Client Split",
   "exit": "Exit",
   "source": "Source",
   "country": "Country",

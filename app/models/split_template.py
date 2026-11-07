@@ -3,6 +3,7 @@ from pydantic import BaseModel, Field
 
 class SplitSettings(BaseModel):
     enabled: bool = True
+    preset_enabled: bool = False
     cn_domains: list[str] = Field(default_factory=list)
     cn_rule_sets: list[str] = Field(default_factory=list)
     dns_cn: str = "https://223.5.5.5/dns-query"
