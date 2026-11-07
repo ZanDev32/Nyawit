@@ -3,9 +3,11 @@ from contextlib import asynccontextmanager
 from typing import AsyncGenerator
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
-from fastapi import FastAPI, Request, status
+from fastapi import Depends, FastAPI, Request, status
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
+from fastapi.openapi.docs import get_redoc_html, get_swagger_ui_html
+from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi_pagination import add_pagination
@@ -29,6 +31,8 @@ from app.config.env import (
 )
 from app.templates import render_template
 from . import __version__
+from .db import GetDB, crud
+from .models.admin import AdminInDB
 from .routes import api_router
 from .tasks import (
     nodes_startup,
@@ -63,9 +67,9 @@ app = FastAPI(
     description="Unified GUI Censorship Resistant Solution Powered by Xray",
     version=__version__,
     lifespan=lifespan,
-    docs_url="/docs" if DOCS else None,
-    redoc_url="/redoc" if DOCS else None,
-    openapi_url="/openapi.json" if DOCS else None,
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
     openapi_tags=[
         {"name": "Exits", "description": "Exit pool, benchmarks and per-service routing."},
         {"name": "Split", "description": "Client split tunnel preset for sing-box subscriptions."},
@@ -73,6 +77,47 @@ app = FastAPI(
 )
 
 app.webhooks.include_router(webhooks_router)
+
+_docs_basic = HTTPBasic(auto_error=False)
+
+
+def _docs_auth(credentials: HTTPBasicCredentials | None = Depends(_docs_basic)):
+    unauthorized = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Not authenticated",
+        headers={"WWW-Authenticate": "Basic"},
+    )
+    if credentials is None:
+        raise unauthorized
+    with GetDB() as db:
+        dbadmin = crud.get_admin(db, credentials.username)
+        if dbadmin is None or not AdminInDB.model_validate(dbadmin).verify_password(
+            credentials.password
+        ):
+            raise unauthorized
+        if not dbadmin.is_sudo:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Sudo admin required")
+    return True
+
+
+if DOCS:
+
+    @app.get("/docs", include_in_schema=False, dependencies=[Depends(_docs_auth)])
+    def swagger_ui():
+        return get_swagger_ui_html(
+            openapi_url="/openapi.json", title="Marzneshin API — docs"
+        )
+
+    @app.get("/redoc", include_in_schema=False, dependencies=[Depends(_docs_auth)])
+    def redoc_ui():
+        return get_redoc_html(
+            openapi_url="/openapi.json", title="Marzneshin API — docs"
+        )
+
+    @app.get("/openapi.json", include_in_schema=False, dependencies=[Depends(_docs_auth)])
+    def openapi_spec():
+        return JSONResponse(app.openapi())
+
 
 app.include_router(api_router)
 add_pagination(app)
