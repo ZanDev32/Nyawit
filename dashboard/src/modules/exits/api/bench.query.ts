@@ -40,7 +40,7 @@ export const ExitBenchQueryKey = 'exit-bench'
 export const useExitBenchQuery = (refetchInterval = 60_000) =>
     useQuery({
         queryKey: [ExitBenchQueryKey],
-        queryFn: () => fetch<ExitBenchReport>('/exits/bench'),
+        queryFn: () => fetch<ExitBenchReport>('/exits/report'),
         refetchInterval: refetchInterval > 0 ? refetchInterval : false,
     })
 
@@ -51,14 +51,14 @@ export const saveExitSettings = (settings: ExitBenchSettings) =>
     fetch<ExitBenchSettings>('/exits/settings', { method: 'PUT', body: settings })
 
 export const runExitBench = () =>
-    fetch<{ started: boolean }>('/exits/run', { method: 'POST' })
+    fetch<{ started: boolean }>('/exits/refresh', { method: 'POST' })
 
 export const testExitSite = (url: string) =>
     fetch<ExitTestResult>('/exits/test', { method: 'POST', body: { url } })
 
 export const downloadExitReport = async () => {
     const token = useAuth.getState().getAuthToken()
-    const response = await window.fetch('/api/exits/bench/download', {
+    const response = await window.fetch('/api/exits/report/download', {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
     })
     if (!response.ok) {

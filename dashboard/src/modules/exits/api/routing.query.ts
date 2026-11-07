@@ -81,7 +81,7 @@ export const useUpdateExitSettingsMutation = () => {
 export const useRunExitRoutingMutation = () => {
     const queryClient = useQueryClient()
     return useMutation({
-        mutationFn: () => fetch<{ started: boolean }>('/exits/run', { method: 'POST' }),
+        mutationFn: () => fetch<{ started: boolean }>('/exits/refresh', { method: 'POST' }),
         onSuccess: () =>
             queryClient.invalidateQueries({ queryKey: [ExitRoutingQueryKey] }),
     })
@@ -106,7 +106,7 @@ export const useSetServiceActiveMutation = () => {
         mutationFn: ({ serviceId, label }: { serviceId: string; label: string }) =>
             fetch<ExitRoutingReport>(
                 `/exits/services/${encodeURIComponent(serviceId)}/active`,
-                { method: 'POST', body: { label } },
+                { method: 'PUT', body: { label } },
             ),
         onSuccess: () =>
             queryClient.invalidateQueries({ queryKey: [ExitRoutingQueryKey] }),
@@ -131,7 +131,7 @@ export const useSetServiceModeMutation = () => {
         mutationFn: ({ serviceId, mode }: { serviceId: string; mode: string }) =>
             fetch<ExitRoutingReport>(
                 `/exits/services/${encodeURIComponent(serviceId)}/mode`,
-                { method: 'POST', body: { mode } },
+                { method: 'PUT', body: { mode } },
             ),
         onSuccess: () =>
             queryClient.invalidateQueries({ queryKey: [ExitRoutingQueryKey] }),

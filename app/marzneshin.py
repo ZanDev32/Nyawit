@@ -65,6 +65,11 @@ app = FastAPI(
     lifespan=lifespan,
     docs_url="/docs" if DOCS else None,
     redoc_url="/redoc" if DOCS else None,
+    openapi_url="/openapi.json" if DOCS else None,
+    openapi_tags=[
+        {"name": "Exits", "description": "Exit pool, benchmarks and per-service routing."},
+        {"name": "Split", "description": "Client split tunnel preset for sing-box subscriptions."},
+    ],
 )
 
 app.webhooks.include_router(webhooks_router)

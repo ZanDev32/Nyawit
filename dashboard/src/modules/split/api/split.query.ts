@@ -18,14 +18,14 @@ export const SplitQueryKey = 'split-config'
 export const useSplitConfigQuery = () =>
     useQuery({
         queryKey: [SplitQueryKey],
-        queryFn: () => fetch<SplitSettings>('/split/config'),
+        queryFn: () => fetch<SplitSettings>('/split/settings'),
     })
 
 export const useUpdateSplitConfigMutation = () => {
     const queryClient = useQueryClient()
     return useMutation({
         mutationFn: (settings: SplitSettings) =>
-            fetch<SplitSettings>('/split/config', { method: 'PUT', body: settings }),
+            fetch<SplitSettings>('/split/settings', { method: 'PUT', body: settings }),
         onSuccess: () => queryClient.invalidateQueries({ queryKey: [SplitQueryKey] }),
     })
 }
