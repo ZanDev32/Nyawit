@@ -23,7 +23,10 @@ services:
       - marzneshin
 
   marznode:
-    image: dawsh/marznode:latest
+    build:
+      context: ./marznode-node
+      dockerfile: Dockerfile
+    image: nyawitvpn/marznode:singbox-1.14.4
     restart: always
     ports:
       - "443:443"
