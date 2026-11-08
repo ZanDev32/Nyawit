@@ -22,11 +22,11 @@ services:
     depends_on:
       - marzneshin
 
-  marznode:
+  nyawitnode:
     build:
-      context: ./marznode-node
+      context: ./nyawitnode
       dockerfile: Dockerfile
-    image: nyawitvpn/marznode:singbox-1.14.4
+    image: nyawitvpn/nyawitnode:singbox-1.14.4
     restart: always
     ports:
       - "443:443"
@@ -54,3 +54,7 @@ services:
       SSL_CERT_FILE: /var/lib/marznode/server.crt
     volumes:
       - /var/lib/marznode:/var/lib/marznode
+    networks:
+      default:
+        aliases:
+          - marznode

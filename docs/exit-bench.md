@@ -52,7 +52,7 @@ carry a `checks` map plus `latency_s` (median of successful requests).
 - ChatGPT / Claude / Grok count only HTTP 200; bot-protected services are
   validated with Byparr (Cloudflare solve) once per full refresh.
 
-Routing is pushed to marznode over gRPC (`RestartBackend`), so the panel needs
+Routing is pushed to NyawitNode over gRPC (`RestartBackend`), so the panel needs
 no host mount. Each service has a mode: `oversee` (exit node) or `current`
 (machine exit). Defaults: chatgpt, claude, grok, copilot, play → `oversee`;
 the rest → `current`.

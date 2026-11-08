@@ -34,7 +34,7 @@ export const AboutPage: FC = () => (
                     <Badge variant="secondary">AGPL-3.0</Badge>
                     <Badge variant="secondary">Xray</Badge>
                     <Badge variant="secondary">sing-box 1.14</Badge>
-                    <Badge variant="secondary">marznode</Badge>
+                    <Badge variant="secondary">NyawitNode</Badge>
                 </div>
             </CardContent>
         </Card>
@@ -45,7 +45,16 @@ export const AboutPage: FC = () => (
             </CardHeader>
             <CardContent className="flex flex-col gap-2 text-sm text-muted-foreground">
                 <p>
-                    NyawitVPN is built on{' '}
+                    NyawitVPN runs on{' '}
+                    <a
+                        className="text-foreground underline"
+                        href="https://github.com/ZanDev32/nyawitnode"
+                        target="_blank"
+                        rel="noreferrer"
+                    >
+                        NyawitNode
+                    </a>{' '}
+                    (a fork of marznode) and is built on{' '}
                     <a
                         className="text-foreground underline"
                         href="https://github.com/marzneshin/marzneshin"
@@ -54,17 +63,8 @@ export const AboutPage: FC = () => (
                     >
                         Marzneshin
                     </a>{' '}
-                    and{' '}
-                    <a
-                        className="text-foreground underline"
-                        href="https://github.com/marzneshin/marznode"
-                        target="_blank"
-                        rel="noreferrer"
-                    >
-                        marznode
-                    </a>{' '}
-                    by Mardin and Dawsh. Upstream design, documentation and
-                    licensing credit belongs to them.
+                    and marznode by Mardin and Dawsh. Upstream design,
+                    documentation and licensing credit belongs to them.
                 </p>
                 <p>
                     Repository:{' '}
