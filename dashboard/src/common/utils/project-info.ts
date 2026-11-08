@@ -1,8 +1,7 @@
-
 export const projectInfo = {
-    repo: "marzneshin/marzneshin",
-    github: "https://github.com/marzneshin/marzneshin",
-    donationLink: "https://github.com/marzneshin/marzneshin#donation",
-    website: "marzneshin.com",
+    repo: "ZanDev32/marzneshin",
+    github: "https://github.com/ZanDev32/marzneshin",
+    upstream: "https://github.com/marzneshin/marzneshin",
+    website: "nyawitvpn.tech",
     authors: ["Mardin", "Dawsh"]
 }

@@ -63,8 +63,8 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
 
 app = FastAPI(
-    title="MarzneshinAPI",
-    description="Unified GUI Censorship Resistant Solution Powered by Xray",
+    title="NyawitVPN API",
+    description="NyawitVPN — unified proxy management, built on Marzneshin.",
     version=__version__,
     lifespan=lifespan,
     docs_url=None,

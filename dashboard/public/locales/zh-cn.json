@@ -63,11 +63,6 @@
   "running": "运行中",
   "down": "停止",
   "weight": "权重",
-  "support-us": {
-    "title": "支持我们",
-    "desc": "Marzneshin 是一个免费的开源软件（FOSS），加入我们，通过捐款表达您的支持。",
-    "donate": "捐款"
-  },
   "page": {
     "home": {
       "users-stats": {

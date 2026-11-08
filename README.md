@@ -1,39 +1,15 @@
-<h1 align="center"/>Marzneshin</h1>
+<h1 align="center">NyawitVPN</h1>
 
 <p align="center">
-    A Scalable and Comprehensive Proxy Engine management panel.
-</p>
-
-<br/>
-<p align="center">
-    <a href="https://github.com/marzneshin/marzneshin/actions/workflows/dashboard-ci.yml">
-        <img src="https://github.com/marzneshin/marzneshin/actions/workflows/dashboard-ci.yml/badge.svg" />
-    </a>
-    <a href="https://github.com/marzneshin/marzneshin/actions/workflows/package.yml" target="_blank">
-        <img src="https://github.com/marzneshin/marzneshin/actions/workflows/package.yml/badge.svg" />
-    </a>
-    <a href="https://hub.docker.com/r/dawsh/marzneshin" target="_blank">
-        <img src="https://img.shields.io/docker/pulls/dawsh/marzneshin?style=flat-square&logo=docker" />
-    </a>
-    <br>
-    <a href="#">
-        <img src="https://img.shields.io/github/license/marzneshin/marzneshin?style=flat-square" />
-    </a>
-    <a href="https://t.me/marzneshins" target="_blank">
-        <img src="https://img.shields.io/badge/telegram-group-blue?style=flat-square&logo=telegram" />
-    </a>
-    <a href="#">
-        <img src="https://img.shields.io/badge/twitter-commiunity-blue?style=flat-square&logo=twitter" />
-    </a>
-    <a href="#">
-        <img src="https://img.shields.io/github/stars/marzneshin/marzneshin?style=social" />
-    </a>
+    Proxy management panel with exit routing, benchmarked failover and
+    client split presets. Built on
+    <a href="https://github.com/marzneshin/marzneshin">Marzneshin</a>.
 </p>
 
 <p align="center">
-  <a href="https://github.com/marzneshin/marzneshin" target="_blank" rel="noopener noreferrer" >
-    <img src="https://github.com/marzneshin/marzneshin/raw/master/docs/assets/Desktop-full.png" alt="screenshots" width="600" height="auto">
-  </a>
+    <a href="docs/exit-bench.md">Exit routing</a> ·
+    <a href="docs/split-tunnel.md">Client split</a> ·
+    <a href="https://nyawitvpn.tech/docs">API docs</a>
 </p>
 
 ## Table of Contents
@@ -43,13 +19,13 @@
   - [Features](#features)
   - [Supported Languages](#supported-languages)
 - [Marznode](#marznode)
-- [Donation](#donation)
+- [Credits](#credits)
 - [License](#license)
 - [Contributors](#contributors)
 
 # Overview
 
-Marzneshin is a censorship circumvention tool utilizing other censorship circumvention tools.
+NyawitVPN is a censorship circumvention tool built on Marzneshin.
 
 Marzneshin controls the [Marznodes](https://github.com/marzneshin/marznode)
 connected to it; monitoring/disabling/enabling users on marznode instances while
@@ -115,18 +91,12 @@ grouped under `Exits` and `Split` tags.
 
 [marznode](https://github.com/marzneshin/marznode) is the backend needed to run proxy servers.
 
-# Donation
+# Credits
 
-If you found Marzneshin useful and would like to support its development, you can make a donation in one of the
-following crypto networks:
-
-- Bitcoin network: 13ZDhE5KHGsfjM4A22eLTUgW98WpXhQTuF
-- TRON network (TRC20): TYxFCiRqJ3SiV6rAQAmJUd3DgVmJvEAfz4
-- TON network: EQB_VYiU73U1_wk-01I_MLg9-hx953VOf9Y36t2Z04WyUapD
-
-Part of the donations would be tipped to contributors, the rest to collaborators.
-
-May developers be rich.
+NyawitVPN is built on [Marzneshin](https://github.com/marzneshin/marzneshin)
+and [marznode](https://github.com/marzneshin/marznode) by Mardin and Dawsh.
+Upstream design, documentation and licensing credit belongs to them.
+Donation links from upstream are not carried over in this fork.
 
 # License
 

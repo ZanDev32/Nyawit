@@ -5,9 +5,8 @@ import {
 import { useIsCurrentRoute } from "@marzneshin/common/hooks";
 import type { FC } from "react";
 import { sidebarItems as sidebarItemsSudoAdmin, sidebarItemsNonSudoAdmin } from ".";
-import { projectInfo, cn } from "@marzneshin/common/utils";
+import { cn } from "@marzneshin/common/utils";
 import { useAuth } from "@marzneshin/modules/auth";
-import { SupportUs } from "@marzneshin/features/support-us";
 
 interface DashboardSidebarProps {
     collapsed: boolean;
@@ -54,11 +53,15 @@ export const DashboardSidebar: FC<DashboardSidebarProps> = ({
                             ))}
                         </Sidebar.Body>
                         <Sidebar.Footer>
-                            {collapsed ?
-                                <SupportUs variant="view" donationLink={projectInfo.donationLink} structure="popover" />
-                                :
-                                <SupportUs variant="local-storage" donationLink={projectInfo.donationLink} structure="card" />
-                            }
+                            <a
+                                href="https://github.com/marzneshin/marzneshin"
+                                target="_blank"
+                                rel="noreferrer"
+                                className="block px-2 py-1 text-center text-xs text-muted-foreground hover:text-foreground"
+                                title="Built on Marzneshin"
+                            >
+                                {collapsed ? "M" : "Built on Marzneshin"}
+                            </a>
                         </Sidebar.Footer>
                     </div>
                 </Sidebar>
