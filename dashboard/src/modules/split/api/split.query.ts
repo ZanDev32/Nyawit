@@ -1,11 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { fetch } from '@marzneshin/common/utils'
 
+export type SplitPreset = {
+    enabled: boolean
+    domains: string[]
+    rule_sets: string[]
+}
+
 export type SplitSettings = {
     enabled: boolean
-    preset_enabled: boolean
-    cn_domains: string[]
-    cn_rule_sets: string[]
+    presets: Record<string, SplitPreset>
     dns_cn: string
     dns_remote: string
     dns_local: string
@@ -13,12 +17,22 @@ export type SplitSettings = {
     final: string
 }
 
-export const SplitQueryKey = 'split-config'
+export type SplitRuleSet = { tag: string; region: string; label: string }
+export type SplitRegion = { id: string; name: string; flag: string; rule_sets: string[] }
+export type SplitOptions = { regions: SplitRegion[]; rule_sets: SplitRuleSet[] }
+
+export const SplitQueryKey = 'split-settings'
 
 export const useSplitConfigQuery = () =>
     useQuery({
         queryKey: [SplitQueryKey],
         queryFn: () => fetch<SplitSettings>('/split/settings'),
+    })
+
+export const useSplitOptionsQuery = () =>
+    useQuery({
+        queryKey: ['split-options'],
+        queryFn: () => fetch<SplitOptions>('/split/options'),
     })
 
 export const useUpdateSplitConfigMutation = () => {
@@ -32,12 +46,3 @@ export const useUpdateSplitConfigMutation = () => {
 
 export const fetchSplitPreview = () =>
     fetch<Record<string, unknown>>('/split/preview')
-
-
-export type SplitOption = { tag: string; label: string }
-
-export const useSplitOptionsQuery = () =>
-    useQuery({
-        queryKey: ['split-options'],
-        queryFn: () => fetch<SplitOption[]>('/split/options'),
-    })
