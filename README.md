@@ -91,8 +91,8 @@ grouped under `Exits` and `Split` tags.
   node; scrape + benchmark every 3 h, health checks every 5 m, up to 8 verified
   backups per service, automatic failover, speed-first ranking, Byparr for
   bot-protected services, and a world-map dashboard.
-- **Client split management** in the dashboard: the CN Direct preset and DNS
-  split are edited in `/split` and the sing-box subscription template is
+- **Client split management** in the dashboard: CN / Iran / Russia presets and
+  the DNS split are edited in `/split`; the sing-box subscription template is
   regenerated in the project volume — no external config files.
 
 - **Source deployments** build the dashboard and backend together through the repository Dockerfile.

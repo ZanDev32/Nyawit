@@ -8,15 +8,16 @@ template or rule list outside the project: settings live in
 
 ## Behaviour
 
-- A **prebuilt CN Direct preset** holds CN domain suffixes and rule-sets. It is
-  **off by default**; turn it on to route matching traffic direct.
+- Prebuilt regional presets: **China (CN)**, **Iran (IR)** and **Russia (RU)**.
+  Each is **off by default**; turn one on to route its traffic direct.
+- Every preset is editable (domains, rule-sets) but cannot be deleted.
 - Matching traffic uses `dns-cn` and `direct`; everything else uses `proxy` with
   `dns-remote`.
 - The preset can be edited (domains, rule-sets) but not deleted.
 - Saving regenerates the template atomically; subscriptions pick it up on the
   next request.
 
-Defaults (21 domains, 8 rule-sets):
+Defaults (all presets off):
 
 - suffixes: `.cn`, `edu.cn`, `net.cn`, `org.cn`, `njxzc.17gz.org`,
   `njxzc.edu.cn`, `aetc.cn`, plus the original inline `cn-extra` list
@@ -24,9 +25,17 @@ Defaults (21 domains, 8 rule-sets):
   `alipay-inc.com`, `alibabacloud.com`, `aliyuncs.com`, `alibaba-inc.net`,
   `antsharecloud.com`, `tmall.hk`, `wechatpay.com`, `weixincdn.com`,
   `datong.com`, `mqq.com`, `vod.tencentapi.com`).
-- rule-sets: `geosite-cn`, `geosite-geolocation-cn`, `geosite-alibaba`,
+- CN rule-sets: `geosite-cn`, `geosite-geolocation-cn`, `geosite-alibaba`,
   `geosite-tencent`, `geosite-pinduoduo`, `geosite-58tongcheng`,
   `geosite-meituan`, `geoip-cn`.
+- Iran: 25 domains (`.ir`, digikala, aparat, divar, snapp, banks, news…) plus
+  `geosite-category-ir` + `geoip-ir` (same data the upstream Xray template uses
+  via `.ir` / `geoip:ir`).
+- Russia: 40 domains (`.ru`, `.su`, `.рф`, yandex, vk, mail.ru, ozon,
+  wildberries, avito, sber, gosuslugi, rutube, telecoms…) plus
+  `geosite-category-ru` + `geoip-ru`. Curated from
+  [ru-routing-dat](https://github.com/GrimbirdUsers/ru-routing-dat) categories;
+  that repo ships `.dat` only, so the sing-box rule-sets come from SagerNet.
 - DNS: `https://223.5.5.5/dns-query` (cn), `https://1.1.1.2/dns-query`
   (remote), `local` (local), strategy `prefer_ipv4`, final `proxy`.
 
@@ -59,10 +68,12 @@ Sudo-admin bearer token required.
 ```json
 {
   "enabled": true,
-  "preset_enabled": false,
-  "schema": 2,
-  "cn_domains": ["..."],
-  "cn_rule_sets": ["geosite-cn"],
+  "schema": 3,
+  "presets": {
+    "cn": {"enabled": false, "domains": ["..."], "rule_sets": ["geosite-cn"]},
+    "ir": {"enabled": false, "domains": ["..."], "rule_sets": ["geosite-category-ir"]},
+    "ru": {"enabled": false, "domains": ["..."], "rule_sets": ["geosite-category-ru"]}
+  },
   "dns_cn": "https://223.5.5.5/dns-query",
   "dns_remote": "https://1.1.1.2/dns-query",
   "dns_local": "local",
@@ -71,5 +82,5 @@ Sudo-admin bearer token required.
 }
 ```
 
-Schema version 2 migrates older settings by merging the missing domains and
-rule-sets, so upgrades do not silently drop sites.
+Schema version 3 migrates the old single CN preset into `presets.cn` and adds
+empty-off IR/RU presets, so upgrades do not silently drop sites.
