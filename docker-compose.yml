@@ -54,7 +54,3 @@ services:
       SSL_CERT_FILE: /var/lib/nyawitnode/server.crt
     volumes:
       - /var/lib/nyawitnode:/var/lib/nyawitnode
-    networks:
-      default:
-        aliases:
-          - marznode
