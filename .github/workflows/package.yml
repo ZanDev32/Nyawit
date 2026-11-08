@@ -89,8 +89,8 @@ jobs:
           platforms: linux/amd64,linux/arm64
           push: true
           tags: |
-            ghcr.io/zandev32/marzneshin:latest
-            ghcr.io/zandev32/marzneshin:${{github.ref_name}}
+            ghcr.io/zandev32/nyawitvpn:latest
+            ghcr.io/zandev32/nyawitvpn:${{github.ref_name}}
 
       - name: Nightly build and push for docker
         if: ${{ github.event_name == 'schedule' || github.event.inputs.build-target == 'nightly'}}
@@ -100,7 +100,7 @@ jobs:
           platforms: linux/amd64,linux/arm64
           push: true
           tags: |
-            ghcr.io/zandev32/marzneshin:nightly
+            ghcr.io/zandev32/nyawitvpn:nightly
 
       - name: Update Nightly Release
         if: ${{ github.event_name == 'schedule' || github.event.inputs.build-target == 'nightly'}}

@@ -70,11 +70,11 @@ export const AboutPage: FC = () => (
                     Repository:{' '}
                     <a
                         className="text-foreground underline"
-                        href="https://github.com/ZanDev32/marzneshin"
+                        href="https://github.com/ZanDev32/NyawitVPN"
                         target="_blank"
                         rel="noreferrer"
                     >
-                        ZanDev32/marzneshin
+                        ZanDev32/NyawitVPN
                     </a>
                 </p>
             </CardContent>
