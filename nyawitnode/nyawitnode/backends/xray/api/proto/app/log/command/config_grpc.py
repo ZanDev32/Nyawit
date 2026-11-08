@@ -23,8 +23,8 @@ class LoggerServiceBase(abc.ABC):
             '/xray.app.log.command.LoggerService/RestartLogger': grpclib.const.Handler(
                 self.RestartLogger,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                marznode.backends.xray.api.proto.app.log.command.config_pb2.RestartLoggerRequest,
-                marznode.backends.xray.api.proto.app.log.command.config_pb2.RestartLoggerResponse,
+                nyawitnode.backends.xray.api.proto.app.log.command.config_pb2.RestartLoggerRequest,
+                nyawitnode.backends.xray.api.proto.app.log.command.config_pb2.RestartLoggerResponse,
             ),
         }
 
@@ -35,6 +35,6 @@ class LoggerServiceStub:
         self.RestartLogger = grpclib.client.UnaryUnaryMethod(
             channel,
             '/xray.app.log.command.LoggerService/RestartLogger',
-            marznode.backends.xray.api.proto.app.log.command.config_pb2.RestartLoggerRequest,
-            marznode.backends.xray.api.proto.app.log.command.config_pb2.RestartLoggerResponse,
+            nyawitnode.backends.xray.api.proto.app.log.command.config_pb2.RestartLoggerRequest,
+            nyawitnode.backends.xray.api.proto.app.log.command.config_pb2.RestartLoggerResponse,
         )

@@ -27,14 +27,14 @@ class GRPCServiceBase(abc.ABC):
             '/xray.transport.internet.grpc.encoding.GRPCService/Tun': grpclib.const.Handler(
                 self.Tun,
                 grpclib.const.Cardinality.STREAM_STREAM,
-                marznode.backends.xray.api.proto.transport.internet.grpc.encoding.stream_pb2.Hunk,
-                marznode.backends.xray.api.proto.transport.internet.grpc.encoding.stream_pb2.Hunk,
+                nyawitnode.backends.xray.api.proto.transport.internet.grpc.encoding.stream_pb2.Hunk,
+                nyawitnode.backends.xray.api.proto.transport.internet.grpc.encoding.stream_pb2.Hunk,
             ),
             '/xray.transport.internet.grpc.encoding.GRPCService/TunMulti': grpclib.const.Handler(
                 self.TunMulti,
                 grpclib.const.Cardinality.STREAM_STREAM,
-                marznode.backends.xray.api.proto.transport.internet.grpc.encoding.stream_pb2.MultiHunk,
-                marznode.backends.xray.api.proto.transport.internet.grpc.encoding.stream_pb2.MultiHunk,
+                nyawitnode.backends.xray.api.proto.transport.internet.grpc.encoding.stream_pb2.MultiHunk,
+                nyawitnode.backends.xray.api.proto.transport.internet.grpc.encoding.stream_pb2.MultiHunk,
             ),
         }
 
@@ -45,12 +45,12 @@ class GRPCServiceStub:
         self.Tun = grpclib.client.StreamStreamMethod(
             channel,
             '/xray.transport.internet.grpc.encoding.GRPCService/Tun',
-            marznode.backends.xray.api.proto.transport.internet.grpc.encoding.stream_pb2.Hunk,
-            marznode.backends.xray.api.proto.transport.internet.grpc.encoding.stream_pb2.Hunk,
+            nyawitnode.backends.xray.api.proto.transport.internet.grpc.encoding.stream_pb2.Hunk,
+            nyawitnode.backends.xray.api.proto.transport.internet.grpc.encoding.stream_pb2.Hunk,
         )
         self.TunMulti = grpclib.client.StreamStreamMethod(
             channel,
             '/xray.transport.internet.grpc.encoding.GRPCService/TunMulti',
-            marznode.backends.xray.api.proto.transport.internet.grpc.encoding.stream_pb2.MultiHunk,
-            marznode.backends.xray.api.proto.transport.internet.grpc.encoding.stream_pb2.MultiHunk,
+            nyawitnode.backends.xray.api.proto.transport.internet.grpc.encoding.stream_pb2.MultiHunk,
+            nyawitnode.backends.xray.api.proto.transport.internet.grpc.encoding.stream_pb2.MultiHunk,
         )

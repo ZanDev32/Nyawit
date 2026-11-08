@@ -15,35 +15,35 @@ import nyawitnode.service.service_pb2
 class MarzServiceBase(abc.ABC):
 
     @abc.abstractmethod
-    async def SyncUsers(self, stream: 'grpclib.server.Stream[marznode.service.service_pb2.UserData, marznode.service.service_pb2.Empty]') -> None:
+    async def SyncUsers(self, stream: 'grpclib.server.Stream[nyawitnode.service.service_pb2.UserData, nyawitnode.service.service_pb2.Empty]') -> None:
         pass
 
     @abc.abstractmethod
-    async def RepopulateUsers(self, stream: 'grpclib.server.Stream[marznode.service.service_pb2.UsersData, marznode.service.service_pb2.Empty]') -> None:
+    async def RepopulateUsers(self, stream: 'grpclib.server.Stream[nyawitnode.service.service_pb2.UsersData, nyawitnode.service.service_pb2.Empty]') -> None:
         pass
 
     @abc.abstractmethod
-    async def FetchBackends(self, stream: 'grpclib.server.Stream[marznode.service.service_pb2.Empty, marznode.service.service_pb2.BackendsResponse]') -> None:
+    async def FetchBackends(self, stream: 'grpclib.server.Stream[nyawitnode.service.service_pb2.Empty, nyawitnode.service.service_pb2.BackendsResponse]') -> None:
         pass
 
     @abc.abstractmethod
-    async def FetchUsersStats(self, stream: 'grpclib.server.Stream[marznode.service.service_pb2.Empty, marznode.service.service_pb2.UsersStats]') -> None:
+    async def FetchUsersStats(self, stream: 'grpclib.server.Stream[nyawitnode.service.service_pb2.Empty, nyawitnode.service.service_pb2.UsersStats]') -> None:
         pass
 
     @abc.abstractmethod
-    async def FetchBackendConfig(self, stream: 'grpclib.server.Stream[marznode.service.service_pb2.Backend, marznode.service.service_pb2.BackendConfig]') -> None:
+    async def FetchBackendConfig(self, stream: 'grpclib.server.Stream[nyawitnode.service.service_pb2.Backend, nyawitnode.service.service_pb2.BackendConfig]') -> None:
         pass
 
     @abc.abstractmethod
-    async def RestartBackend(self, stream: 'grpclib.server.Stream[marznode.service.service_pb2.RestartBackendRequest, marznode.service.service_pb2.Empty]') -> None:
+    async def RestartBackend(self, stream: 'grpclib.server.Stream[nyawitnode.service.service_pb2.RestartBackendRequest, nyawitnode.service.service_pb2.Empty]') -> None:
         pass
 
     @abc.abstractmethod
-    async def StreamBackendLogs(self, stream: 'grpclib.server.Stream[marznode.service.service_pb2.BackendLogsRequest, marznode.service.service_pb2.LogLine]') -> None:
+    async def StreamBackendLogs(self, stream: 'grpclib.server.Stream[nyawitnode.service.service_pb2.BackendLogsRequest, nyawitnode.service.service_pb2.LogLine]') -> None:
         pass
 
     @abc.abstractmethod
-    async def GetBackendStats(self, stream: 'grpclib.server.Stream[marznode.service.service_pb2.Backend, marznode.service.service_pb2.BackendStats]') -> None:
+    async def GetBackendStats(self, stream: 'grpclib.server.Stream[nyawitnode.service.service_pb2.Backend, nyawitnode.service.service_pb2.BackendStats]') -> None:
         pass
 
     def __mapping__(self) -> typing.Dict[str, grpclib.const.Handler]:
@@ -51,50 +51,50 @@ class MarzServiceBase(abc.ABC):
             '/marznode.MarzService/SyncUsers': grpclib.const.Handler(
                 self.SyncUsers,
                 grpclib.const.Cardinality.STREAM_UNARY,
-                marznode.service.service_pb2.UserData,
-                marznode.service.service_pb2.Empty,
+                nyawitnode.service.service_pb2.UserData,
+                nyawitnode.service.service_pb2.Empty,
             ),
             '/marznode.MarzService/RepopulateUsers': grpclib.const.Handler(
                 self.RepopulateUsers,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                marznode.service.service_pb2.UsersData,
-                marznode.service.service_pb2.Empty,
+                nyawitnode.service.service_pb2.UsersData,
+                nyawitnode.service.service_pb2.Empty,
             ),
             '/marznode.MarzService/FetchBackends': grpclib.const.Handler(
                 self.FetchBackends,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                marznode.service.service_pb2.Empty,
-                marznode.service.service_pb2.BackendsResponse,
+                nyawitnode.service.service_pb2.Empty,
+                nyawitnode.service.service_pb2.BackendsResponse,
             ),
             '/marznode.MarzService/FetchUsersStats': grpclib.const.Handler(
                 self.FetchUsersStats,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                marznode.service.service_pb2.Empty,
-                marznode.service.service_pb2.UsersStats,
+                nyawitnode.service.service_pb2.Empty,
+                nyawitnode.service.service_pb2.UsersStats,
             ),
             '/marznode.MarzService/FetchBackendConfig': grpclib.const.Handler(
                 self.FetchBackendConfig,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                marznode.service.service_pb2.Backend,
-                marznode.service.service_pb2.BackendConfig,
+                nyawitnode.service.service_pb2.Backend,
+                nyawitnode.service.service_pb2.BackendConfig,
             ),
             '/marznode.MarzService/RestartBackend': grpclib.const.Handler(
                 self.RestartBackend,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                marznode.service.service_pb2.RestartBackendRequest,
-                marznode.service.service_pb2.Empty,
+                nyawitnode.service.service_pb2.RestartBackendRequest,
+                nyawitnode.service.service_pb2.Empty,
             ),
             '/marznode.MarzService/StreamBackendLogs': grpclib.const.Handler(
                 self.StreamBackendLogs,
                 grpclib.const.Cardinality.UNARY_STREAM,
-                marznode.service.service_pb2.BackendLogsRequest,
-                marznode.service.service_pb2.LogLine,
+                nyawitnode.service.service_pb2.BackendLogsRequest,
+                nyawitnode.service.service_pb2.LogLine,
             ),
             '/marznode.MarzService/GetBackendStats': grpclib.const.Handler(
                 self.GetBackendStats,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                marznode.service.service_pb2.Backend,
-                marznode.service.service_pb2.BackendStats,
+                nyawitnode.service.service_pb2.Backend,
+                nyawitnode.service.service_pb2.BackendStats,
             ),
         }
 
@@ -105,48 +105,48 @@ class MarzServiceStub:
         self.SyncUsers = grpclib.client.StreamUnaryMethod(
             channel,
             '/marznode.MarzService/SyncUsers',
-            marznode.service.service_pb2.UserData,
-            marznode.service.service_pb2.Empty,
+            nyawitnode.service.service_pb2.UserData,
+            nyawitnode.service.service_pb2.Empty,
         )
         self.RepopulateUsers = grpclib.client.UnaryUnaryMethod(
             channel,
             '/marznode.MarzService/RepopulateUsers',
-            marznode.service.service_pb2.UsersData,
-            marznode.service.service_pb2.Empty,
+            nyawitnode.service.service_pb2.UsersData,
+            nyawitnode.service.service_pb2.Empty,
         )
         self.FetchBackends = grpclib.client.UnaryUnaryMethod(
             channel,
             '/marznode.MarzService/FetchBackends',
-            marznode.service.service_pb2.Empty,
-            marznode.service.service_pb2.BackendsResponse,
+            nyawitnode.service.service_pb2.Empty,
+            nyawitnode.service.service_pb2.BackendsResponse,
         )
         self.FetchUsersStats = grpclib.client.UnaryUnaryMethod(
             channel,
             '/marznode.MarzService/FetchUsersStats',
-            marznode.service.service_pb2.Empty,
-            marznode.service.service_pb2.UsersStats,
+            nyawitnode.service.service_pb2.Empty,
+            nyawitnode.service.service_pb2.UsersStats,
         )
         self.FetchBackendConfig = grpclib.client.UnaryUnaryMethod(
             channel,
             '/marznode.MarzService/FetchBackendConfig',
-            marznode.service.service_pb2.Backend,
-            marznode.service.service_pb2.BackendConfig,
+            nyawitnode.service.service_pb2.Backend,
+            nyawitnode.service.service_pb2.BackendConfig,
         )
         self.RestartBackend = grpclib.client.UnaryUnaryMethod(
             channel,
             '/marznode.MarzService/RestartBackend',
-            marznode.service.service_pb2.RestartBackendRequest,
-            marznode.service.service_pb2.Empty,
+            nyawitnode.service.service_pb2.RestartBackendRequest,
+            nyawitnode.service.service_pb2.Empty,
         )
         self.StreamBackendLogs = grpclib.client.UnaryStreamMethod(
             channel,
             '/marznode.MarzService/StreamBackendLogs',
-            marznode.service.service_pb2.BackendLogsRequest,
-            marznode.service.service_pb2.LogLine,
+            nyawitnode.service.service_pb2.BackendLogsRequest,
+            nyawitnode.service.service_pb2.LogLine,
         )
         self.GetBackendStats = grpclib.client.UnaryUnaryMethod(
             channel,
             '/marznode.MarzService/GetBackendStats',
-            marznode.service.service_pb2.Backend,
-            marznode.service.service_pb2.BackendStats,
+            nyawitnode.service.service_pb2.Backend,
+            nyawitnode.service.service_pb2.BackendStats,
         )

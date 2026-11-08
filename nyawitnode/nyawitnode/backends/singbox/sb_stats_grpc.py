@@ -15,15 +15,15 @@ import nyawitnode.backends.singbox.sb_stats_pb2
 class StatsServiceBase(abc.ABC):
 
     @abc.abstractmethod
-    async def GetStats(self, stream: 'grpclib.server.Stream[marznode.backends.singbox.sb_stats_pb2.GetStatsRequest, marznode.backends.singbox.sb_stats_pb2.GetStatsResponse]') -> None:
+    async def GetStats(self, stream: 'grpclib.server.Stream[nyawitnode.backends.singbox.sb_stats_pb2.GetStatsRequest, nyawitnode.backends.singbox.sb_stats_pb2.GetStatsResponse]') -> None:
         pass
 
     @abc.abstractmethod
-    async def QueryStats(self, stream: 'grpclib.server.Stream[marznode.backends.singbox.sb_stats_pb2.QueryStatsRequest, marznode.backends.singbox.sb_stats_pb2.QueryStatsResponse]') -> None:
+    async def QueryStats(self, stream: 'grpclib.server.Stream[nyawitnode.backends.singbox.sb_stats_pb2.QueryStatsRequest, nyawitnode.backends.singbox.sb_stats_pb2.QueryStatsResponse]') -> None:
         pass
 
     @abc.abstractmethod
-    async def GetSysStats(self, stream: 'grpclib.server.Stream[marznode.backends.singbox.sb_stats_pb2.SysStatsRequest, marznode.backends.singbox.sb_stats_pb2.SysStatsResponse]') -> None:
+    async def GetSysStats(self, stream: 'grpclib.server.Stream[nyawitnode.backends.singbox.sb_stats_pb2.SysStatsRequest, nyawitnode.backends.singbox.sb_stats_pb2.SysStatsResponse]') -> None:
         pass
 
     def __mapping__(self) -> typing.Dict[str, grpclib.const.Handler]:
@@ -31,20 +31,20 @@ class StatsServiceBase(abc.ABC):
             '/v2ray.core.app.stats.command.StatsService/GetStats': grpclib.const.Handler(
                 self.GetStats,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                marznode.backends.singbox.sb_stats_pb2.GetStatsRequest,
-                marznode.backends.singbox.sb_stats_pb2.GetStatsResponse,
+                nyawitnode.backends.singbox.sb_stats_pb2.GetStatsRequest,
+                nyawitnode.backends.singbox.sb_stats_pb2.GetStatsResponse,
             ),
             '/v2ray.core.app.stats.command.StatsService/QueryStats': grpclib.const.Handler(
                 self.QueryStats,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                marznode.backends.singbox.sb_stats_pb2.QueryStatsRequest,
-                marznode.backends.singbox.sb_stats_pb2.QueryStatsResponse,
+                nyawitnode.backends.singbox.sb_stats_pb2.QueryStatsRequest,
+                nyawitnode.backends.singbox.sb_stats_pb2.QueryStatsResponse,
             ),
             '/v2ray.core.app.stats.command.StatsService/GetSysStats': grpclib.const.Handler(
                 self.GetSysStats,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                marznode.backends.singbox.sb_stats_pb2.SysStatsRequest,
-                marznode.backends.singbox.sb_stats_pb2.SysStatsResponse,
+                nyawitnode.backends.singbox.sb_stats_pb2.SysStatsRequest,
+                nyawitnode.backends.singbox.sb_stats_pb2.SysStatsResponse,
             ),
         }
 
@@ -55,18 +55,18 @@ class StatsServiceStub:
         self.GetStats = grpclib.client.UnaryUnaryMethod(
             channel,
             '/v2ray.core.app.stats.command.StatsService/GetStats',
-            marznode.backends.singbox.sb_stats_pb2.GetStatsRequest,
-            marznode.backends.singbox.sb_stats_pb2.GetStatsResponse,
+            nyawitnode.backends.singbox.sb_stats_pb2.GetStatsRequest,
+            nyawitnode.backends.singbox.sb_stats_pb2.GetStatsResponse,
         )
         self.QueryStats = grpclib.client.UnaryUnaryMethod(
             channel,
             '/v2ray.core.app.stats.command.StatsService/QueryStats',
-            marznode.backends.singbox.sb_stats_pb2.QueryStatsRequest,
-            marznode.backends.singbox.sb_stats_pb2.QueryStatsResponse,
+            nyawitnode.backends.singbox.sb_stats_pb2.QueryStatsRequest,
+            nyawitnode.backends.singbox.sb_stats_pb2.QueryStatsResponse,
         )
         self.GetSysStats = grpclib.client.UnaryUnaryMethod(
             channel,
             '/v2ray.core.app.stats.command.StatsService/GetSysStats',
-            marznode.backends.singbox.sb_stats_pb2.SysStatsRequest,
-            marznode.backends.singbox.sb_stats_pb2.SysStatsResponse,
+            nyawitnode.backends.singbox.sb_stats_pb2.SysStatsRequest,
+            nyawitnode.backends.singbox.sb_stats_pb2.SysStatsResponse,
         )

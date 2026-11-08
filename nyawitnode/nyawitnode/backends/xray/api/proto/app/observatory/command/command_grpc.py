@@ -24,8 +24,8 @@ class ObservatoryServiceBase(abc.ABC):
             '/xray.core.app.observatory.command.ObservatoryService/GetOutboundStatus': grpclib.const.Handler(
                 self.GetOutboundStatus,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                marznode.backends.xray.api.proto.app.observatory.command.command_pb2.GetOutboundStatusRequest,
-                marznode.backends.xray.api.proto.app.observatory.command.command_pb2.GetOutboundStatusResponse,
+                nyawitnode.backends.xray.api.proto.app.observatory.command.command_pb2.GetOutboundStatusRequest,
+                nyawitnode.backends.xray.api.proto.app.observatory.command.command_pb2.GetOutboundStatusResponse,
             ),
         }
 
@@ -36,6 +36,6 @@ class ObservatoryServiceStub:
         self.GetOutboundStatus = grpclib.client.UnaryUnaryMethod(
             channel,
             '/xray.core.app.observatory.command.ObservatoryService/GetOutboundStatus',
-            marznode.backends.xray.api.proto.app.observatory.command.command_pb2.GetOutboundStatusRequest,
-            marznode.backends.xray.api.proto.app.observatory.command.command_pb2.GetOutboundStatusResponse,
+            nyawitnode.backends.xray.api.proto.app.observatory.command.command_pb2.GetOutboundStatusRequest,
+            nyawitnode.backends.xray.api.proto.app.observatory.command.command_pb2.GetOutboundStatusResponse,
         )

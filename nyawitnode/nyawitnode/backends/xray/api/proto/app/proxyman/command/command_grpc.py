@@ -46,38 +46,38 @@ class HandlerServiceBase(abc.ABC):
             '/xray.app.proxyman.command.HandlerService/AddInbound': grpclib.const.Handler(
                 self.AddInbound,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                marznode.backends.xray.api.proto.app.proxyman.command.command_pb2.AddInboundRequest,
-                marznode.backends.xray.api.proto.app.proxyman.command.command_pb2.AddInboundResponse,
+                nyawitnode.backends.xray.api.proto.app.proxyman.command.command_pb2.AddInboundRequest,
+                nyawitnode.backends.xray.api.proto.app.proxyman.command.command_pb2.AddInboundResponse,
             ),
             '/xray.app.proxyman.command.HandlerService/RemoveInbound': grpclib.const.Handler(
                 self.RemoveInbound,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                marznode.backends.xray.api.proto.app.proxyman.command.command_pb2.RemoveInboundRequest,
-                marznode.backends.xray.api.proto.app.proxyman.command.command_pb2.RemoveInboundResponse,
+                nyawitnode.backends.xray.api.proto.app.proxyman.command.command_pb2.RemoveInboundRequest,
+                nyawitnode.backends.xray.api.proto.app.proxyman.command.command_pb2.RemoveInboundResponse,
             ),
             '/xray.app.proxyman.command.HandlerService/AlterInbound': grpclib.const.Handler(
                 self.AlterInbound,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                marznode.backends.xray.api.proto.app.proxyman.command.command_pb2.AlterInboundRequest,
-                marznode.backends.xray.api.proto.app.proxyman.command.command_pb2.AlterInboundResponse,
+                nyawitnode.backends.xray.api.proto.app.proxyman.command.command_pb2.AlterInboundRequest,
+                nyawitnode.backends.xray.api.proto.app.proxyman.command.command_pb2.AlterInboundResponse,
             ),
             '/xray.app.proxyman.command.HandlerService/AddOutbound': grpclib.const.Handler(
                 self.AddOutbound,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                marznode.backends.xray.api.proto.app.proxyman.command.command_pb2.AddOutboundRequest,
-                marznode.backends.xray.api.proto.app.proxyman.command.command_pb2.AddOutboundResponse,
+                nyawitnode.backends.xray.api.proto.app.proxyman.command.command_pb2.AddOutboundRequest,
+                nyawitnode.backends.xray.api.proto.app.proxyman.command.command_pb2.AddOutboundResponse,
             ),
             '/xray.app.proxyman.command.HandlerService/RemoveOutbound': grpclib.const.Handler(
                 self.RemoveOutbound,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                marznode.backends.xray.api.proto.app.proxyman.command.command_pb2.RemoveOutboundRequest,
-                marznode.backends.xray.api.proto.app.proxyman.command.command_pb2.RemoveOutboundResponse,
+                nyawitnode.backends.xray.api.proto.app.proxyman.command.command_pb2.RemoveOutboundRequest,
+                nyawitnode.backends.xray.api.proto.app.proxyman.command.command_pb2.RemoveOutboundResponse,
             ),
             '/xray.app.proxyman.command.HandlerService/AlterOutbound': grpclib.const.Handler(
                 self.AlterOutbound,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                marznode.backends.xray.api.proto.app.proxyman.command.command_pb2.AlterOutboundRequest,
-                marznode.backends.xray.api.proto.app.proxyman.command.command_pb2.AlterOutboundResponse,
+                nyawitnode.backends.xray.api.proto.app.proxyman.command.command_pb2.AlterOutboundRequest,
+                nyawitnode.backends.xray.api.proto.app.proxyman.command.command_pb2.AlterOutboundResponse,
             ),
         }
 
@@ -88,36 +88,36 @@ class HandlerServiceStub:
         self.AddInbound = grpclib.client.UnaryUnaryMethod(
             channel,
             '/xray.app.proxyman.command.HandlerService/AddInbound',
-            marznode.backends.xray.api.proto.app.proxyman.command.command_pb2.AddInboundRequest,
-            marznode.backends.xray.api.proto.app.proxyman.command.command_pb2.AddInboundResponse,
+            nyawitnode.backends.xray.api.proto.app.proxyman.command.command_pb2.AddInboundRequest,
+            nyawitnode.backends.xray.api.proto.app.proxyman.command.command_pb2.AddInboundResponse,
         )
         self.RemoveInbound = grpclib.client.UnaryUnaryMethod(
             channel,
             '/xray.app.proxyman.command.HandlerService/RemoveInbound',
-            marznode.backends.xray.api.proto.app.proxyman.command.command_pb2.RemoveInboundRequest,
-            marznode.backends.xray.api.proto.app.proxyman.command.command_pb2.RemoveInboundResponse,
+            nyawitnode.backends.xray.api.proto.app.proxyman.command.command_pb2.RemoveInboundRequest,
+            nyawitnode.backends.xray.api.proto.app.proxyman.command.command_pb2.RemoveInboundResponse,
         )
         self.AlterInbound = grpclib.client.UnaryUnaryMethod(
             channel,
             '/xray.app.proxyman.command.HandlerService/AlterInbound',
-            marznode.backends.xray.api.proto.app.proxyman.command.command_pb2.AlterInboundRequest,
-            marznode.backends.xray.api.proto.app.proxyman.command.command_pb2.AlterInboundResponse,
+            nyawitnode.backends.xray.api.proto.app.proxyman.command.command_pb2.AlterInboundRequest,
+            nyawitnode.backends.xray.api.proto.app.proxyman.command.command_pb2.AlterInboundResponse,
         )
         self.AddOutbound = grpclib.client.UnaryUnaryMethod(
             channel,
             '/xray.app.proxyman.command.HandlerService/AddOutbound',
-            marznode.backends.xray.api.proto.app.proxyman.command.command_pb2.AddOutboundRequest,
-            marznode.backends.xray.api.proto.app.proxyman.command.command_pb2.AddOutboundResponse,
+            nyawitnode.backends.xray.api.proto.app.proxyman.command.command_pb2.AddOutboundRequest,
+            nyawitnode.backends.xray.api.proto.app.proxyman.command.command_pb2.AddOutboundResponse,
         )
         self.RemoveOutbound = grpclib.client.UnaryUnaryMethod(
             channel,
             '/xray.app.proxyman.command.HandlerService/RemoveOutbound',
-            marznode.backends.xray.api.proto.app.proxyman.command.command_pb2.RemoveOutboundRequest,
-            marznode.backends.xray.api.proto.app.proxyman.command.command_pb2.RemoveOutboundResponse,
+            nyawitnode.backends.xray.api.proto.app.proxyman.command.command_pb2.RemoveOutboundRequest,
+            nyawitnode.backends.xray.api.proto.app.proxyman.command.command_pb2.RemoveOutboundResponse,
         )
         self.AlterOutbound = grpclib.client.UnaryUnaryMethod(
             channel,
             '/xray.app.proxyman.command.HandlerService/AlterOutbound',
-            marznode.backends.xray.api.proto.app.proxyman.command.command_pb2.AlterOutboundRequest,
-            marznode.backends.xray.api.proto.app.proxyman.command.command_pb2.AlterOutboundResponse,
+            nyawitnode.backends.xray.api.proto.app.proxyman.command.command_pb2.AlterOutboundRequest,
+            nyawitnode.backends.xray.api.proto.app.proxyman.command.command_pb2.AlterOutboundResponse,
         )

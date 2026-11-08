@@ -31,20 +31,20 @@ class StatsServiceBase(abc.ABC):
             '/xray.app.stats.command.StatsService/GetStats': grpclib.const.Handler(
                 self.GetStats,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                marznode.backends.xray.api.proto.app.stats.command.command_pb2.GetStatsRequest,
-                marznode.backends.xray.api.proto.app.stats.command.command_pb2.GetStatsResponse,
+                nyawitnode.backends.xray.api.proto.app.stats.command.command_pb2.GetStatsRequest,
+                nyawitnode.backends.xray.api.proto.app.stats.command.command_pb2.GetStatsResponse,
             ),
             '/xray.app.stats.command.StatsService/QueryStats': grpclib.const.Handler(
                 self.QueryStats,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                marznode.backends.xray.api.proto.app.stats.command.command_pb2.QueryStatsRequest,
-                marznode.backends.xray.api.proto.app.stats.command.command_pb2.QueryStatsResponse,
+                nyawitnode.backends.xray.api.proto.app.stats.command.command_pb2.QueryStatsRequest,
+                nyawitnode.backends.xray.api.proto.app.stats.command.command_pb2.QueryStatsResponse,
             ),
             '/xray.app.stats.command.StatsService/GetSysStats': grpclib.const.Handler(
                 self.GetSysStats,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                marznode.backends.xray.api.proto.app.stats.command.command_pb2.SysStatsRequest,
-                marznode.backends.xray.api.proto.app.stats.command.command_pb2.SysStatsResponse,
+                nyawitnode.backends.xray.api.proto.app.stats.command.command_pb2.SysStatsRequest,
+                nyawitnode.backends.xray.api.proto.app.stats.command.command_pb2.SysStatsResponse,
             ),
         }
 
@@ -55,18 +55,18 @@ class StatsServiceStub:
         self.GetStats = grpclib.client.UnaryUnaryMethod(
             channel,
             '/xray.app.stats.command.StatsService/GetStats',
-            marznode.backends.xray.api.proto.app.stats.command.command_pb2.GetStatsRequest,
-            marznode.backends.xray.api.proto.app.stats.command.command_pb2.GetStatsResponse,
+            nyawitnode.backends.xray.api.proto.app.stats.command.command_pb2.GetStatsRequest,
+            nyawitnode.backends.xray.api.proto.app.stats.command.command_pb2.GetStatsResponse,
         )
         self.QueryStats = grpclib.client.UnaryUnaryMethod(
             channel,
             '/xray.app.stats.command.StatsService/QueryStats',
-            marznode.backends.xray.api.proto.app.stats.command.command_pb2.QueryStatsRequest,
-            marznode.backends.xray.api.proto.app.stats.command.command_pb2.QueryStatsResponse,
+            nyawitnode.backends.xray.api.proto.app.stats.command.command_pb2.QueryStatsRequest,
+            nyawitnode.backends.xray.api.proto.app.stats.command.command_pb2.QueryStatsResponse,
         )
         self.GetSysStats = grpclib.client.UnaryUnaryMethod(
             channel,
             '/xray.app.stats.command.StatsService/GetSysStats',
-            marznode.backends.xray.api.proto.app.stats.command.command_pb2.SysStatsRequest,
-            marznode.backends.xray.api.proto.app.stats.command.command_pb2.SysStatsResponse,
+            nyawitnode.backends.xray.api.proto.app.stats.command.command_pb2.SysStatsRequest,
+            nyawitnode.backends.xray.api.proto.app.stats.command.command_pb2.SysStatsResponse,
         )

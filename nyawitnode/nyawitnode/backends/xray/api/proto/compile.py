@@ -91,13 +91,13 @@ def fix_proto_imports(dist):
                     for imp in imports:
                         content = re.sub(
                             rf"^([^'\r\n]*){imp}([\s\.].*)$",
-                            rf"\1marznode.backends.xray.{parent_dir.name}.{curr_dir.name}.{imp}\2",
+                            rf"\1nyawitnode.backends.xray.{parent_dir.name}.{curr_dir.name}.{imp}\2",
                             content,
                             flags=re.MULTILINE,
                         )
                         content = re.sub(
                             rf"^(.*importlib\.import_module\(\'){imp}(.*)$",
-                            rf"\1marznode.backends.xray.{parent_dir.name}.{curr_dir.name}.{imp}\2",
+                            rf"\1nyawitnode.backends.xray.{parent_dir.name}.{curr_dir.name}.{imp}\2",
                             content,
                             flags=re.MULTILINE,
                         )

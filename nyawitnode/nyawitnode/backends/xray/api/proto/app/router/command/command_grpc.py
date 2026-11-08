@@ -45,38 +45,38 @@ class RoutingServiceBase(abc.ABC):
             '/xray.app.router.command.RoutingService/SubscribeRoutingStats': grpclib.const.Handler(
                 self.SubscribeRoutingStats,
                 grpclib.const.Cardinality.UNARY_STREAM,
-                marznode.backends.xray.api.proto.app.router.command.command_pb2.SubscribeRoutingStatsRequest,
-                marznode.backends.xray.api.proto.app.router.command.command_pb2.RoutingContext,
+                nyawitnode.backends.xray.api.proto.app.router.command.command_pb2.SubscribeRoutingStatsRequest,
+                nyawitnode.backends.xray.api.proto.app.router.command.command_pb2.RoutingContext,
             ),
             '/xray.app.router.command.RoutingService/TestRoute': grpclib.const.Handler(
                 self.TestRoute,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                marznode.backends.xray.api.proto.app.router.command.command_pb2.TestRouteRequest,
-                marznode.backends.xray.api.proto.app.router.command.command_pb2.RoutingContext,
+                nyawitnode.backends.xray.api.proto.app.router.command.command_pb2.TestRouteRequest,
+                nyawitnode.backends.xray.api.proto.app.router.command.command_pb2.RoutingContext,
             ),
             '/xray.app.router.command.RoutingService/GetBalancerInfo': grpclib.const.Handler(
                 self.GetBalancerInfo,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                marznode.backends.xray.api.proto.app.router.command.command_pb2.GetBalancerInfoRequest,
-                marznode.backends.xray.api.proto.app.router.command.command_pb2.GetBalancerInfoResponse,
+                nyawitnode.backends.xray.api.proto.app.router.command.command_pb2.GetBalancerInfoRequest,
+                nyawitnode.backends.xray.api.proto.app.router.command.command_pb2.GetBalancerInfoResponse,
             ),
             '/xray.app.router.command.RoutingService/OverrideBalancerTarget': grpclib.const.Handler(
                 self.OverrideBalancerTarget,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                marznode.backends.xray.api.proto.app.router.command.command_pb2.OverrideBalancerTargetRequest,
-                marznode.backends.xray.api.proto.app.router.command.command_pb2.OverrideBalancerTargetResponse,
+                nyawitnode.backends.xray.api.proto.app.router.command.command_pb2.OverrideBalancerTargetRequest,
+                nyawitnode.backends.xray.api.proto.app.router.command.command_pb2.OverrideBalancerTargetResponse,
             ),
             '/xray.app.router.command.RoutingService/AddRule': grpclib.const.Handler(
                 self.AddRule,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                marznode.backends.xray.api.proto.app.router.command.command_pb2.AddRuleRequest,
-                marznode.backends.xray.api.proto.app.router.command.command_pb2.AddRuleResponse,
+                nyawitnode.backends.xray.api.proto.app.router.command.command_pb2.AddRuleRequest,
+                nyawitnode.backends.xray.api.proto.app.router.command.command_pb2.AddRuleResponse,
             ),
             '/xray.app.router.command.RoutingService/RemoveRule': grpclib.const.Handler(
                 self.RemoveRule,
                 grpclib.const.Cardinality.UNARY_UNARY,
-                marznode.backends.xray.api.proto.app.router.command.command_pb2.RemoveRuleRequest,
-                marznode.backends.xray.api.proto.app.router.command.command_pb2.RemoveRuleResponse,
+                nyawitnode.backends.xray.api.proto.app.router.command.command_pb2.RemoveRuleRequest,
+                nyawitnode.backends.xray.api.proto.app.router.command.command_pb2.RemoveRuleResponse,
             ),
         }
 
@@ -87,36 +87,36 @@ class RoutingServiceStub:
         self.SubscribeRoutingStats = grpclib.client.UnaryStreamMethod(
             channel,
             '/xray.app.router.command.RoutingService/SubscribeRoutingStats',
-            marznode.backends.xray.api.proto.app.router.command.command_pb2.SubscribeRoutingStatsRequest,
-            marznode.backends.xray.api.proto.app.router.command.command_pb2.RoutingContext,
+            nyawitnode.backends.xray.api.proto.app.router.command.command_pb2.SubscribeRoutingStatsRequest,
+            nyawitnode.backends.xray.api.proto.app.router.command.command_pb2.RoutingContext,
         )
         self.TestRoute = grpclib.client.UnaryUnaryMethod(
             channel,
             '/xray.app.router.command.RoutingService/TestRoute',
-            marznode.backends.xray.api.proto.app.router.command.command_pb2.TestRouteRequest,
-            marznode.backends.xray.api.proto.app.router.command.command_pb2.RoutingContext,
+            nyawitnode.backends.xray.api.proto.app.router.command.command_pb2.TestRouteRequest,
+            nyawitnode.backends.xray.api.proto.app.router.command.command_pb2.RoutingContext,
         )
         self.GetBalancerInfo = grpclib.client.UnaryUnaryMethod(
             channel,
             '/xray.app.router.command.RoutingService/GetBalancerInfo',
-            marznode.backends.xray.api.proto.app.router.command.command_pb2.GetBalancerInfoRequest,
-            marznode.backends.xray.api.proto.app.router.command.command_pb2.GetBalancerInfoResponse,
+            nyawitnode.backends.xray.api.proto.app.router.command.command_pb2.GetBalancerInfoRequest,
+            nyawitnode.backends.xray.api.proto.app.router.command.command_pb2.GetBalancerInfoResponse,
         )
         self.OverrideBalancerTarget = grpclib.client.UnaryUnaryMethod(
             channel,
             '/xray.app.router.command.RoutingService/OverrideBalancerTarget',
-            marznode.backends.xray.api.proto.app.router.command.command_pb2.OverrideBalancerTargetRequest,
-            marznode.backends.xray.api.proto.app.router.command.command_pb2.OverrideBalancerTargetResponse,
+            nyawitnode.backends.xray.api.proto.app.router.command.command_pb2.OverrideBalancerTargetRequest,
+            nyawitnode.backends.xray.api.proto.app.router.command.command_pb2.OverrideBalancerTargetResponse,
         )
         self.AddRule = grpclib.client.UnaryUnaryMethod(
             channel,
             '/xray.app.router.command.RoutingService/AddRule',
-            marznode.backends.xray.api.proto.app.router.command.command_pb2.AddRuleRequest,
-            marznode.backends.xray.api.proto.app.router.command.command_pb2.AddRuleResponse,
+            nyawitnode.backends.xray.api.proto.app.router.command.command_pb2.AddRuleRequest,
+            nyawitnode.backends.xray.api.proto.app.router.command.command_pb2.AddRuleResponse,
         )
         self.RemoveRule = grpclib.client.UnaryUnaryMethod(
             channel,
             '/xray.app.router.command.RoutingService/RemoveRule',
-            marznode.backends.xray.api.proto.app.router.command.command_pb2.RemoveRuleRequest,
-            marznode.backends.xray.api.proto.app.router.command.command_pb2.RemoveRuleResponse,
+            nyawitnode.backends.xray.api.proto.app.router.command.command_pb2.RemoveRuleRequest,
+            nyawitnode.backends.xray.api.proto.app.router.command.command_pb2.RemoveRuleResponse,
         )
