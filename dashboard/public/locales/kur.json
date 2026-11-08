@@ -1,5 +1,6 @@
 {
   "name": "Naw",
+  "info": "Info",
   "status": "Dox",
   "address": "Edrês",
   "users": "Bekarhêneran",
@@ -23,9 +24,22 @@
   "offline": "Derhêll",
   "not_connected": "Piçrraw",
   "apply": "Guncandin",
+  "open": "Open",
+  "delete": "Delete",
   "port": "Port",
+  "create": "Dirust kirdin",
+  "path": "Path",
+  "host": "Host",
+  "alpn": "ALPN",
+  "security": "Asayiş",
+  "user_info": "Zanyarî bekarhêneran",
+  "admin_info": "Admin Info",
+  "subscription": "Beşdarî",
+  "subscription_link": "Link Beşdarî",
+  "fingerprint": "Fingerprint",
   "mux": "Mux",
   "fragment": "Fragment",
+  "enable": "Çalakî ke",
   "enabled": "Çalake",
   "activated": "Bizvandî",
   "unlimited": "bêsnûr",
@@ -33,39 +47,45 @@
   "reached": "Tewawbowe",
   "inactive": "Nabizvand",
   "active": "Bizvandî",
-  "cancel": "Hellweşênerewe",
-  "disabled": "Naçalak",
-  "language": "Ziman",
-  "theme": "Wapêşandan",
-  "pattern": "Şêwe",
-  "result": "Berhem",
-  "create": "Dirust kirdin",
-  "path": "Path",
-  "host": "Host",
-  "alpn": "ALPN",
-  "security": "Asayiş",
-  "sni": "SNI",
-  "user_info": "Zanyarî bekarhêneran",
-  "subscription": "Beşdarî",
-  "subscription_link": "Link Beşdarî",
-  "fingerprint": "Fingerprint",
-  "enable": "Çalakî ke",
   "disable": "Naçalakî ke",
   "close": "Dayixe",
   "save": "Seyv Bike",
   "days": "Roj",
   "home": "Malê",
-  "light": "Runak",
+  "cancel": "Hellweşênerewe",
   "dark": "Tarîk",
+  "light": "Runak",
   "system": "Sîstim",
+  "disabled": "Naçalak",
   "advanced-options": "Bijardikanî pêşkewtû",
+  "language": "Ziman",
+  "theme": "Wapêşandan",
+  "pattern": "Şêwe",
+  "result": "Berhem",
   "deselect": "Hellweşandinewey",
   "view": "Şêwey",
   "certificate": "certificate",
   "valid": "Mawe",
   "finished": "Tewawbowe",
   "expired": "Katî beserçun",
+  "change": "Change",
+  "admins": "Admins",
+  "normal": "Normal",
+  "sudo": "Sudo",
+  "owner": "Owner",
+  "running": "Running...",
+  "down": "Down",
+  "weight": "Weight",
   "page": {
+    "home": {
+      "users-stats": {
+        "desc": "Overview of user's statuses"
+      },
+      "total-traffics": {
+        "title": "Total System Traffic",
+        "desc": "Traffics combined from all nodes"
+      }
+    },
     "settings": {
       "subscription-settings": {
         "template-on-acceptance": "template on acceptance",
@@ -79,6 +99,7 @@
         "add-rule": "add rule",
         "reset-local-changes": "reset changes",
         "title": "rêkixstnekanî beşdarîkirdin",
+        "description": "Manage and customize subscription settings with configurable rules and update options.",
         "subscription-title": "subscription rules",
         "subscription-desc": "yasakanî beşdarîkirdinit be rêkupêkî ziyad bike.",
         "alert": {
@@ -95,7 +116,7 @@
     "login": {
       "username": {
         "error": {
-          "isrequired": "nawî bekarhêner pêwîste"
+          "isRequired": "Username is required"
         }
       },
       "password": {
@@ -105,7 +126,15 @@
       }
     },
     "nodes": {
+      "nodes-usage-widget": {
+        "title": "Node Traffic Usage",
+        "desc": "Total traffic usage on this node"
+      },
       "settings": {
+        "no-backend-alert": {
+          "title": "No backend is configured for this node",
+          "desc": "Please take required measures and configure a backend for this node."
+        },
         "title": "sazkarîyekanî node",
         "detail": "zanyarî ziyatir",
         "log-container": {
@@ -150,30 +179,40 @@
       }
     },
     "users": {
+      "created_at": "Created At",
+      "no_use": "No Use",
       "data_limit_reached": "Sinûrî data geyişte",
-      "traffic": "Traffic",
-      "never": "Hergîz",
-      "fixed_date": "Berwarî cêgîr",
-      "on_first_use": "Ragîraw",
-      "usage_duration": "Mawey Bekarhênan",
-      "activation_deadline": "Diwamollet",
+      "sub_updated_at": "Last subscription update",
+      "sub_last_user_agent": "Last User Agent",
+      "traffic_reset_at": "Last traffic reset",
+      "lifetime_used_traffic": "Lifetime Used Traffic",
       "note-placeholder": "Têbînî leser bekarhêner",
       "data_limit": "sinûrî data",
+      "traffic": "Traffic",
       "used_traffic": "Traffic bekarhêndiraw",
       "data_limit_reset_strategy": "Şêwazî sirrinewey sinûrî data",
       "online_at": "Serhêll Le",
       "expire_date": "Katî beserçûn",
       "unlimited": "Bêsinûr",
+      "never": "Hergîz",
       "limited": "Sinûrdar",
       "data_limit_method": "Çonêtî Sinûrî Data",
-      "determined_expire": "Diyarî kiraw",
+      "fixed_date": "Berwarî cêgîr",
       "expire_method": "Sêwazî beserçûn",
-      "onhold_expire": "Ragîraw",
+      "on_first_use": "Ragîraw",
       "reset_usage": "Rêsitkirdinî bekarhênraw",
       "revoke_subscription": "Hellweşandinewey Beşdarîkirdn",
-      "on_hold_expire_duration": "Ragîraw",
-      "on_hold_timeout": "Kotayî hatinî ragirtin",
+      "usage_duration": "Mawey Bekarhênan",
+      "activation_deadline": "Diwamollet",
+      "nodes-usage": "Nodes Usage",
       "settings": {
+        "nodes-usage": {
+          "last-days": "Last {{count}} days",
+          "last-months": "Last {{count}} months",
+          "last-hours": "Last {{count}} hours",
+          "title": "User Nodes Usage",
+          "desc": "The amount of user usage on each node in time."
+        },
         "subscription_link": {
           "copied": "Lînkî beşdarîkirdn kopî kira",
           "copy": "Lînkî beşdarîkirdn kopî bike",
@@ -202,7 +241,44 @@
         }
       }
     },
+    "admins": {
+      "disable_users": "Disable users",
+      "enable_users": "Enable users",
+      "permission": "Permission",
+      "dialogs": {
+        "creation": {
+          "title": "Create admin"
+        },
+        "edition": {
+          "title": "Edit admin"
+        },
+        "deletion": {
+          "title": "Delete admin"
+        }
+      },
+      "modify-users-access": "Modify users access",
+      "subscription-url-prefix": "Subscription URL prefix",
+      "sudo-privilage": "Sudo privilage",
+      "all-services-access": "All services access",
+      "users-data-usage": "Users Data Usage"
+    },
     "hosts": {
+      "xmux-settings": "Xmux Settings",
+      "split-http-settings": "Split HTTP Settings",
+      "no-grpc-header": "No GRPC Header",
+      "early-data": "Early Data",
+      "http_headers": "HTTP Headers",
+      "no-http-headers": "No HTTP headers",
+      "mux-settings": "Mux Settings",
+      "dns-servers": "DNS Servers",
+      "obfuscation-password": "Obfuscation Password",
+      "server-public-key": "Server public key",
+      "tls-config": "TLS Config",
+      "network-settings": "Network Settings",
+      "security-settings": "Security Settings",
+      "allowed-ips": "Allowed Ips",
+      "allowed-ips-placeholder": "127.0.0.1,...",
+      "camouflage-settings": "Camouflage Settings",
       "fragment": {
         "interval": "Interval",
         "length": "Length",
@@ -210,6 +286,14 @@
         "length-error": "Length natwanêt le 32 pît zyatir bêt û debêt be şewey jimare-jimare bêt",
         "interval-error": "Interval natwanêt le 32 pît zyatir bêt û debêt be şewey jimare-jimare bêt",
         "packets-error": "Packets natwanêt le 32 pît zyatir bêt û debêt be şewey jimare-jimare bêt yan tlshello"
+      },
+      "noise": {
+        "interval": "Interval",
+        "length": "Length",
+        "packets": "Packets",
+        "length-error": "Length can not exceed 32 char and must be number-number",
+        "interval-error": "Interval can not exceed 32 char and must be number-number",
+        "packets-error": "Packets can not exceed 32 char and must be number-number or be tlshello"
       },
       "popover-guide": {
         "title": "Using this setting, you are able to assign specific address for each inbound.",
@@ -253,6 +337,9 @@
       "no-inbound-selection-alert": {
         "title": "Hîç înbawendêk hell nebijardirawe",
         "desc": "Debêt înbawendêk hell bibjêrî ta we ku hostêk dirust bikey."
+      },
+      "settings": {
+        "title": "Host Settings"
       },
       "allowinsecure": "Allow insecure",
       "dialogs": {
@@ -322,6 +409,7 @@
     "desc": "This action cannot be undone. This will permanently delete your account and remove your data from our servers."
   },
   "table": {
+    "no-result-found": "No results found.",
     "row-per-page": "Rows per page",
     "no-result": "No results",
     "selected": "Selected",
@@ -358,7 +446,6 @@
   "passing": "Passing",
   "download": "Download",
   "run_now": "Run now",
-  "running": "Running...",
   "test": "Test",
   "custom_tester": "Custom site tester",
   "interval": "Interval",

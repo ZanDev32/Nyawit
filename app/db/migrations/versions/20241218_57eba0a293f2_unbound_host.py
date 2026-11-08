@@ -88,12 +88,10 @@ def upgrade() -> None:
         )
 
         # Copy data from the old column to the new column
-        op.execute(
-            """
+        op.execute("""
             UPDATE hosts
             SET inbound_id_new = inbound_id
-            """
-        )
+            """)
 
         # Drop the old column (SQLite requires recreating the table for this step)
         with op.batch_alter_table("hosts") as batch_op:
@@ -139,12 +137,10 @@ def downgrade() -> None:
         )
 
         # Copy data from the new column back to the old column
-        op.execute(
-            """
+        op.execute("""
             UPDATE hosts
             SET inbound_id_old = inbound_id
-            """
-        )
+            """)
 
         # Drop the modified column
         with op.batch_alter_table("hosts") as batch_op:

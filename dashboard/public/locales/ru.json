@@ -116,7 +116,7 @@
     "login": {
       "username": {
         "error": {
-          "is-required": "Имя пользователя обязательно"
+          "isRequired": "Username is required"
         }
       },
       "password": {

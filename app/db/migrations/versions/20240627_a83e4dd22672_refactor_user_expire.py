@@ -23,16 +23,14 @@ def upgrade() -> None:
     dialect = bind.dialect.name
 
     if dialect == "postgresql":
-        op.execute(
-            """
+        op.execute("""
             DO $$ 
             BEGIN 
                 IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'userexpirestrategy') THEN
                     CREATE TYPE userexpirestrategy AS ENUM ('NEVER', 'FIXED_DATE', 'START_ON_FIRST_USE');
                 END IF;
             END $$;
-            """
-        )
+            """)
     op.add_column(
         "users",
         sa.Column(

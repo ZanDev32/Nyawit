@@ -71,8 +71,14 @@ app = FastAPI(
     redoc_url=None,
     openapi_url=None,
     openapi_tags=[
-        {"name": "Exits", "description": "Exit pool, benchmarks and per-service routing."},
-        {"name": "Split", "description": "Client split tunnel preset for sing-box subscriptions."},
+        {
+            "name": "Exits",
+            "description": "Exit pool, benchmarks and per-service routing.",
+        },
+        {
+            "name": "Split",
+            "description": "Client split tunnel preset for sing-box subscriptions.",
+        },
     ],
 )
 
@@ -81,7 +87,9 @@ app.webhooks.include_router(webhooks_router)
 _docs_basic = HTTPBasic(auto_error=False)
 
 
-def _docs_auth(credentials: HTTPBasicCredentials | None = Depends(_docs_basic)):
+def _docs_auth(
+    credentials: HTTPBasicCredentials | None = Depends(_docs_basic),
+):
     unauthorized = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Not authenticated",
@@ -91,30 +99,41 @@ def _docs_auth(credentials: HTTPBasicCredentials | None = Depends(_docs_basic)):
         raise unauthorized
     with GetDB() as db:
         dbadmin = crud.get_admin(db, credentials.username)
-        if dbadmin is None or not AdminInDB.model_validate(dbadmin).verify_password(
-            credentials.password
-        ):
+        if dbadmin is None or not AdminInDB.model_validate(
+            dbadmin
+        ).verify_password(credentials.password):
             raise unauthorized
         if not dbadmin.is_sudo:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Sudo admin required")
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Sudo admin required",
+            )
     return True
 
 
 if DOCS:
 
-    @app.get("/docs", include_in_schema=False, dependencies=[Depends(_docs_auth)])
+    @app.get(
+        "/docs", include_in_schema=False, dependencies=[Depends(_docs_auth)]
+    )
     def swagger_ui():
         return get_swagger_ui_html(
             openapi_url="/openapi.json", title="Marzneshin API — docs"
         )
 
-    @app.get("/redoc", include_in_schema=False, dependencies=[Depends(_docs_auth)])
+    @app.get(
+        "/redoc", include_in_schema=False, dependencies=[Depends(_docs_auth)]
+    )
     def redoc_ui():
         return get_redoc_html(
             openapi_url="/openapi.json", title="Marzneshin API — docs"
         )
 
-    @app.get("/openapi.json", include_in_schema=False, dependencies=[Depends(_docs_auth)])
+    @app.get(
+        "/openapi.json",
+        include_in_schema=False,
+        dependencies=[Depends(_docs_auth)],
+    )
     def openapi_spec():
         return JSONResponse(app.openapi())
 

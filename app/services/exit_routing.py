@@ -77,13 +77,19 @@ def _ok(service: str, status) -> bool:
         return status == 200
     return 200 <= status < 500
 
+
 SERVICES = [
     {
         "id": "chatgpt",
         "name": "ChatGPT",
         "domains": [
-            "chatgpt.com", "openai.com", "oaistatic.com", "oaiusercontent.com",
-            "chatgpt.livekit.cloud", "platform.openai.com", "sora.com",
+            "chatgpt.com",
+            "openai.com",
+            "oaistatic.com",
+            "oaiusercontent.com",
+            "chatgpt.livekit.cloud",
+            "platform.openai.com",
+            "sora.com",
         ],
     },
     {
@@ -95,10 +101,13 @@ SERVICES = [
         "id": "gemini",
         "name": "Gemini",
         "domains": [
-            "gemini.google.com", "aistudio.google.com",
-            "generativelanguage.googleapis.com", "cloudcode-pa.googleapis.com",
+            "gemini.google.com",
+            "aistudio.google.com",
+            "generativelanguage.googleapis.com",
+            "cloudcode-pa.googleapis.com",
             "daily-cloudcode-pa.googleapis.com",
-            "cloudaicompanion.googleapis.com", "antigravity.google",
+            "cloudaicompanion.googleapis.com",
+            "antigravity.google",
             "makersuite.google.com",
         ],
     },
@@ -115,7 +124,11 @@ SERVICES = [
     {
         "id": "copilot",
         "name": "Copilot",
-        "domains": ["copilot.microsoft.com", "githubcopilot.com", "api.githubcopilot.com"],
+        "domains": [
+            "copilot.microsoft.com",
+            "githubcopilot.com",
+            "api.githubcopilot.com",
+        ],
     },
     {
         "id": "deepseek",
@@ -142,18 +155,27 @@ SERVICES = [
         "name": "Google Play",
         "url": "https://play.google.com/store",
         "domains": [
-            "play.google.com", "play.googleapis.com",
-            "playstore.googleapis.com", "android.clients.google.com",
-            "android.googleapis.com", "googleplay.com", "gvt1.com",
-            "gvt2.com", "gvt3.com", "play-lh.googleusercontent.com",
+            "play.google.com",
+            "play.googleapis.com",
+            "playstore.googleapis.com",
+            "android.clients.google.com",
+            "android.googleapis.com",
+            "googleplay.com",
+            "gvt1.com",
+            "gvt2.com",
+            "gvt3.com",
+            "play-lh.googleusercontent.com",
         ],
     },
 ]
 
+
 def load_services() -> list[dict]:
     """Built-in AI services plus user-added ones."""
     custom = _read(CUSTOM_SERVICES, [])
-    return SERVICES + [svc for svc in custom if svc.get("id") and svc.get("name")]
+    return SERVICES + [
+        svc for svc in custom if svc.get("id") and svc.get("name")
+    ]
 
 
 def get_mode(routing: dict, service_id: str) -> str:
@@ -179,7 +201,9 @@ def _slug(name: str) -> str:
     return slug or f"service-{int(time.time())}"
 
 
-def add_service(name: str, url: str, domains: list[str], icon: str = "") -> dict | None:
+def add_service(
+    name: str, url: str, domains: list[str], icon: str = ""
+) -> dict | None:
     name = (name or "").strip()
     if not name:
         return None
@@ -235,7 +259,15 @@ def load_nodes() -> list[dict]:
 
 
 def load_routing() -> dict:
-    return _read(ROUTING, {"updated": None, "last_full": None, "services": {}, "config_hash": None})
+    return _read(
+        ROUTING,
+        {
+            "updated": None,
+            "last_full": None,
+            "services": {},
+            "config_hash": None,
+        },
+    )
 
 
 def node_server(node: dict) -> str:
@@ -310,12 +342,25 @@ def _scrape(settings: dict) -> int:
                 saved.append({"label": label, "outbound": item["outbound"]})
         _write(SAVED_ALL, saved)
         result = subprocess.run(
-            [sys.executable, TOOL, "scrape", "--sources", bench.SOURCES,
-             "--output", bench.PROPOSED, "--saved", SAVED_ALL],
-            capture_output=True, text=True, timeout=240,
+            [
+                sys.executable,
+                TOOL,
+                "scrape",
+                "--sources",
+                bench.SOURCES,
+                "--output",
+                bench.PROPOSED,
+                "--saved",
+                SAVED_ALL,
+            ],
+            capture_output=True,
+            text=True,
+            timeout=240,
         )
         if result.returncode != 0:
-            logger.warning("exit scrape failed: %s", (result.stderr or "")[-300:])
+            logger.warning(
+                "exit scrape failed: %s", (result.stderr or "")[-300:]
+            )
         return 0
     except Exception as exc:
         logger.warning("exit scrape failed: %s", exc)
@@ -325,7 +370,11 @@ def _scrape(settings: dict) -> int:
 def _candidates(pool: list[dict], limit: int) -> list[dict]:
     known = {n["label"] for n in pool}
     proposed = _read(bench.PROPOSED, [])
-    fresh = [p for p in proposed if p.get("label") and p["label"] not in known and p.get("outbound")]
+    fresh = [
+        p
+        for p in proposed
+        if p.get("label") and p["label"] not in known and p.get("outbound")
+    ]
     random.shuffle(fresh)
     return fresh[:limit]
 
@@ -333,27 +382,40 @@ def _candidates(pool: list[dict], limit: int) -> list[dict]:
 def _run_bench(entries: list[dict], report_dir: str, timeout: int) -> dict:
     _write(BENCH_SET, entries)
     command = [
-        sys.executable, TOOL, "bench",
-        "--exits", BENCH_SET,
-        "--report-dir", report_dir,
-        "--xray", XRAY,
-        "--timeout", str(timeout),
+        sys.executable,
+        TOOL,
+        "bench",
+        "--exits",
+        BENCH_SET,
+        "--report-dir",
+        report_dir,
+        "--xray",
+        XRAY,
+        "--timeout",
+        str(timeout),
     ]
     targets = _targets_file()
     if targets:
         command += ["--targets", targets]
     started = time.time()
-    result = subprocess.run(command, capture_output=True, text=True, timeout=1800)
+    result = subprocess.run(
+        command, capture_output=True, text=True, timeout=1800
+    )
     report = _read(os.path.join(report_dir, "latest.json"), {"results": []})
     generated = report.get("generated")
     fresh = False
     if generated:
         try:
-            fresh = datetime.fromisoformat(generated).timestamp() >= started - 5
+            fresh = (
+                datetime.fromisoformat(generated).timestamp() >= started - 5
+            )
         except Exception:
             fresh = False
     if not fresh:
-        logger.warning("exit bench produced no fresh report: %s", (result.stderr or "")[-300:])
+        logger.warning(
+            "exit bench produced no fresh report: %s",
+            (result.stderr or "")[-300:],
+        )
         return {"results": []}
     return report
 
@@ -378,7 +440,9 @@ def _apply_report(pool: list[dict], results: list[dict]) -> list[dict]:
     return pool
 
 
-def _merge_candidates(pool: list[dict], candidates: list[dict], results: list[dict], limit: int) -> list[dict]:
+def _merge_candidates(
+    pool: list[dict], candidates: list[dict], results: list[dict], limit: int
+) -> list[dict]:
     """Add candidates that passed at least one service; keep the pool bounded."""
     passed = {}
     for item in results:
@@ -425,7 +489,9 @@ def reconcile(pool: list[dict], settings: dict) -> dict:
     services = {}
     for svc in load_services():
         sid = svc["id"]
-        healthy = [n for n in pool if _ok(sid, (n.get("checks") or {}).get(sid))]
+        healthy = [
+            n for n in pool if _ok(sid, (n.get("checks") or {}).get(sid))
+        ]
         healthy.sort(key=_rank)
         active = healthy[0] if healthy else None
         backups = healthy[1:]
@@ -449,13 +515,17 @@ def build_config(config: dict, pool: list[dict], routing: dict) -> dict:
     domains = _service_domains()
 
     outbounds = [
-        o for o in config.get("outbounds", [])
+        o
+        for o in config.get("outbounds", [])
         if not (o.get("tag") or "").startswith("exit-")
         and o.get("tag") not in ("exit", "exit4")
     ]
     current_label = next(
-        (e.get("label") for e in _read(bench.EXITS, [])
-         if str(e.get("label", "")).startswith("current")),
+        (
+            e.get("label")
+            for e in _read(bench.EXITS, [])
+            if str(e.get("label", "")).startswith("current")
+        ),
         None,
     )
     used = {}
@@ -471,7 +541,9 @@ def build_config(config: dict, pool: list[dict], routing: dict) -> dict:
         for label in labels:
             if label and label in by_label and label not in used:
                 used[label] = by_label[label]
-    order = sorted(used, key=lambda l: by_label[l].get("coverage", 0), reverse=True)
+    order = sorted(
+        used, key=lambda l: by_label[l].get("coverage", 0), reverse=True
+    )
     for label in order:
         node = by_label[label]
         outbound = dict(node["outbound"])
@@ -479,7 +551,8 @@ def build_config(config: dict, pool: list[dict], routing: dict) -> dict:
         outbounds.append(outbound)
 
     old_rules = [
-        r for r in config.get("routing", {}).get("rules", [])
+        r
+        for r in config.get("routing", {}).get("rules", [])
         if not (r.get("outboundTag") or "").startswith("exit")
     ]
     rules = []
@@ -533,12 +606,20 @@ async def _push_config(config: dict) -> bool:
     for node in nodes:
         try:
             await asyncio.wait_for(
-                node.restart_backend(name="xray", config=payload, config_format=CONFIG_FORMAT_JSON),
+                node.restart_backend(
+                    name="xray",
+                    config=payload,
+                    config_format=CONFIG_FORMAT_JSON,
+                ),
                 10,
             )
             ok = True
         except Exception as exc:
-            logger.warning("xray restart failed on node %s: %s", getattr(node, "id", "?"), exc)
+            logger.warning(
+                "xray restart failed on node %s: %s",
+                getattr(node, "id", "?"),
+                exc,
+            )
     return ok
 
 
@@ -611,7 +692,9 @@ async def apply_routing(pool: list[dict], routing: dict) -> bool:
     except Exception as exc:
         logger.warning("cannot build routing config: %s", exc)
         return False
-    digest = hashlib.sha256(json.dumps(patched, sort_keys=True).encode()).hexdigest()
+    digest = hashlib.sha256(
+        json.dumps(patched, sort_keys=True).encode()
+    ).hexdigest()
     if digest == routing.get("config_hash"):
         return True
     backup = os.path.join(DIR, f"config-{int(time.time())}.json")
@@ -664,8 +747,10 @@ def _enrich_geo(pool: list[dict]) -> None:
         row = by_host.get(host) or {}
         if row.get("status") == "success":
             node["geo"] = {
-                "lat": row.get("lat"), "lon": row.get("lon"),
-                "city": row.get("city"), "country": row.get("countryCode"),
+                "lat": row.get("lat"),
+                "lon": row.get("lon"),
+                "city": row.get("city"),
+                "country": row.get("countryCode"),
             }
             node["country"] = row.get("countryCode") or node.get("country")
 
@@ -683,8 +768,11 @@ def vps_location() -> dict:
         )
         if row.get("status") == "success":
             cached = {
-                "ip": row.get("query"), "country": row.get("countryCode"),
-                "city": row.get("city"), "lat": row.get("lat"), "lon": row.get("lon"),
+                "ip": row.get("query"),
+                "country": row.get("countryCode"),
+                "city": row.get("city"),
+                "lat": row.get("lat"),
+                "lon": row.get("lon"),
                 "ts": time.time(),
             }
             _write(VPS_GEO, cached)
@@ -697,11 +785,16 @@ def _probe_bot_url(url: str) -> int | None:
     try:
         out = subprocess.run(
             [
-                sys.executable, os.path.join(os.path.dirname(TOOL), "browser_probe.py"),
-                "--url", url,
-                "--timeout", str(BOT_PROBE_TIMEOUT),
+                sys.executable,
+                os.path.join(os.path.dirname(TOOL), "browser_probe.py"),
+                "--url",
+                url,
+                "--timeout",
+                str(BOT_PROBE_TIMEOUT),
             ],
-            capture_output=True, text=True, timeout=BOT_PROBE_TIMEOUT + 90,
+            capture_output=True,
+            text=True,
+            timeout=BOT_PROBE_TIMEOUT + 90,
         )
         payload = json.loads((out.stdout or "").strip().splitlines()[-1])
     except Exception as exc:
@@ -735,7 +828,9 @@ async def probe_bot_services(pool: list[dict], routing: dict) -> None:
         if node is None:
             continue
         node.setdefault("checks", {})[sid] = status
-        node["coverage"] = sum(1 for k, v in node["checks"].items() if _ok(k, v))
+        node["coverage"] = sum(
+            1 for k, v in node["checks"].items() if _ok(k, v)
+        )
         node["seen"] = now_iso()
         changed = True
         logger.info("byparr probe %s -> %s", sid, status)
@@ -755,14 +850,20 @@ async def full_refresh(reason: str = "schedule") -> dict:
             ensure_targets()
             settings = bench.load_settings()
             pool = _seed_pool()
-            logger.info("exit refresh starting (%s): %d pool nodes", reason, len(pool))
+            logger.info(
+                "exit refresh starting (%s): %d pool nodes", reason, len(pool)
+            )
             await asyncio.to_thread(_scrape, settings)
-            candidates = _candidates(pool, int(settings.get("max_proposed", MAX_CANDIDATES)))
+            candidates = _candidates(
+                pool, int(settings.get("max_proposed", MAX_CANDIDATES))
+            )
             entries = pool + candidates
             report = await asyncio.to_thread(_run_bench, entries, DIR, 6)
             results = report.get("results", [])
             pool = _apply_report(pool, results)
-            tested = {t.get("label"): t for t in _read(TESTED, []) if t.get("label")}
+            tested = {
+                t.get("label"): t for t in _read(TESTED, []) if t.get("label")
+            }
             for cand in candidates:
                 if cand.get("label"):
                     tested[cand["label"]] = cand
@@ -770,7 +871,10 @@ async def full_refresh(reason: str = "schedule") -> dict:
             _write(TESTED, tested_list)
             pool = _merge_candidates(pool, candidates, results, MAX_POOL)
             _write(NODES, pool)
-            _write(MATRIX, {"generated": report.get("generated"), "results": results})
+            _write(
+                MATRIX,
+                {"generated": report.get("generated"), "results": results},
+            )
             _enrich_geo(pool)
             _write(NODES, pool)
             await probe_bot_services(pool, load_routing())
@@ -792,7 +896,11 @@ async def full_refresh(reason: str = "schedule") -> dict:
 
 def _service_urls() -> dict:
     targets = _read(bench.TARGETS, [])
-    return {t.get("name"): t.get("url") for t in targets if t.get("name") and t.get("url")}
+    return {
+        t.get("name"): t.get("url")
+        for t in targets
+        if t.get("name") and t.get("url")
+    }
 
 
 async def health_check() -> None:
@@ -814,7 +922,9 @@ async def health_check() -> None:
         nodes = {label: by_label[label] for label in set(active.values())}
         health_dir = os.path.join(DIR, "health")
         os.makedirs(health_dir, exist_ok=True)
-        report = await asyncio.to_thread(_run_bench, list(nodes.values()), health_dir, 5)
+        report = await asyncio.to_thread(
+            _run_bench, list(nodes.values()), health_dir, 5
+        )
         results = {r.get("label"): r for r in report.get("results", [])}
         changed = False
         for sid, label in list(active.items()):
@@ -825,24 +935,41 @@ async def health_check() -> None:
             if _ok(sid, status):
                 continue
             # one retry to avoid dropping a node on a transient timeout
-            retry = await asyncio.to_thread(_run_bench, [nodes[label]], health_dir, 5)
-            retry_item = next((r for r in retry.get("results", []) if r.get("label") == label), {})
+            retry = await asyncio.to_thread(
+                _run_bench, [nodes[label]], health_dir, 5
+            )
+            retry_item = next(
+                (
+                    r
+                    for r in retry.get("results", [])
+                    if r.get("label") == label
+                ),
+                {},
+            )
             if _ok(sid, (retry_item.get("checks") or {}).get(sid)):
                 continue
             state = routing["services"].get(sid) or {}
             backup = next(
-                (b for b in state.get("backups") or []
-                 if b in by_label and _ok(sid, (by_label[b].get("checks") or {}).get(sid))),
+                (
+                    b
+                    for b in state.get("backups") or []
+                    if b in by_label
+                    and _ok(sid, (by_label[b].get("checks") or {}).get(sid))
+                ),
                 None,
             )
-            logger.warning("service %s failed on %s; failover -> %s", sid, label, backup)
+            logger.warning(
+                "service %s failed on %s; failover -> %s", sid, label, backup
+            )
             # only drop the node when a working replacement exists; otherwise
             # a single bot-protected service would erode the whole pool
             if label in by_label and backup:
                 pool = [n for n in pool if n["label"] != label]
             if backup:
                 state["active"] = backup
-                state["backups"] = [b for b in state.get("backups", []) if b != backup]
+                state["backups"] = [
+                    b for b in state.get("backups", []) if b != backup
+                ]
             else:
                 state["active"] = None
             routing["services"][sid] = state
@@ -869,7 +996,9 @@ async def tick() -> None:
         if last_full:
             try:
                 previous = datetime.fromisoformat(last_full)
-                due = (datetime.now(timezone.utc) - previous).total_seconds() >= interval
+                due = (
+                    datetime.now(timezone.utc) - previous
+                ).total_seconds() >= interval
             except Exception:
                 due = True
         if due and not _LOCK.locked():
@@ -881,7 +1010,9 @@ async def tick() -> None:
         if last_health:
             try:
                 previous = datetime.fromisoformat(last_health)
-                health_due = (datetime.now(timezone.utc) - previous).total_seconds() >= health_every
+                health_due = (
+                    datetime.now(timezone.utc) - previous
+                ).total_seconds() >= health_every
             except Exception:
                 health_due = True
         if health_due and not _LOCK.locked():
@@ -917,7 +1048,9 @@ def _display_names(pool: list[dict]) -> dict:
     groups: dict[tuple, list[str]] = {}
     for node in sorted(pool, key=lambda n: n.get("label", "")):
         geo = node.get("geo") or {}
-        cc = geo.get("country") or node.get("country") or node.get("cc") or "??"
+        cc = (
+            geo.get("country") or node.get("country") or node.get("cc") or "??"
+        )
         city = geo.get("city")
         groups.setdefault((cc, city), []).append(node["label"])
     names = {}
@@ -941,7 +1074,10 @@ def routing_payload() -> dict:
             "label": node["label"],
             "name": names.get(node["label"], node["label"]),
             "server": node.get("server") or node_server(node),
-            "country": geo.get("country") or node.get("country") or node.get("cc") or "?",
+            "country": geo.get("country")
+            or node.get("country")
+            or node.get("cc")
+            or "?",
             "city": geo.get("city"),
             "lat": geo.get("lat"),
             "lon": geo.get("lon"),
@@ -955,7 +1091,9 @@ def routing_payload() -> dict:
     for svc in load_services():
         state = routing.get("services", {}).get(svc["id"]) or {}
         active = by_label.get(state.get("active") or "")
-        backups = [by_label[b] for b in state.get("backups") or [] if b in by_label]
+        backups = [
+            by_label[b] for b in state.get("backups") or [] if b in by_label
+        ]
         services.append(
             {
                 "id": svc["id"],
@@ -972,14 +1110,19 @@ def routing_payload() -> dict:
             "label": n["label"],
             "name": names.get(n["label"], n["label"]),
             "server": n.get("server") or node_server(n),
-            "country": (n.get("geo") or {}).get("country") or n.get("country") or n.get("cc") or "?",
+            "country": (n.get("geo") or {}).get("country")
+            or n.get("country")
+            or n.get("cc")
+            or "?",
             "city": (n.get("geo") or {}).get("city"),
             "lat": (n.get("geo") or {}).get("lat"),
             "lon": (n.get("geo") or {}).get("lon"),
             "coverage": n.get("coverage", 0),
             "speed": n.get("speed"),
             "online": n.get("coverage", 0) > 0,
-            "services": {k: _ok(k, v) for k, v in (n.get("checks") or {}).items()},
+            "services": {
+                k: _ok(k, v) for k, v in (n.get("checks") or {}).items()
+            },
         }
         for n in pool
     ]
@@ -998,17 +1141,24 @@ def set_active(service_id: str, label: str) -> dict | None:
     pool = load_nodes()
     by_label = {n["label"]: n for n in pool}
     ids = [svc["id"] for svc in load_services()]
-    if label not in by_label or (service_id != "all" and service_id not in ids):
+    if label not in by_label or (
+        service_id != "all" and service_id not in ids
+    ):
         return None
     targets = ids if service_id == "all" else [service_id]
     routing = load_routing()
     for sid in targets:
         state = routing.get("services", {}).get(sid) or {}
         previous = state.get("active")
-        backups = [b for b in state.get("backups", []) if b not in (previous, label)]
+        backups = [
+            b for b in state.get("backups", []) if b not in (previous, label)
+        ]
         if previous and previous != label:
             backups.insert(0, previous)
-        routing.setdefault("services", {})[sid] = {"active": label, "backups": backups}
+        routing.setdefault("services", {})[sid] = {
+            "active": label,
+            "backups": backups,
+        }
     routing["updated"] = now_iso()
     _write(ROUTING, routing)
     return routing

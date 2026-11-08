@@ -97,23 +97,36 @@ def run_bench():
             logger.info("scraping exit sources")
             scrape = subprocess.run(
                 [
-                    sys.executable, TOOL, "scrape",
-                    "--sources", SOURCES,
-                    "--output", PROPOSED,
-                    "--saved", EXITS,
+                    sys.executable,
+                    TOOL,
+                    "scrape",
+                    "--sources",
+                    SOURCES,
+                    "--output",
+                    PROPOSED,
+                    "--saved",
+                    EXITS,
                 ],
-                capture_output=True, text=True, timeout=180,
+                capture_output=True,
+                text=True,
+                timeout=180,
             )
             if scrape.returncode != 0:
                 logger.warning(
                     "exit scrape failed: %s", (scrape.stderr or "")[-300:]
                 )
         command = [
-            sys.executable, TOOL, "bench",
-            "--exits", EXITS,
-            "--report-dir", DIR,
-            "--xray", XRAY,
-            "--timeout", "8",
+            sys.executable,
+            TOOL,
+            "bench",
+            "--exits",
+            EXITS,
+            "--report-dir",
+            DIR,
+            "--xray",
+            XRAY,
+            "--timeout",
+            "8",
         ]
         if os.path.exists(TARGETS):
             command += ["--targets", TARGETS]
@@ -126,8 +139,10 @@ def run_bench():
                     selected = os.path.join(DIR, "selected.json")
                     write_json(selected, sample)
                     command += [
-                        "--proposed", selected,
-                        "--max-proposed", str(len(sample)),
+                        "--proposed",
+                        selected,
+                        "--max-proposed",
+                        str(len(sample)),
                     ]
             except Exception as exc:
                 logger.warning("cannot select proposed exits: %s", exc)
@@ -148,7 +163,9 @@ def run_bench():
             )
             return False
         settings = load_settings()
-        settings["last_run"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        settings["last_run"] = datetime.now(timezone.utc).isoformat(
+            timespec="seconds"
+        )
         save_settings(settings)
         return True
     except Exception as exc:
@@ -167,13 +184,21 @@ def run_test(url):
     try:
         result = subprocess.run(
             [
-                sys.executable, TOOL, "test",
-                "--exits", EXITS,
-                "--url", url,
-                "--xray", XRAY,
-                "--timeout", "15",
+                sys.executable,
+                TOOL,
+                "test",
+                "--exits",
+                EXITS,
+                "--url",
+                url,
+                "--xray",
+                XRAY,
+                "--timeout",
+                "15",
             ],
-            capture_output=True, text=True, timeout=120,
+            capture_output=True,
+            text=True,
+            timeout=120,
         )
         if result.returncode != 0 and not result.stdout.strip():
             return {"error": (result.stderr or "test failed")[-300:]}

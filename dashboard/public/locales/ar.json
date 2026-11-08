@@ -229,7 +229,7 @@
           "title": "تعديل المستخدم"
         },
         "creation": {
-          "titles": "إنشاء المستخدم"
+          "title": "Create User"
         },
         "deletion": {
           "title": "إزالة المستخدم"

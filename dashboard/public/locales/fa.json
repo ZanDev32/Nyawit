@@ -1,33 +1,6 @@
 {
-  "view": "نما",
-  "certificate": "سرتیفیکت",
-  "mux": "ماکس",
-  "fragment": "فرگمنت",
-  "enable": "فعال کردن",
-  "enabled": "فعال شده",
-  "activated": "کارا",
-  "unlimited": "نامحدود",
-  "left": "مانده",
-  "reached": "رسیده",
-  "inactive": "ناکارا",
-  "active": "کارا",
-  "disable": "غیرفعال کردن",
-  "close": "بستن",
-  "save": "ذخیره",
-  "days": "روز",
-  "cancel": "لغو",
-  "dark": "دارک",
-  "light": "لایت",
-  "system": "سیستم",
-  "disabled": "غیرفعال شده",
-  "advanced-options": "پیشرفته",
-  "language": "زبان",
-  "theme": "تم",
-  "pattern": "الگو",
-  "result": "نتیجه",
-  "deselect": "لغو انتخاب",
-  "home": "خانه",
   "name": "نام",
+  "info": "Info",
   "status": "حالت",
   "address": "آدرس",
   "users": "کاربران",
@@ -58,33 +31,75 @@
   "path": "مسیر",
   "host": "هاست",
   "alpn": "ALPN",
+  "security": "امنیت",
+  "user_info": "اطلاعات کاربر",
   "admin_info": "اطلاعات ادمین",
+  "subscription": "اشتراک",
+  "subscription_link": "لینک اشتراک",
+  "fingerprint": "فینگرپرینت",
+  "mux": "ماکس",
+  "fragment": "فرگمنت",
+  "enable": "فعال کردن",
+  "enabled": "فعال شده",
+  "activated": "کارا",
+  "unlimited": "نامحدود",
+  "left": "مانده",
+  "reached": "رسیده",
+  "inactive": "ناکارا",
+  "active": "کارا",
+  "disable": "غیرفعال کردن",
+  "close": "بستن",
+  "save": "ذخیره",
+  "days": "روز",
+  "home": "خانه",
+  "cancel": "لغو",
+  "dark": "دارک",
+  "light": "لایت",
+  "system": "سیستم",
+  "disabled": "غیرفعال شده",
+  "advanced-options": "پیشرفته",
+  "language": "زبان",
+  "theme": "تم",
+  "pattern": "الگو",
+  "result": "نتیجه",
+  "deselect": "لغو انتخاب",
+  "view": "نما",
+  "certificate": "سرتیفیکت",
+  "valid": "مانده",
+  "finished": "اتمام",
+  "expired": "انقضا",
   "change": "تغییر",
   "admins": "ادمین‌ها",
   "normal": "عادی",
   "sudo": "ادمین سودو",
   "owner": "مالک",
-  "security": "امنیت",
-  "user_info": "اطلاعات کاربر",
-  "subscription": "اشتراک",
-  "subscription_link": "لینک اشتراک",
-  "fingerprint": "فینگرپرینت",
-  "expired": "انقضا",
-  "finished": "اتمام",
-  "valid": "مانده",
+  "running": "Running...",
+  "down": "Down",
+  "weight": "Weight",
   "page": {
+    "home": {
+      "users-stats": {
+        "desc": "Overview of user's statuses"
+      },
+      "total-traffics": {
+        "title": "Total System Traffic",
+        "desc": "Traffics combined from all nodes"
+      }
+    },
     "settings": {
       "subscription-settings": {
         "template-on-acceptance": "تمپلیت در صورت پذیرش",
         "placeholder-remark": "نام کانفیگ جایگزین",
         "placeholder-if-disabled": "کانفیگ جایگزین در صورت غیرفعالی",
         "shuffle-configs": "مخلوط کردن کانفیگ‌ها",
+        "url-prefix": "URL Prefix",
         "profile-title": "عنوان پروفایل",
         "support-link": "لینک پشتیبانی",
         "update-interval": "بازه آپدیت",
         "add-rule": "افزودن قانون",
         "reset-local-changes": "بازنشانی",
         "title": "اشتراک",
+        "description": "Manage and customize subscription settings with configurable rules and update options.",
         "subscription-title": "قوانین اشتراک",
         "subscription-desc": "تنظیمات اشتراک را با قوانین قابل تنظیم و گزینه‌های به‌روزرسانی، مدیریت و شخصی‌سازی کنید.",
         "alert": {
@@ -111,6 +126,10 @@
       }
     },
     "nodes": {
+      "nodes-usage-widget": {
+        "title": "Node Traffic Usage",
+        "desc": "Total traffic usage on this node"
+      },
       "settings": {
         "no-backend-alert": {
           "title": "هیچ بکندی برای این نود تنظیم نشده است.",
@@ -160,30 +179,32 @@
       }
     },
     "users": {
-      "traffic": "ترافیک",
-      "never": "هرگز",
-      "limited": "محدود شده",
-      "data_limit_method": "محدودیت دیتا",
-      "fixed_date": "تاریخ مشخص",
-      "on_first_use": "از اولین استفاده",
-      "usage_duration": "مدت استفاده",
-      "activation_deadline": "انقضای تعلیق",
-      "nodes-usage": "مصرف از نودها",
+      "created_at": "Created At",
+      "no_use": "No Use",
       "data_limit_reached": "به محدودیت دیتا رسیده",
+      "sub_updated_at": "Last subscription update",
+      "sub_last_user_agent": "Last User Agent",
+      "traffic_reset_at": "Last traffic reset",
+      "lifetime_used_traffic": "Lifetime Used Traffic",
       "note-placeholder": "یادداشتی در مورد کاربر",
       "data_limit": "محدودیت حجم",
+      "traffic": "ترافیک",
       "used_traffic": "ترافیک مصرفی",
       "data_limit_reset_strategy": "بازه ریست حجم مصرفی",
       "online_at": "آخرین استفاده",
       "expire_date": "تاریخ انقضا",
       "unlimited": "نامحدود",
-      "determined_expire": "مشخص",
+      "never": "هرگز",
+      "limited": "محدود شده",
+      "data_limit_method": "محدودیت دیتا",
+      "fixed_date": "تاریخ مشخص",
       "expire_method": "انقضا",
-      "onhold_expire": "شروع از اولین اتصال",
+      "on_first_use": "از اولین استفاده",
       "reset_usage": "ریست حجم مصرفی",
       "revoke_subscription": "ابطال اشتراک",
-      "on_hold_expire_duration": "مدت زمان",
-      "on_hold_timeout": "انقضا",
+      "usage_duration": "مدت استفاده",
+      "activation_deadline": "انقضای تعلیق",
+      "nodes-usage": "مصرف از نودها",
       "settings": {
         "nodes-usage": {
           "last-days": "روز گذشته {{count}} طی",
@@ -220,26 +241,9 @@
         }
       }
     },
-    "hosts": {
-      "allowinsecure": "پذیرش کانکشن ناامن",
-      "dialogs": {
-        "edition": {
-          "title": "ویرایش هاست"
-        },
-        "creation": {
-          "title": "افزودن هاست"
-        },
-        "deletion": {
-          "title": "حذف هاست"
-        },
-        "mutation": {
-          "allowinsecure": {
-            "alert": "فعال کردن این گزینه پیشنهاد نمی‌شود."
-          }
-        }
-      }
-    },
     "admins": {
+      "disable_users": "Disable users",
+      "enable_users": "Enable users",
       "permission": "دسترسی ها",
       "dialogs": {
         "creation": {
@@ -257,6 +261,103 @@
       "sudo-privilage": "دسترسی سوپر ادمین",
       "all-services-access": "دسترسی به کلیه سرویس ها",
       "users-data-usage": "مصرف کاربران"
+    },
+    "hosts": {
+      "xmux-settings": "Xmux Settings",
+      "split-http-settings": "Split HTTP Settings",
+      "no-grpc-header": "No GRPC Header",
+      "early-data": "Early Data",
+      "http_headers": "HTTP Headers",
+      "no-http-headers": "No HTTP headers",
+      "mux-settings": "Mux Settings",
+      "dns-servers": "DNS Servers",
+      "obfuscation-password": "Obfuscation Password",
+      "server-public-key": "Server public key",
+      "tls-config": "TLS Config",
+      "network-settings": "Network Settings",
+      "security-settings": "Security Settings",
+      "allowed-ips": "Allowed Ips",
+      "allowed-ips-placeholder": "127.0.0.1,...",
+      "camouflage-settings": "Camouflage Settings",
+      "fragment": {
+        "interval": "Interval",
+        "length": "Length",
+        "packets": "Packets",
+        "length-error": "Length can not exceed 32 char and must be number-number",
+        "interval-error": "Interval can not exceed 32 char and must be number-number",
+        "packets-error": "Packets can not exceed 32 char and must be number-number or be tlshello"
+      },
+      "noise": {
+        "interval": "Interval",
+        "length": "Length",
+        "packets": "Packets",
+        "length-error": "Length can not exceed 32 char and must be number-number",
+        "interval-error": "Interval can not exceed 32 char and must be number-number",
+        "packets-error": "Packets can not exceed 32 char and must be number-number or be tlshello"
+      },
+      "popover-guide": {
+        "title": "Using this setting, you are able to assign specific address for each inbound.",
+        "desc": "Use these variables to make it dynamic",
+        "username": "Username of the user",
+        "dataUsage": "Current usage of the user",
+        "remainingData": "Remaining data of the user",
+        "dataLimit": "Data limit of the user",
+        "remainingDays": "Remaining days of the user",
+        "expireDate": "Expiry date of the user",
+        "jalaliExpireDate": "Expiry date of the user in jalali calendar",
+        "remainingTime": "Remaining time of the user",
+        "statusEmoji": "User status as an emoji (✅,⌛,🪫,❌,🔌)",
+        "proxyProtocol": "Proxy protocol (e.g. VMess)",
+        "proxyMethod": "Proxy transport method (e.g. ws)",
+        "currentServer": "NyawitVPN server ip address",
+        "security": "Security Layer",
+        "host": "Request Host",
+        "port": "Port",
+        "path": "Path",
+        "sni": "SNI",
+        "advancedOptions": "Advanced options",
+        "addHost": "Add host",
+        "savedSuccess": "Host has been saved successfully",
+        "loading": "loading...",
+        "apply": "Apply",
+        "port.info": "By default, the inbound port is advertised to the user. You can set a custom port in case this host forwards traffic from another port to your inbound. For example, the server may forward traffic from port 8443 to the default port of your inbound server.",
+        "path.info": "Set a path for host users, useful behind a reverse proxy.",
+        "sni.info": "By default, a host uses the SNI from the inbound. You can set a custom SNI in case this host is a server that has a different SNI. For example, the server may receive traffic with a different SSL certificate, perform SSL termination, and forward it to your inbound server.",
+        "host.info": "By default, if a request host is set in the Xray config, this host is used. However, you can set a custom request host here if needed.",
+        "security.info": "If the middleware server of this host uses a different security layer than the inbound's default, you can set a custom security layer here.",
+        "alpn": "ALPN",
+        "fingerprint": "Fingerprint",
+        "host.multiHost": "To set multiple addresses, separate them with <badge>,</badge> Each time an address is chosen randomly.",
+        "host.wildcard": "Use <badge>*</badge> to generate a random string (works for wildcard domain names)"
+      },
+      "mux": {
+        "title": "Connection multiplexing",
+        "desc": "Currently supported by v2rayng while using custom config"
+      },
+      "no-inbound-selection-alert": {
+        "title": "No inbound is selected",
+        "desc": "You must select an inbound in order to add a host."
+      },
+      "settings": {
+        "title": "Host Settings"
+      },
+      "allowinsecure": "پذیرش کانکشن ناامن",
+      "dialogs": {
+        "edition": {
+          "title": "ویرایش هاست"
+        },
+        "creation": {
+          "title": "افزودن هاست"
+        },
+        "deletion": {
+          "title": "حذف هاست"
+        },
+        "mutation": {
+          "allowinsecure": {
+            "alert": "فعال کردن این گزینه پیشنهاد نمی‌شود."
+          }
+        }
+      }
     }
   },
   "events": {
@@ -294,6 +395,13 @@
         "title": "{{name}} data usage is successfully reset",
         "desc": ""
       }
+    },
+    "user_status": {
+      "error": "Failed to toggle {{name}} enable status",
+      "success": {
+        "title": "{{name}} enable status has been successfully updated",
+        "desc": ""
+      }
     }
   },
   "delete-confirmation": {
@@ -301,6 +409,7 @@
     "desc": "حذف اطلاعات بازگشت ناپذیر است."
   },
   "table": {
+    "no-result-found": "No results found.",
     "row-per-page": "ردیف در صفحه",
     "no-result": "بدون نتیجه",
     "selected": "انتخاب شده",
@@ -337,7 +446,6 @@
   "passing": "Passing",
   "download": "Download",
   "run_now": "Run now",
-  "running": "Running...",
   "test": "Test",
   "custom_tester": "Custom site tester",
   "interval": "Interval",

@@ -1,6 +1,16 @@
 from fastapi import APIRouter
 
-from . import admin, node, service, inbounds, subscription, system, user, exits, split
+from . import (
+    admin,
+    node,
+    service,
+    inbounds,
+    subscription,
+    system,
+    user,
+    exits,
+    split,
+)
 
 api_router = APIRouter()
 

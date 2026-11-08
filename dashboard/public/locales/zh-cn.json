@@ -35,9 +35,11 @@
   "user_info": "用户信息",
   "admin_info": "管理员信息",
   "subscription": "订阅",
+  "subscription_link": "Subscription Link",
   "fingerprint": "指纹",
   "mux": "多路复用",
   "fragment": "分片",
+  "enable": "Enable",
   "enabled": "已启用",
   "activated": "已激活",
   "unlimited": "无限制",
@@ -45,11 +47,22 @@
   "reached": "已达到",
   "inactive": "未激活",
   "active": "激活",
+  "disable": "Disable",
   "close": "关闭",
   "save": "保存",
   "days": "天",
   "home": "首页",
   "cancel": "取消",
+  "dark": "Dark",
+  "light": "Light",
+  "system": "System",
+  "disabled": "Disabled",
+  "advanced-options": "Advanced Options",
+  "language": "Language",
+  "theme": "Theme",
+  "pattern": "Pattern",
+  "result": "Result",
+  "deselect": "Deselect",
   "view": "查看",
   "certificate": "证书",
   "valid": "有效",
@@ -100,6 +113,18 @@
         "copied": "证书已复制"
       }
     },
+    "login": {
+      "username": {
+        "error": {
+          "isRequired": "Username is required"
+        }
+      },
+      "password": {
+        "error": {
+          "is-required": "Password is required"
+        }
+      }
+    },
     "nodes": {
       "nodes-usage-widget": {
         "title": "节点流量使用",
@@ -110,11 +135,18 @@
           "title": "此节点未配置后端",
           "desc": "请采取必要措施为此节点配置后端。"
         },
-        "detail": "详情"
+        "title": "Nodes Settings",
+        "detail": "详情",
+        "log-container": {
+          "title": "Xray logs"
+        }
       },
       "dialogs": {
         "creation": {
           "title": "添加节点"
+        },
+        "deletion": {
+          "title": "Remove Node"
         },
         "edition": {
           "title": "编辑节点"
@@ -130,9 +162,16 @@
       }
     },
     "services": {
+      "settings": {
+        "title": "Service Settings",
+        "detail": "Details"
+      },
       "dialogs": {
         "creation": {
           "title": "创建服务"
+        },
+        "deletion": {
+          "title": "Remove Service"
         },
         "edition": {
           "title": "编辑服务"
@@ -148,6 +187,7 @@
       "traffic_reset_at": "最后流量重置",
       "lifetime_used_traffic": "终身使用流量",
       "note-placeholder": "用户附加信息",
+      "data_limit": "Data Limit",
       "traffic": "流量",
       "used_traffic": "已使用流量",
       "data_limit_reset_strategy": "数据重置周期",
@@ -155,6 +195,7 @@
       "expire_date": "到期日期",
       "unlimited": "无限制",
       "never": "永不",
+      "limited": "Limited",
       "data_limit_method": "数据限制",
       "fixed_date": "固定日期",
       "expire_method": "到期方式",
@@ -162,8 +203,16 @@
       "reset_usage": "重置使用量",
       "revoke_subscription": "取消订阅",
       "usage_duration": "使用时长",
+      "activation_deadline": "Activation Deadline",
       "nodes-usage": "节点使用",
       "settings": {
+        "nodes-usage": {
+          "last-days": "Last {{count}} days",
+          "last-months": "Last {{count}} months",
+          "last-hours": "Last {{count}} hours",
+          "title": "User Nodes Usage",
+          "desc": "The amount of user usage on each node in time."
+        },
         "subscription_link": {
           "copied": "订阅链接已复制",
           "copy": "订阅链接",
@@ -178,6 +227,17 @@
       "dialogs": {
         "edition": {
           "title": "编辑用户"
+        },
+        "creation": {
+          "title": "Create User"
+        },
+        "deletion": {
+          "title": "Remove User"
+        },
+        "mutation": {
+          "note": {
+            "desc": "Leave a note about your user"
+          }
         }
       }
     },
@@ -185,6 +245,17 @@
       "disable_users": "禁用用户",
       "enable_users": "启用用户",
       "permission": "权限",
+      "dialogs": {
+        "creation": {
+          "title": "Create admin"
+        },
+        "edition": {
+          "title": "Edit admin"
+        },
+        "deletion": {
+          "title": "Delete admin"
+        }
+      },
       "modify-users-access": "修改用户访问",
       "subscription-url-prefix": "订阅URL前缀",
       "sudo-privilage": "超级管理员权限",
@@ -194,6 +265,7 @@
     "hosts": {
       "xmux-settings": "Xmux设置",
       "split-http-settings": "分拆HTTP设置",
+      "no-grpc-header": "No GRPC Header",
       "early-data": "早期数据",
       "http_headers": "HTTP头部",
       "no-http-headers": "无HTTP头部",
@@ -215,6 +287,49 @@
         "interval-error": "间隔不能超过32个字符，且必须为数字-数字格式",
         "packets-error": "数据包不能超过32个字符，且必须为数字-数字格式或tlshello"
       },
+      "noise": {
+        "interval": "Interval",
+        "length": "Length",
+        "packets": "Packets",
+        "length-error": "Length can not exceed 32 char and must be number-number",
+        "interval-error": "Interval can not exceed 32 char and must be number-number",
+        "packets-error": "Packets can not exceed 32 char and must be number-number or be tlshello"
+      },
+      "popover-guide": {
+        "title": "Using this setting, you are able to assign specific address for each inbound.",
+        "desc": "Use these variables to make it dynamic",
+        "username": "Username of the user",
+        "dataUsage": "Current usage of the user",
+        "remainingData": "Remaining data of the user",
+        "dataLimit": "Data limit of the user",
+        "remainingDays": "Remaining days of the user",
+        "expireDate": "Expiry date of the user",
+        "jalaliExpireDate": "Expiry date of the user in jalali calendar",
+        "remainingTime": "Remaining time of the user",
+        "statusEmoji": "User status as an emoji (✅,⌛,🪫,❌,🔌)",
+        "proxyProtocol": "Proxy protocol (e.g. VMess)",
+        "proxyMethod": "Proxy transport method (e.g. ws)",
+        "currentServer": "NyawitVPN server ip address",
+        "security": "Security Layer",
+        "host": "Request Host",
+        "port": "Port",
+        "path": "Path",
+        "sni": "SNI",
+        "advancedOptions": "Advanced options",
+        "addHost": "Add host",
+        "savedSuccess": "Host has been saved successfully",
+        "loading": "loading...",
+        "apply": "Apply",
+        "port.info": "By default, the inbound port is advertised to the user. You can set a custom port in case this host forwards traffic from another port to your inbound. For example, the server may forward traffic from port 8443 to the default port of your inbound server.",
+        "path.info": "Set a path for host users, useful behind a reverse proxy.",
+        "sni.info": "By default, a host uses the SNI from the inbound. You can set a custom SNI in case this host is a server that has a different SNI. For example, the server may receive traffic with a different SSL certificate, perform SSL termination, and forward it to your inbound server.",
+        "host.info": "By default, if a request host is set in the Xray config, this host is used. However, you can set a custom request host here if needed.",
+        "security.info": "If the middleware server of this host uses a different security layer than the inbound's default, you can set a custom security layer here.",
+        "alpn": "ALPN",
+        "fingerprint": "Fingerprint",
+        "host.multiHost": "To set multiple addresses, separate them with <badge>,</badge> Each time an address is chosen randomly.",
+        "host.wildcard": "Use <badge>*</badge> to generate a random string (works for wildcard domain names)"
+      },
       "mux": {
         "title": "连接多路复用",
         "desc": "目前由v2rayng支持，使用自定义配置时"
@@ -223,6 +338,9 @@
         "title": "未选择入站",
         "desc": "必须选择入站才能添加主机。"
       },
+      "settings": {
+        "title": "Host Settings"
+      },
       "allowinsecure": "允许不安全连接",
       "dialogs": {
         "edition": {
@@ -230,6 +348,9 @@
         },
         "creation": {
           "title": "添加主机"
+        },
+        "deletion": {
+          "title": "Remove Host"
         },
         "mutation": {
           "allowinsecure": {
@@ -294,6 +415,18 @@
     "selected": "已选择",
     "toggle-column": "切换列",
     "filter-placeholder": "过滤{{name}}"
+  },
+  "statuses": {
+    "active": "Active",
+    "connected": "Connected",
+    "healthy": "Healthy",
+    "disabled": "Disabled",
+    "expired": "Expired",
+    "on_hold": "On Hold",
+    "connecting": "Connecting",
+    "unhealthy": "Unhealthy",
+    "limited": "Limited",
+    "error": "Error"
   },
   "exits": "Exit Routing",
   "split": "Client Split",
