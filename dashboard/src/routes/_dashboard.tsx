@@ -38,8 +38,11 @@ export const DashboardLayout = () => {
             <Header
                 start={
                     <>
-                        <Link to="/">
+                        <Link to="/" className="flex items-center gap-2">
                             <HeaderLogo />
+                            <span className="hidden text-lg font-semibold md:inline">
+                                NyawitVPN
+                            </span>
                         </Link>
                         {isDesktop && (
 
