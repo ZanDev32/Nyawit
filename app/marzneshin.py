@@ -118,7 +118,7 @@ if DOCS:
     )
     def swagger_ui():
         return get_swagger_ui_html(
-            openapi_url="/openapi.json", title="Marzneshin API — docs"
+            openapi_url="/openapi.json", title="NyawitVPN API — docs"
         )
 
     @app.get(
@@ -126,7 +126,7 @@ if DOCS:
     )
     def redoc_ui():
         return get_redoc_html(
-            openapi_url="/openapi.json", title="Marzneshin API — docs"
+            openapi_url="/openapi.json", title="NyawitVPN API — docs"
         )
 
     @app.get(

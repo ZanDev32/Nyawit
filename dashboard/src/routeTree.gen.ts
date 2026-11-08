@@ -53,6 +53,7 @@ const DashboardNodesLazyImport = createFileRoute('/_dashboard/nodes')()
 const DashboardHostsLazyImport = createFileRoute('/_dashboard/hosts')()
 const DashboardExitsLazyImport = createFileRoute('/_dashboard/exits')()
 const DashboardAdminsLazyImport = createFileRoute('/_dashboard/admins')()
+const DashboardAboutLazyImport = createFileRoute('/_dashboard/about')()
 
 // Create/Update Routes
 
@@ -136,6 +137,14 @@ const DashboardAdminsLazyRoute = DashboardAdminsLazyImport.update({
   getParentRoute: () => DashboardRoute,
 } as any).lazy(() =>
   import('./routes/_dashboard/admins.lazy').then((d) => d.Route),
+)
+
+const DashboardAboutLazyRoute = DashboardAboutLazyImport.update({
+  id: '/about',
+  path: '/about',
+  getParentRoute: () => DashboardRoute,
+} as any).lazy(() =>
+  import('./routes/_dashboard/about.lazy').then((d) => d.Route),
 )
 
 const AuthLoginRoute = AuthLoginImport.update({
@@ -334,6 +343,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/login'
       preLoaderRoute: typeof AuthLoginImport
       parentRoute: typeof AuthImport
+    }
+    '/_dashboard/about': {
+      id: '/_dashboard/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof DashboardAboutLazyImport
+      parentRoute: typeof DashboardImport
     }
     '/_dashboard/admins': {
       id: '/_dashboard/admins'
@@ -738,6 +754,7 @@ const DashboardUsersLazyRouteWithChildren =
   DashboardUsersLazyRoute._addFileChildren(DashboardUsersLazyRouteChildren)
 
 interface DashboardRouteChildren {
+  DashboardAboutLazyRoute: typeof DashboardAboutLazyRoute
   DashboardAdminsLazyRoute: typeof DashboardAdminsLazyRouteWithChildren
   DashboardExitsLazyRoute: typeof DashboardExitsLazyRoute
   DashboardHostsLazyRoute: typeof DashboardHostsLazyRouteWithChildren
@@ -750,6 +767,7 @@ interface DashboardRouteChildren {
 }
 
 const DashboardRouteChildren: DashboardRouteChildren = {
+  DashboardAboutLazyRoute: DashboardAboutLazyRoute,
   DashboardAdminsLazyRoute: DashboardAdminsLazyRouteWithChildren,
   DashboardExitsLazyRoute: DashboardExitsLazyRoute,
   DashboardHostsLazyRoute: DashboardHostsLazyRouteWithChildren,
@@ -768,6 +786,7 @@ const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
 export interface FileRoutesByFullPath {
   '': typeof DashboardRouteWithChildren
   '/login': typeof AuthLoginRoute
+  '/about': typeof DashboardAboutLazyRoute
   '/admins': typeof DashboardAdminsLazyRouteWithChildren
   '/exits': typeof DashboardExitsLazyRoute
   '/hosts': typeof DashboardHostsLazyRouteWithChildren
@@ -807,6 +826,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '': typeof AuthRouteWithChildren
   '/login': typeof AuthLoginRoute
+  '/about': typeof DashboardAboutLazyRoute
   '/admins': typeof DashboardAdminsLazyRouteWithChildren
   '/exits': typeof DashboardExitsLazyRoute
   '/hosts': typeof DashboardHostsLazyRouteWithChildren
@@ -843,6 +863,7 @@ export interface FileRoutesById {
   '/_auth': typeof AuthRouteWithChildren
   '/_dashboard': typeof DashboardRouteWithChildren
   '/_auth/login': typeof AuthLoginRoute
+  '/_dashboard/about': typeof DashboardAboutLazyRoute
   '/_dashboard/admins': typeof DashboardAdminsLazyRouteWithChildren
   '/_dashboard/exits': typeof DashboardExitsLazyRoute
   '/_dashboard/hosts': typeof DashboardHostsLazyRouteWithChildren
@@ -884,6 +905,7 @@ export interface FileRouteTypes {
   fullPaths:
     | ''
     | '/login'
+    | '/about'
     | '/admins'
     | '/exits'
     | '/hosts'
@@ -922,6 +944,7 @@ export interface FileRouteTypes {
   to:
     | ''
     | '/login'
+    | '/about'
     | '/admins'
     | '/exits'
     | '/hosts'
@@ -956,6 +979,7 @@ export interface FileRouteTypes {
     | '/_auth'
     | '/_dashboard'
     | '/_auth/login'
+    | '/_dashboard/about'
     | '/_dashboard/admins'
     | '/_dashboard/exits'
     | '/_dashboard/hosts'
@@ -1026,6 +1050,7 @@ export const routeTree = rootRoute
     "/_dashboard": {
       "filePath": "_dashboard.tsx",
       "children": [
+        "/_dashboard/about",
         "/_dashboard/admins",
         "/_dashboard/exits",
         "/_dashboard/hosts",
@@ -1040,6 +1065,10 @@ export const routeTree = rootRoute
     "/_auth/login": {
       "filePath": "_auth/login.tsx",
       "parent": "/_auth"
+    },
+    "/_dashboard/about": {
+      "filePath": "_dashboard/about.lazy.tsx",
+      "parent": "/_dashboard"
     },
     "/_dashboard/admins": {
       "filePath": "_dashboard/admins.lazy.tsx",

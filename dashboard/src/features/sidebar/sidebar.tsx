@@ -52,17 +52,6 @@ export const DashboardSidebar: FC<DashboardSidebarProps> = ({
                                 </div>
                             ))}
                         </Sidebar.Body>
-                        <Sidebar.Footer>
-                            <a
-                                href="https://github.com/marzneshin/marzneshin"
-                                target="_blank"
-                                rel="noreferrer"
-                                className="block px-2 py-1 text-center text-xs text-muted-foreground hover:text-foreground"
-                                title="Built on Marzneshin"
-                            >
-                                {collapsed ? "M" : "Built on Marzneshin"}
-                            </a>
-                        </Sidebar.Footer>
                     </div>
                 </Sidebar>
             </nav>

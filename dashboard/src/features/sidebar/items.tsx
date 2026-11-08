@@ -1,5 +1,5 @@
 import { SidebarObject } from '@marzneshin/common/components';
-import { Box, Home, Activity, ShieldCheck, Server, ServerCog, Settings, Split, UsersIcon } from 'lucide-react';
+import { Box, Home, Activity, Info, ShieldCheck, Server, ServerCog, Settings, Split, UsersIcon } from 'lucide-react';
 
 export const sidebarItems: SidebarObject = {
     Dashboard: [
@@ -61,7 +61,13 @@ export const sidebarItems: SidebarObject = {
             icon: <Settings />,
             isParent: false,
         },
-    ]
+        {
+            title: 'About',
+            to: '/about',
+            icon: <Info />,
+            isParent: false,
+        },
+    ],
 };
 
 export const sidebarItemsNonSudoAdmin: SidebarObject = {
@@ -78,6 +84,12 @@ export const sidebarItemsNonSudoAdmin: SidebarObject = {
             title: 'Users',
             to: '/users',
             icon: <UsersIcon />,
+            isParent: false,
+        },
+        {
+            title: 'About',
+            to: '/about',
+            icon: <Info />,
             isParent: false,
         },
     ],
