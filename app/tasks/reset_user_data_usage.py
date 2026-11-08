@@ -1,7 +1,7 @@
 import logging
 from datetime import datetime
 
-from app import marznode
+from app import nyawitnode
 from app.db import crud, GetDB, get_users
 from app.models.user import UserDataUsageResetStrategy
 
@@ -39,7 +39,7 @@ async def reset_user_data_usage():
             crud.reset_user_data_usage(db, user)
             # make user active if limited on usage reset
             if user.is_active and not was_active:
-                marznode.operations.update_user(user)
+                nyawitnode.operations.update_user(user)
                 user.activated = True
                 db.commit()
 

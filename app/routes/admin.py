@@ -10,7 +10,7 @@ from fastapi_pagination.ext.sqlalchemy import paginate
 from app.db import Session, crud
 from app.db.models import Admin as DBAdmin, Service, User
 from app.dependencies import AdminDep, SudoAdminDep, DBDep
-from app.marznode.operations import update_user
+from app.nyawitnode.operations import update_user
 from app.models.admin import (
     Admin,
     AdminCreate,

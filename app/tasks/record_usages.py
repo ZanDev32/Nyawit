@@ -4,10 +4,10 @@ from datetime import datetime
 
 from sqlalchemy import and_, select, insert, update, bindparam
 
-from app import marznode
+from app import nyawitnode
 from app.db import GetDB
 from app.db.models import NodeUsage, NodeUserUsage, User
-from app.marznode import MarzNodeBase
+from app.nyawitnode import MarzNodeBase
 from app.tasks.data_usage_percent_reached import data_usage_percent_reached
 
 
@@ -132,7 +132,7 @@ async def record_user_usages():
     results = await asyncio.gather(
         *[
             get_users_stats(node_id, node)
-            for node_id, node in marznode.nodes.items()
+            for node_id, node in nyawitnode.nodes.items()
         ]
     )
     api_params = {node_id: params for node_id, params in list(results)}
@@ -141,7 +141,7 @@ async def record_user_usages():
     for node_id, params in api_params.items():
         coefficient = (
             node.usage_coefficient
-            if (node := marznode.nodes.get(node_id))
+            if (node := nyawitnode.nodes.get(node_id))
             else 1
         )
         node_usage = 0
@@ -180,7 +180,7 @@ async def record_user_usages():
             node_id,
             (
                 node.usage_coefficient
-                if (node := marznode.nodes.get(node_id))
+                if (node := nyawitnode.nodes.get(node_id))
                 else 1
             ),
         )

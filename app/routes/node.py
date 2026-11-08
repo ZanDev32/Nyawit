@@ -10,7 +10,7 @@ from fastapi_pagination.links import Page
 from starlette.websockets import WebSocketDisconnect, WebSocketState
 from grpclib.exceptions import StreamTerminatedError, GRPCError
 
-from app import marznode
+from app import nyawitnode
 from app.db import crud, get_tls_certificate
 from app.db.models import Node
 from app.dependencies import (
@@ -64,7 +64,7 @@ async def add_node(new_node: NodeCreate, db: DBDep, admin: SudoAdminDep):
         )
     certificate = get_tls_certificate(db)
 
-    await marznode.operations.add_node(db_node, certificate)
+    await nyawitnode.operations.add_node(db_node, certificate)
 
     logger.info("New node `%s` added", db_node.name)
     return db_node
@@ -102,12 +102,12 @@ async def node_logs(
     if not admin or not admin.is_sudo:
         return await websocket.close(reason="You're not allowed", code=4403)
 
-    if not marznode.nodes.get(node_id):
+    if not nyawitnode.nodes.get(node_id):
         return await websocket.close(reason="Node not found", code=4404)
 
     await websocket.accept()
     try:
-        async for line in marznode.nodes[node_id].get_logs(
+        async for line in nyawitnode.nodes[node_id].get_logs(
             name=backend, include_buffer=include_buffer
         ):
             await websocket.send_text(line)
@@ -130,10 +130,10 @@ async def modify_node(
 
     db_node = crud.update_node(db, db_node, modified_node)
 
-    await marznode.operations.remove_node(db_node.id)
+    await nyawitnode.operations.remove_node(db_node.id)
     if db_node.status != NodeStatus.disabled:
         certificate = get_tls_certificate(db)
-        await marznode.operations.add_node(db_node, certificate)
+        await nyawitnode.operations.add_node(db_node, certificate)
 
     logger.info("Node `%s` modified", db_node.name)
     return db_node
@@ -146,7 +146,7 @@ async def remove_node(node_id: int, db: DBDep, admin: SudoAdminDep):
         raise HTTPException(status_code=404, detail="Node not found")
 
     crud.remove_node(db, db_node)
-    await marznode.operations.remove_node(db_node.id)
+    await nyawitnode.operations.remove_node(db_node.id)
 
     logger.info(f"Node `%s` deleted", db_node.name)
     return {}
@@ -183,7 +183,7 @@ def get_usage(
 async def get_backend_stats(
     node_id: int, backend: str, db: DBDep, admin: SudoAdminDep
 ):
-    if not (node := marznode.nodes.get(node_id)):
+    if not (node := nyawitnode.nodes.get(node_id)):
         raise HTTPException(status_code=404, detail="Node not found")
 
     try:
@@ -198,7 +198,7 @@ async def get_backend_stats(
 async def get_node_xray_config(
     node_id: int, backend: str, admin: SudoAdminDep
 ):
-    if not (node := marznode.nodes.get(node_id)):
+    if not (node := nyawitnode.nodes.get(node_id)):
         raise HTTPException(status_code=404, detail="Node not found")
 
     try:
@@ -216,7 +216,7 @@ async def alter_node_xray_config(
     admin: SudoAdminDep,
     config: Annotated[BackendConfig, Body()],
 ):
-    if not (node := marznode.nodes.get(node_id)):
+    if not (node := nyawitnode.nodes.get(node_id)):
         raise HTTPException(status_code=404, detail="Node not found")
 
     try:

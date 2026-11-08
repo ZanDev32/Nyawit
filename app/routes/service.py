@@ -4,7 +4,7 @@ from fastapi import HTTPException
 from fastapi_pagination.ext.sqlalchemy import paginate
 from fastapi_pagination.links import Page
 
-from app import marznode
+from app import nyawitnode
 from app.db import crud
 from app.db.models import Service, User
 from app.dependencies import DBDep, AdminDep, SudoAdminDep, ServiceDep
@@ -112,7 +112,7 @@ async def modify_service(
     else:
         for user in response.users:
             if user.activated:
-                marznode.operations.update_user(
+                nyawitnode.operations.update_user(
                     user, old_inbounds=old_inbounds
                 )
         return response

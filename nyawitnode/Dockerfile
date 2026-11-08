@@ -46,4 +46,4 @@ ENV XRAY_EXECUTABLE_PATH=/usr/local/bin/xray \
 
 RUN apk add --no-cache alpine-sdk libffi-dev && pip install --no-cache-dir -r /app/requirements.txt && apk del -r alpine-sdk libffi-dev curl unzip
 
-CMD ["python3", "marznode.py"]
+CMD ["python3", "nyawitnode.py"]

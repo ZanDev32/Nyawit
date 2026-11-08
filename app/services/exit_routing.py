@@ -30,7 +30,7 @@ import time
 import urllib.request
 from datetime import datetime, timezone
 
-from app import marznode
+from app import nyawitnode
 from app.services import exit_bench as bench
 
 logger = logging.getLogger(__name__)
@@ -597,11 +597,11 @@ def build_config(config: dict, pool: list[dict], routing: dict) -> dict:
 
 
 async def _push_config(config: dict) -> bool:
-    if not marznode.nodes:
+    if not nyawitnode.nodes:
         logger.warning("no marznode connected; routing not applied")
         return False
     payload = json.dumps(config, separators=(",", ":"))
-    nodes = list(marznode.nodes.values())
+    nodes = list(nyawitnode.nodes.values())
     ok = False
     for node in nodes:
         try:
@@ -678,7 +678,7 @@ def sync_probe_proxy(routing: dict) -> None:
 
 
 async def apply_routing(pool: list[dict], routing: dict) -> bool:
-    node = next(iter(marznode.nodes.values()), None)
+    node = next(iter(nyawitnode.nodes.values()), None)
     if node is None:
         return False
     try:
