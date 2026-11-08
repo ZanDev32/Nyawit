@@ -5,24 +5,23 @@
   "dns": {
     "servers": [
       {
+        "type": "https",
         "tag": "dns-remote",
-        "address": "1.1.1.2",
+        "server": "1.1.1.2",
         "detour": "proxy"
       },
       {
-        "tag": "dns-local",
-        "address": "local",
-        "detour": "direct"
+        "type": "local",
+        "tag": "dns-local"
       }
     ],
     "rules": [
       {
-        "outbound": "any",
         "server": "dns-local"
       }
     ],
     "final": "dns-remote",
-    "strategy": "ipv4_only"
+    "strategy": "prefer_ipv4"
   },
   "inbounds": [
     {
@@ -37,9 +36,7 @@
       "route_exclude_address": [
         "192.168.0.0/16",
         "fc00::/7"
-      ],
-      "sniff": true,
-      "domain_strategy": "ipv4_only"
+      ]
     }
   ],
   "outbounds": [
@@ -56,23 +53,17 @@
     },
     {
       "type": "direct",
-      "tag": "direct",
-      "domain_strategy": "ipv4_only"
-    },
-    {
-      "type": "block",
-      "tag": "block"
-    },
-    {
-      "type": "dns",
-      "tag": "dns-out"
+      "tag": "direct"
     }
   ],
   "route": {
     "rules": [
       {
+        "action": "sniff"
+      },
+      {
         "protocol": "dns",
-        "outbound": "dns-out"
+        "action": "hijack-dns"
       },
       {
         "domain_suffix": [
@@ -84,6 +75,7 @@
           "njxzc.edu.cn",
           "aetc.cn"
         ],
+        "action": "route",
         "outbound": "direct"
       },
       {
@@ -96,16 +88,17 @@
           "geosite-cn",
           "geoip-cn"
         ],
+        "action": "route",
         "outbound": "direct"
       },
       {
         "ip_is_private": true,
+        "action": "route",
         "outbound": "direct"
       }
     ],
     "final": "proxy",
     "auto_detect_interface": true,
-    "override_android_vpn": true,
     "rule_set": [
       {
         "tag": "geosite-cn",
@@ -156,12 +149,14 @@
         "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-cn.srs",
         "download_detour": "proxy"
       }
-    ]
+    ],
+    "default_domain_resolver": {
+      "server": "dns-local"
+    }
   },
   "experimental": {
     "cache_file": {
-      "enabled": true,
-      "store_rdrc": true
+      "enabled": true
     }
   }
 }

@@ -13,6 +13,11 @@ template or rule list outside the project: settings live in
 - Every preset is editable (domains, rule-sets) but cannot be deleted.
 - Matching traffic uses `dns-cn` and `direct`; everything else uses `proxy` with
   `dns-remote`.
+- The template targets the sing-box 1.13+ schema (rule actions `sniff` /
+  `hijack-dns`, typed DNS servers, `route.default_domain_resolver`). It is
+  verified against `ghcr.io/sagernet/sing-box:v1.14.4` with
+  `sing-box check`; deprecated fields (`override_android_vpn`, `store_rdrc`,
+  legacy special outbounds) are removed.
 - The preset can be edited (domains, rule-sets) but not deleted.
 - Saving regenerates the template atomically; subscriptions pick it up on the
   next request.

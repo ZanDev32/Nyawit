@@ -94,6 +94,14 @@ DEFAULT = {
 }
 
 
+def _host(value: str | None) -> str:
+    value = (value or "").strip()
+    for prefix in ("https://", "http://", "tls://", "quic://"):
+        if value.startswith(prefix):
+            value = value[len(prefix):]
+    return value.split("/")[0].split(":")[0] or "1.1.1.2"
+
+
 def _ensure():
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
 
@@ -193,25 +201,21 @@ def build(settings: dict) -> dict:
     if active:
         servers.append(
             {
+                "type": "https",
                 "tag": "dns-cn",
-                "address": settings.get("dns_cn") or "https://223.5.5.5/dns-query",
+                "server": _host(settings.get("dns_cn")),
                 "detour": "direct",
             }
         )
     servers.append(
         {
+            "type": "https",
             "tag": "dns-remote",
-            "address": settings.get("dns_remote") or "https://1.1.1.2/dns-query",
+            "server": _host(settings.get("dns_remote")),
             "detour": "proxy",
         }
     )
-    servers.append(
-        {
-            "tag": "dns-local",
-            "address": settings.get("dns_local") or "local",
-            "detour": "direct",
-        }
-    )
+    servers.append({"type": "local", "tag": "dns-local"})
     dns["servers"] = servers
 
     dns_rules = []
@@ -219,7 +223,6 @@ def build(settings: dict) -> dict:
         dns_rules.append({"rule_set": tag, "server": "dns-cn"})
     if domains:
         dns_rules.append({"domain_suffix": domains, "server": "dns-cn"})
-    dns_rules.append({"outbound": "any", "server": "dns-local"})
     dns["rules"] = dns_rules
     dns["final"] = "dns-remote"
     dns["strategy"] = settings.get("dns_strategy") or "prefer_ipv4"
@@ -235,13 +238,22 @@ def build(settings: dict) -> dict:
         }
         for tag in rule_sets
     ]
-    route_rules = [{"protocol": "dns", "outbound": "dns-out"}]
+    route_rules = [{"action": "sniff"}, {"protocol": "dns", "action": "hijack-dns"}]
     if domains:
-        route_rules.append({"domain_suffix": domains, "outbound": "direct"})
+        route_rules.append(
+            {"domain_suffix": domains, "action": "route", "outbound": "direct"}
+        )
     if rule_sets:
-        route_rules.append({"rule_set": rule_sets, "outbound": "direct"})
-    route_rules.append({"ip_is_private": True, "outbound": "direct"})
+        route_rules.append(
+            {"rule_set": rule_sets, "action": "route", "outbound": "direct"}
+        )
+    route_rules.append(
+        {"ip_is_private": True, "action": "route", "outbound": "direct"}
+    )
     route["rules"] = route_rules
+    route["default_domain_resolver"] = {
+        "server": "dns-cn" if active else "dns-local"
+    }
     route["final"] = settings.get("final") or "proxy"
     return config
 
