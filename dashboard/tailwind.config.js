@@ -70,11 +70,41 @@ const config = {
                     DEFAULT: "hsl(var(--card))",
                     foreground: "hsl(var(--card-foreground))",
                 },
+                sidebar: {
+                    DEFAULT: "hsl(var(--sidebar))",
+                    foreground: "hsl(var(--sidebar-foreground))",
+                    muted: "hsl(var(--sidebar-muted))",
+                    active: "hsl(var(--sidebar-active))",
+                    "active-foreground": "hsl(var(--sidebar-active-foreground))",
+                    border: "hsl(var(--sidebar-border))",
+                },
+                status: {
+                    success: {
+                        bg: "hsl(var(--status-success-bg))",
+                        fg: "hsl(var(--status-success-fg))",
+                    },
+                    info: {
+                        bg: "hsl(var(--status-info-bg))",
+                        fg: "hsl(var(--status-info-fg))",
+                    },
+                    warning: {
+                        bg: "hsl(var(--status-warning-bg))",
+                        fg: "hsl(var(--status-warning-fg))",
+                    },
+                    danger: {
+                        bg: "hsl(var(--status-danger-bg))",
+                        fg: "hsl(var(--status-danger-fg))",
+                    },
+                    neutral: {
+                        bg: "hsl(var(--status-neutral-bg))",
+                        fg: "hsl(var(--status-neutral-fg))",
+                    },
+                },
             },
             borderRadius: {
                 lg: "var(--radius)",
-                md: "calc(var(--radius) - 2px)",
-                sm: "calc(var(--radius) - 4px)",
+                md: "0.5rem",
+                sm: "0.25rem",
             },
             keyframes: {
                 "accordion-down": {

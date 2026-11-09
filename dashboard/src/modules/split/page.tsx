@@ -1,6 +1,11 @@
 import { Download, Eye, Plus, Save, X } from 'lucide-react'
 import { useEffect, useMemo, useState, type FC } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
+    Accordion,
+    AccordionContent,
+    AccordionItem,
+    AccordionTrigger,
     Badge,
     Button,
     Card,
@@ -38,6 +43,7 @@ const STRATEGIES = ['prefer_ipv4', 'ipv4_only', 'prefer_ipv6', 'ipv6_only']
 const OUTBOUNDS = ['proxy', 'direct']
 
 export const SplitPage: FC = () => {
+    const { t } = useTranslation()
     const { data, isLoading } = useSplitConfigQuery()
     const { data: options } = useSplitOptionsQuery()
     const update = useUpdateSplitConfigMutation()
@@ -136,16 +142,21 @@ export const SplitPage: FC = () => {
 
     const enabledRegions = Object.entries(draft.presets)
         .filter(([, value]) => value.enabled)
-        .map(([key]) => options?.regions.find((r) => r.id === key)?.name ?? key)
+        .map(([key]) => {
+            const item = options?.regions.find((r) => r.id === key)
+            return item
+                ? t(`page.split.regions.${item.id}`, item.name)
+                : key
+        })
+
+    const activeRegion = options?.regions.find((r) => r.id === region)
+    const activeRegionName = activeRegion
+        ? t(`page.split.regions.${activeRegion.id}`, activeRegion.name)
+        : region
 
     return (
         <div className="flex w-full flex-col gap-4 pb-16">
-            <p className="max-w-2xl text-sm text-muted-foreground">
-                Pick regions whose sites should bypass the VPN. Everything else
-                always goes through your subscription.
-            </p>
-
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                 {(options?.regions ?? []).map((item) => {
                     const value = draft.presets[item.id]
                     const selected = region === item.id
@@ -154,7 +165,7 @@ export const SplitPage: FC = () => {
                             key={item.id}
                             type="button"
                             onClick={() => setRegion(item.id)}
-                            className={`rounded-lg border p-3 text-left transition-colors ${
+                            className={`min-h-[96px] rounded-xl border bg-card p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                                 selected
                                     ? 'border-primary ring-1 ring-primary'
                                     : 'hover:bg-accent/40'
@@ -163,7 +174,7 @@ export const SplitPage: FC = () => {
                             <div className="flex items-center justify-between gap-2">
                                 <span className="flex items-center gap-2 text-sm font-medium">
                                     <span className="text-lg">{item.flag}</span>
-                                    {item.name}
+                                    {t(`page.split.regions.${item.id}`, item.name)}
                                 </span>
                                 <span
                                     onClick={(event) => event.stopPropagation()}
@@ -189,8 +200,18 @@ export const SplitPage: FC = () => {
                             </div>
                             <p className="mt-1 text-xs text-muted-foreground">
                                 {value?.enabled
-                                    ? `Direct · ${value.domains.length} domains, ${value.rule_sets.length} lists`
-                                    : 'Through the VPN'}
+                                    ? t(
+                                          'page.split.regions.direct-summary',
+                                          'Direct · {{domains}} domains, {{ruleSets}} lists',
+                                          {
+                                              domains: value.domains.length,
+                                              ruleSets: value.rule_sets.length,
+                                          },
+                                      )
+                                    : t(
+                                          'page.split.regions.vpn-summary',
+                                          'Through the VPN',
+                                      )}
                             </p>
                         </button>
                     )
@@ -201,33 +222,45 @@ export const SplitPage: FC = () => {
                 <CardHeader className="pb-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <CardTitle className="text-base">
-                            {options?.regions.find((r) => r.id === region)?.flag}{' '}
-                            {options?.regions.find((r) => r.id === region)?.name}{' '}
-                            preset
+                            {activeRegion?.flag}{' '}
+                            {t('page.split.preset.title', '{{region}} preset', {
+                                region: activeRegionName,
+                            })}
                         </CardTitle>
                         <div className="flex items-center gap-2">
                             <Badge variant={preset?.enabled ? 'default' : 'secondary'}>
-                                {preset?.enabled ? 'Direct' : 'Via VPN'}
+                                {preset?.enabled
+                                    ? t('page.split.preset.direct', 'Direct')
+                                    : t('page.split.preset.via-vpn', 'Via VPN')}
                             </Badge>
                             <Button
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => setBulk(!bulk)}
                             >
-                                {bulk ? 'Chip editor' : 'Bulk edit'}
+                                {bulk
+                                    ? t('page.split.domains.chip-editor', 'Chip editor')
+                                    : t('page.split.domains.bulk-edit', 'Bulk edit')}
                             </Button>
                         </div>
                     </div>
                 </CardHeader>
                 <CardContent className="grid gap-4 lg:grid-cols-2">
                     <div className="flex flex-col gap-2">
-                        <p className="text-sm font-medium">Site lists</p>
+                        <p className="text-sm font-medium">
+                            {t('page.split.rule-sets.title', 'Site lists')}
+                        </p>
                         {ruleSets.map((item) => (
                             <label
                                 key={item.tag}
                                 className="flex cursor-pointer items-center justify-between gap-3 rounded-md border p-2 text-sm hover:bg-accent/40"
                             >
-                                <span>{item.label}</span>
+                                <span>
+                                    {t(
+                                        `page.split.rule-sets.labels.${item.tag}`,
+                                        item.label,
+                                    )}
+                                </span>
                                 <input
                                     type="checkbox"
                                     className="size-4 accent-primary"
@@ -238,14 +271,19 @@ export const SplitPage: FC = () => {
                         ))}
                         {ruleSets.length === 0 && (
                             <p className="text-sm text-muted-foreground">
-                                No rule-sets for this region.
+                                {t(
+                                    'page.split.rule-sets.empty',
+                                    'No rule-sets for this region.',
+                                )}
                             </p>
                         )}
                     </div>
 
                     <div className="flex flex-col gap-3">
                         <div className="flex items-center justify-between">
-                            <p className="text-sm font-medium">Extra domains</p>
+                            <p className="text-sm font-medium">
+                                {t('page.split.domains.title', 'Extra domains')}
+                            </p>
                             <Badge variant="secondary">
                                 {preset?.domains.length ?? 0}
                             </Badge>
@@ -255,7 +293,10 @@ export const SplitPage: FC = () => {
                                 className="min-h-[14rem] w-full rounded-md border bg-background p-2 font-mono text-xs"
                                 value={bulkText}
                                 onChange={(event) => setBulkText(event.target.value)}
-                                placeholder={'example.ir\nschool.ru'}
+                                placeholder={t(
+                                    'page.split.domains.bulk-placeholder',
+                                    'example.ir\nschool.ru',
+                                )}
                             />
                         ) : (
                             <>
@@ -268,7 +309,11 @@ export const SplitPage: FC = () => {
                                             {domain}
                                             <button
                                                 type="button"
-                                                aria-label={`Remove ${domain}`}
+                                                aria-label={t(
+                                                    'page.split.domains.remove',
+                                                    'Remove {{domain}}',
+                                                    { domain },
+                                                )}
                                                 onClick={() => removeDomain(domain)}
                                                 className="text-muted-foreground hover:text-destructive"
                                             >
@@ -280,7 +325,13 @@ export const SplitPage: FC = () => {
                                 <div className="flex gap-2">
                                     <Input
                                         value={newDomain}
-                                        placeholder={`add a ${options?.regions.find((r) => r.id === region)?.name ?? ''} domain`}
+                                        placeholder={t(
+                                            'page.split.domains.add-placeholder',
+                                            'add a {{region}} domain',
+                                            {
+                                                region: activeRegionName,
+                                            },
+                                        )}
                                         onChange={(event) =>
                                             setNewDomain(event.target.value)
                                         }
@@ -293,7 +344,7 @@ export const SplitPage: FC = () => {
                                     />
                                     <Button variant="outline" onClick={addDomain}>
                                         <Plus className="mr-1 size-4" />
-                                        Add
+                                        {t('page.split.domains.add', 'Add')}
                                     </Button>
                                 </div>
                             </>
@@ -302,13 +353,17 @@ export const SplitPage: FC = () => {
                 </CardContent>
             </Card>
 
-            <details className="rounded-lg border p-3">
-                <summary className="cursor-pointer text-sm font-medium">
-                    DNS & advanced
-                </summary>
-                <div className="mt-3 grid gap-3 md:grid-cols-3">
+            <Accordion type="single" collapsible className="rounded-lg border px-3">
+                <AccordionItem value="dns" className="border-0">
+                    <AccordionTrigger className="text-sm font-medium">
+                        {t('page.split.dns.title', 'DNS & advanced')}
+                    </AccordionTrigger>
+                    <AccordionContent>
+                        <div className="grid gap-3 md:grid-cols-3">
                     <div className="grid gap-1.5">
-                        <Label htmlFor="dns-cn">Direct resolver</Label>
+                        <Label htmlFor="dns-cn">
+                            {t('page.split.dns.direct-resolver', 'Direct resolver')}
+                        </Label>
                         <Input
                             id="dns-cn"
                             value={draft.dns_cn}
@@ -318,7 +373,9 @@ export const SplitPage: FC = () => {
                         />
                     </div>
                     <div className="grid gap-1.5">
-                        <Label htmlFor="dns-remote">Remote resolver</Label>
+                        <Label htmlFor="dns-remote">
+                            {t('page.split.dns.remote-resolver', 'Remote resolver')}
+                        </Label>
                         <Input
                             id="dns-remote"
                             value={draft.dns_remote}
@@ -328,7 +385,9 @@ export const SplitPage: FC = () => {
                         />
                     </div>
                     <div className="grid gap-1.5">
-                        <Label htmlFor="dns-local">Local resolver</Label>
+                        <Label htmlFor="dns-local">
+                            {t('page.split.dns.local-resolver', 'Local resolver')}
+                        </Label>
                         <Input
                             id="dns-local"
                             value={draft.dns_local}
@@ -338,7 +397,9 @@ export const SplitPage: FC = () => {
                         />
                     </div>
                     <div className="grid gap-1.5">
-                        <Label htmlFor="strategy">Address strategy</Label>
+                        <Label htmlFor="strategy">
+                            {t('page.split.dns.strategy', 'Address strategy')}
+                        </Label>
                         <select
                             id="strategy"
                             className="h-9 rounded-md border bg-background px-2 text-sm"
@@ -353,7 +414,9 @@ export const SplitPage: FC = () => {
                         </select>
                     </div>
                     <div className="grid gap-1.5">
-                        <Label htmlFor="final">Default outbound</Label>
+                        <Label htmlFor="final">
+                            {t('page.split.dns.final', 'Default outbound')}
+                        </Label>
                         <select
                             id="final"
                             className="h-9 rounded-md border bg-background px-2 text-sm"
@@ -367,23 +430,30 @@ export const SplitPage: FC = () => {
                             ))}
                         </select>
                     </div>
-                </div>
-            </details>
+                        </div>
+                    </AccordionContent>
+                </AccordionItem>
+            </Accordion>
 
-            <div className="sticky bottom-0 z-20 flex items-center justify-between gap-3 rounded-lg border bg-background/95 px-3 py-2 backdrop-blur">
+            <div className="sticky bottom-0 z-20 flex items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
                 <p className="text-xs text-muted-foreground">
                     {enabledRegions.length
-                        ? `Direct: ${enabledRegions.join(', ')}`
-                        : 'All traffic goes through the VPN.'}
+                        ? t('page.split.save.direct-summary', 'Direct: {{regions}}', {
+                              regions: enabledRegions.join(', '),
+                          })
+                        : t(
+                              'page.split.save.vpn-summary',
+                              'All traffic goes through the VPN.',
+                          )}
                 </p>
                 <div className="flex items-center gap-2">
                     <Button variant="outline" size="sm" onClick={showPreview} disabled={previewing}>
                         <Eye className="mr-2 size-4" />
-                        Preview
+                        {t('page.split.actions.preview', 'Preview')}
                     </Button>
                     <Button size="sm" onClick={save} disabled={update.isPending}>
                         <Save className="mr-2 size-4" />
-                        Save changes
+                        {t('page.split.actions.save', 'Save changes')}
                     </Button>
                 </div>
             </div>
@@ -392,10 +462,15 @@ export const SplitPage: FC = () => {
                 <DialogContent className="max-h-[85vh] sm:max-w-[52rem]">
                     <DialogHeader>
                         <div className="flex items-center justify-between gap-2 pr-6">
-                            <DialogTitle>Generated sing-box template</DialogTitle>
+                            <DialogTitle>
+                                {t(
+                                    'page.split.preview.title',
+                                    'Generated sing-box template',
+                                )}
+                            </DialogTitle>
                             <Button variant="outline" size="sm" onClick={download}>
                                 <Download className="mr-2 size-4" />
-                                Download
+                                {t('page.split.preview.download', 'Download')}
                             </Button>
                         </div>
                     </DialogHeader>

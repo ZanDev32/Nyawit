@@ -1,19 +1,27 @@
-import type { FC, HTMLAttributes } from "react";
+import type { FC, ButtonHTMLAttributes } from "react";
 import { SearchIcon } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { cn } from "@marzneshin/common/utils";
 
-export const SearchBox: FC<HTMLAttributes<HTMLDivElement>> = ({ ...props }) => {
+export const SearchBox: FC<ButtonHTMLAttributes<HTMLButtonElement>> = ({ className, ...props }) => {
+    const { t } = useTranslation();
+
     return (
-        <div
-            className="bg-gray-800 p-2 md:w-60 flex flex-row items-center rounded-md justify-between"
+        <button
+            type="button"
+            className={cn(
+                "hidden h-10 w-full max-w-[480px] items-center justify-between rounded-md border bg-background px-3 text-sm text-muted-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:flex",
+                className,
+            )}
             {...props}
         >
-            <div className="flex flex-row items-center gap-1">
-                <SearchIcon className="size-4 text-muted dark:text-muted-foreground" />
-                <p className="text-sm text-muted dark:text-muted-foreground ">Search</p>
-            </div>
-            <kbd className="pointer-events-none md:inline-flex h-5 select-none items-center gap-1 rounded bg-gray-600 px-1.5 font-mono text-[10px] font-medium text-muted dark:text-muted-foreground hidden">
-                <span className="text-xs">CTRL</span>K
+            <span className="flex items-center gap-2">
+                <SearchIcon aria-hidden="true" className="h-4 w-4" />
+                <span>{t("search.label", "Search")}</span>
+            </span>
+            <kbd className="pointer-events-none hidden h-5 items-center gap-1 rounded border bg-secondary px-1.5 font-code text-[10px] font-semibold text-muted-foreground md:inline-flex">
+                CTRL K
             </kbd>
-        </div>
+        </button>
     );
 };

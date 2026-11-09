@@ -1,11 +1,15 @@
 import {
-    UsersIcon,
-    ServerIcon,
+    ActivityIcon,
     BoxIcon,
+    HomeIcon,
+    InfoIcon,
+    LucideIcon,
+    ServerIcon,
     ServerCogIcon,
     SettingsIcon,
-    LucideIcon,
     ShieldIcon,
+    SplitIcon,
+    UsersIcon,
 } from "lucide-react";
 
 export interface CommandItemConfig {
@@ -25,6 +29,12 @@ export const commandItems: CommandGroupConfig[] = [
         group: "Pages",
         items: [
             {
+                icon: HomeIcon,
+                label: "home",
+                path: "/",
+                sudo: false,
+            },
+            {
                 icon: UsersIcon,
                 label: "users",
                 path: "/users",
@@ -40,6 +50,18 @@ export const commandItems: CommandGroupConfig[] = [
                 icon: BoxIcon,
                 label: "nodes",
                 path: "/nodes",
+                sudo: true,
+            },
+            {
+                icon: ActivityIcon,
+                label: "exits",
+                path: "/exits",
+                sudo: true,
+            },
+            {
+                icon: SplitIcon,
+                label: "split",
+                path: "/split",
                 sudo: true,
             },
             {
@@ -93,6 +115,12 @@ export const commandItems: CommandGroupConfig[] = [
                 label: "settings",
                 path: "/settings",
                 sudo: true,
+            },
+            {
+                icon: InfoIcon,
+                label: "about",
+                path: "/about",
+                sudo: false,
             },
         ],
     },

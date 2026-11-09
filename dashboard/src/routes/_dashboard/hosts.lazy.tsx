@@ -8,7 +8,10 @@ import { Suspense } from 'react'
 export const HostsPage = () => {
   const { t } = useTranslation()
   return (
-    <Page title={t('hosts')}>
+    <Page
+      title={t('hosts')}
+      description={t('page.hosts.description', 'Map public addresses and ports to node inbounds.')}
+    >
       <InboundHostsTable />
       <Suspense fallback={<Loading />}>
         <Outlet />

@@ -1,12 +1,12 @@
 import {
     Header,
+    HeaderLogo,
+    HeaderMenu,
+    Loading,
     ResizableHandle,
     ResizablePanel,
     ResizablePanelGroup,
     Toaster,
-    Loading,
-    HeaderLogo,
-    HeaderMenu,
 } from "@marzneshin/common/components";
 import { useAuth } from "@marzneshin/modules/auth";
 import { DashboardSidebar, ToggleButton } from "@marzneshin/features/sidebar";
@@ -14,93 +14,73 @@ import { usePanelToggle } from "@marzneshin/features/sidebar/use-panel-toggle";
 import { useScreenBreakpoint } from "@marzneshin/common/hooks/use-screen-breakpoint";
 import { cn } from "@marzneshin/common/utils";
 import { Suspense } from "react";
-import {
-    Outlet,
-    Link,
-    createFileRoute,
-    redirect
-} from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
+import { Link, Outlet, createFileRoute, redirect } from "@tanstack/react-router";
 import { CommandBox } from "@marzneshin/features/search-command";
 import { DashboardBottomMenu } from "@marzneshin/features/bottom-menu";
 
 export const DashboardLayout = () => {
-    const isDesktop = useScreenBreakpoint("md");
-    const {
-        collapsed,
-        panelRef,
-        setCollapsed,
-        toggleCollapse,
-    } = usePanelToggle(isDesktop);
+    const { t } = useTranslation();
+    const isDesktop = useScreenBreakpoint("lg");
+    const isRail = useScreenBreakpoint("md") && !isDesktop;
+    const { collapsed, panelRef, setCollapsed, toggleCollapse } = usePanelToggle(isDesktop);
     const { isSudo } = useAuth();
 
+    const workspace = (
+        <main id="main-content" className="min-w-0 flex-1 overflow-hidden bg-background pb-16 md:pb-0">
+            <Suspense fallback={<Loading />}>
+                <Outlet />
+            </Suspense>
+        </main>
+    );
+
     return (
-        <div className="flex flex-col w-screen h-screen">
+        <div className="flex h-dvh w-screen flex-col overflow-hidden bg-background">
             <Header
                 start={
                     <>
-                        <Link to="/" className="flex items-center gap-2">
+                        <Link to="/" aria-label={t("navigation.home-label", "NyawitVPN home")} className="flex items-center gap-2 md:hidden">
                             <HeaderLogo />
-                            <span className="hidden text-lg font-semibold md:inline">
-                                NyawitVPN
-                            </span>
+                            <span className="text-base font-semibold">NyawitVPN</span>
                         </Link>
-                        {isDesktop && (
-
-                            <ToggleButton
-                                collapsed={collapsed}
-                                onToggle={toggleCollapse}
-                            />
-                        )}
+                        {isDesktop && <ToggleButton collapsed={collapsed} onToggle={toggleCollapse} />}
                     </>
                 }
                 center={<CommandBox />}
-                end={
-                    <>
-                        <HeaderMenu />
-                    </>
-                }
+                end={<HeaderMenu />}
             />
-            <div className="flex flex-1 overflow-hidden">
+            <div className="flex min-h-0 flex-1 overflow-hidden">
+                {isRail && (
+                    <div className="w-[72px] shrink-0 border-r border-sidebar-border bg-sidebar">
+                        <DashboardSidebar collapsed setCollapsed={setCollapsed} />
+                    </div>
+                )}
                 {isDesktop ? (
                     <ResizablePanelGroup direction="horizontal" className="flex h-full w-full">
                         <ResizablePanel
                             collapsible
-                            collapsedSize={2}
+                            collapsedSize={5}
                             onCollapse={() => setCollapsed(true)}
                             onExpand={() => setCollapsed(false)}
                             minSize={15}
-                            className={cn("w-[120px] min-w-[70px]")}
-                            defaultSize={20}
+                            defaultSize={18}
+                            maxSize={26}
                             ref={panelRef}
-                            maxSize={30}
+                            className={cn("min-w-[72px] bg-sidebar", collapsed && "max-w-[72px]")}
                         >
-                            <DashboardSidebar
-                                collapsed={collapsed}
-                                setCollapsed={setCollapsed}
-                            />
+                            <DashboardSidebar collapsed={collapsed} setCollapsed={setCollapsed} />
                         </ResizablePanel>
-                        <ResizableHandle withHandle className="w-[2px]" />
-                        <ResizablePanel className="flex flex-col h-full">
-                            <main className="flex-grow flex flex-col overflow-y-auto">
-                                <Suspense fallback={<Loading />}>
-                                    <Outlet />
-                                </Suspense>
-                            </main>
+                        <ResizableHandle withHandle className="w-px bg-border hover:bg-ring" />
+                        <ResizablePanel className="flex min-w-0 flex-col">
+                            {workspace}
                         </ResizablePanel>
                     </ResizablePanelGroup>
                 ) : (
-                    <div className="flex flex-col h-full w-full">
-                        <main className="flex flex-col h-full overflow-y-auto">
-                            <Suspense fallback={<Loading />}>
-                                <Outlet />
-                            </Suspense>
-                            <footer className="h-30 border-t-3 shrink-0 py-2 px-5">
-                                <DashboardBottomMenu variant={isSudo() ? "sudo-admin" : "admin"} />
-                            </footer>
-                        </main>
-                    </div>
+                    !isRail && workspace
                 )}
+                {isRail && workspace}
             </div>
+            {!isRail && !isDesktop && <DashboardBottomMenu variant={isSudo() ? "sudo-admin" : "admin"} />}
             <Toaster position="top-center" />
         </div>
     );
@@ -111,9 +91,7 @@ export const Route = createFileRoute("/_dashboard")({
     beforeLoad: async () => {
         const loggedIn = await useAuth.getState().isLoggedIn();
         if (!loggedIn) {
-            throw redirect({
-                to: "/login",
-            });
+            throw redirect({ to: "/login" });
         }
     },
 });

@@ -5,14 +5,15 @@ import { type FC } from 'react'
 import { useTranslation } from 'react-i18next'
 
 export const AboutPage: FC = () => {
-    const { t } = useTranslation()
-    return (
-        <Page title={t('about')} className="sm:w-screen md:w-full">
-            <AboutDashboard />
-        </Page>
-    )
+  const { t } = useTranslation()
+
+  return (
+    <Page title={t('about')}>
+      <AboutDashboard />
+    </Page>
+  )
 }
 
 export const Route = createLazyFileRoute('/_dashboard/about')({
-    component: () => <AboutPage />,
+  component: () => <AboutPage />,
 })

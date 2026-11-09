@@ -8,7 +8,12 @@ export const UsersPage: FC = () => {
   const { t } = useTranslation()
 
   return (
-    <Page title={t('users')} footer={<UsersNoServiceAlert />}>
+    <Page
+      title={t('users')}
+      description={t('page.users.description', 'Manage access, traffic, expiration, and subscription links.')}
+      className="flex flex-col gap-4"
+    >
+      <UsersNoServiceAlert />
       <UsersTable />
       <Suspense fallback={<Loading />}>
         <Outlet />

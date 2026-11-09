@@ -34,7 +34,6 @@ export const useTotalTrafficQuery = ({ start, end }: TotalTrafficsQueryOptions) 
     return useQuery({
         queryKey: ["system", "stats", "traffic", { start, end }],
         queryFn: fetchTotalTraffics,
-        refetchInterval: 1000 * 60 * 5, // 60min refresh
-        initialData: TotalTrafficsDefault
+        refetchInterval: 1000 * 60 * 5
     })
 }

@@ -1,7 +1,7 @@
-
-import { Button } from '@marzneshin/common/components';
-import { PanelRightClose, PanelRightOpen } from 'lucide-react';
-import { FC } from 'react';
+import { Button } from "@marzneshin/common/components";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { FC } from "react";
+import { useTranslation } from "react-i18next";
 
 interface ToggleButtonProps {
     collapsed: boolean;
@@ -9,11 +9,18 @@ interface ToggleButtonProps {
 }
 
 export const ToggleButton: FC<ToggleButtonProps> = ({ collapsed, onToggle }) => {
-    const Icon = (collapsed ? PanelRightClose : PanelRightOpen);
+    const Icon = collapsed ? PanelLeftOpen : PanelLeftClose;
+    const { t } = useTranslation();
 
     return (
-        <Button className="p-2 bg-secondary-foreground border-2 text-primary-foreground dark:bg-secondary dark:text-primary" onClick={onToggle}>
-            <Icon className="w-full h-full" />
+        <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            aria-label={collapsed ? t("navigation.expand", "Expand navigation") : t("navigation.collapse", "Collapse navigation")}
+            onClick={onToggle}
+        >
+            <Icon aria-hidden="true" className="h-4 w-4" />
         </Button>
     );
 };

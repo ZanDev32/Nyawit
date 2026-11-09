@@ -33,7 +33,6 @@ export const UsersStatsQueryFetchKey = "stats";
 export const useUsersStatsQuery = () => {
     return useQuery({
         queryKey: [UsersStatsQueryFetchKey, UsersQueryFetchKey],
-        queryFn: fetchUsersStats,
-        initialData: UsersStatsDefault
+        queryFn: fetchUsersStats
     })
 }

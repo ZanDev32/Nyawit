@@ -1,54 +1,44 @@
-import * as React from "react"
-import { cva, type VariantProps } from "class-variance-authority"
-
-import { cn } from "@marzneshin/common/utils"
+import * as React from "react";
+import { cva, type VariantProps } from "class-variance-authority";
+import { cn } from "@marzneshin/common/utils";
 
 const badgeVariants = cva(
-    "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+    "inline-flex h-6 items-center gap-1.5 rounded-full border border-transparent px-2 text-xs font-semibold leading-4 transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
     {
         variants: {
             variant: {
-                default:
-                    "border-transparent bg-primary text-primary-foreground hover:bg-primary/80",
-                secondary:
-                    "border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80",
-                destructive:
-                    "border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80",
-                royal:
-                    "border-transparent text-indigo-200 bg-indigo-700 hover:bg-indigo/80",
-                positive:
-                    "border-transparent text-emerald-100 bg-emerald-800 hover:bg-emerald/80",
-                disabled:
-                    "border-transparent bg-gray-400 text-gray-800 hover:bg-gray/80",
-                warning:
-                    "border-transparent bg-amber-200 text-amber-700 hover:bg-amber/80",
-                outline: "text-foreground",
+                default: "bg-status-info-bg text-status-info-fg",
+                secondary: "bg-status-neutral-bg text-status-neutral-fg",
+                destructive: "bg-status-danger-bg text-status-danger-fg",
+                royal: "bg-status-info-bg text-status-info-fg",
+                positive: "bg-status-success-bg text-status-success-fg",
+                disabled: "bg-status-neutral-bg text-status-neutral-fg",
+                warning: "bg-status-warning-bg text-status-warning-fg",
+                outline: "border-border bg-card text-foreground",
             },
         },
         defaultVariants: {
             variant: "default",
         },
-    }
-)
+    },
+);
 
 export interface BadgeProps
     extends React.HTMLAttributes<HTMLDivElement>,
-    VariantProps<typeof badgeVariants> { }
+        VariantProps<typeof badgeVariants> {}
 
 function Badge({ className, variant, ...props }: BadgeProps) {
-    return (
-        <div className={cn(badgeVariants({ variant }), className)} {...props} />
-    )
+    return <div className={cn(badgeVariants({ variant }), className)} {...props} />;
 }
 
 type BadgeVariantKeys =
-    | 'default'
-    | 'secondary'
-    | 'destructive'
-    | 'royal'
-    | 'positive'
-    | 'disabled'
-    | 'warning'
-    | 'outline';
+    | "default"
+    | "secondary"
+    | "destructive"
+    | "royal"
+    | "positive"
+    | "disabled"
+    | "warning"
+    | "outline";
 
-export { Badge, badgeVariants, type BadgeVariantKeys }
+export { Badge, badgeVariants, type BadgeVariantKeys };

@@ -16,7 +16,6 @@ import { ThemeToggle } from "@marzneshin/features/theme-switch";
 import { useAuth, Logout } from "@marzneshin/modules/auth";
 import { useScreenBreakpoint } from "@marzneshin/common/hooks/use-screen-breakpoint";
 import { useTranslation } from "react-i18next";
-import { VersionIndicator } from "@marzneshin/features/version-indicator";
 
 export const HeaderMenu: FC = () => {
 
@@ -29,14 +28,17 @@ export const HeaderMenu: FC = () => {
             <DropdownMenuTrigger asChild>
                 <Button
                     variant="secondary"
-                    className="bg-gray-800 text-secondary dark:hover:bg-secondary-foreground dark:hover:text-secondary dark:text-secondary-foreground"
+                    className="border-border bg-card text-foreground hover:bg-accent hover:text-accent-foreground"
                     size="icon"
+                    aria-label={t("navigation.menu", "Menu")}
                 >
                     <MenuIcon />
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent>
-                <DropdownMenuLabel>Menu</DropdownMenuLabel>
+                <DropdownMenuLabel>
+                    {t("navigation.menu", "Menu")}
+                </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 {(!isDesktop && isSudo()) && (
                     <>
@@ -65,9 +67,7 @@ export const HeaderMenu: FC = () => {
                     <ThemeToggle />
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
-                <DropdownMenuGroup className="py-1 shrink-0">
-                    <VersionIndicator />
-                </DropdownMenuGroup>
+
             </DropdownMenuContent>
         </DropdownMenu >
     )

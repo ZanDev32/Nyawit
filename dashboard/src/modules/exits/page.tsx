@@ -1,4 +1,6 @@
 import { Download, Globe, Play, Plus, RefreshCw, Settings2 } from 'lucide-react'
+import { useMemo, useState, type FC } from 'react'
+import { useTranslation } from 'react-i18next'
 import chatgptIcon from './icons/chatgpt.svg?raw'
 import claudeIcon from './icons/claude.svg?raw'
 import geminiIcon from './icons/gemini.svg?raw'
@@ -10,8 +12,9 @@ import mistralIcon from './icons/mistral.svg?raw'
 import metaIcon from './icons/meta.svg?raw'
 import poeIcon from './icons/poe.svg?raw'
 import playIcon from './icons/play.svg?raw'
-import { useMemo, useState, type FC } from 'react'
 import {
+    Alert,
+    AlertDescription,
     Badge,
     Button,
     Card,
@@ -26,6 +29,12 @@ import {
     Input,
     Label,
     Loading,
+    Page,
+    Sheet,
+    SheetContent,
+    SheetFooter,
+    SheetHeader,
+    SheetTitle,
     Switch,
     Textarea,
 } from '@marzneshin/common/components'
@@ -61,13 +70,7 @@ const SERVICE_ICONS: Record<string, string> = {
 
 const ProviderIcon: FC<{ id: string; icon?: string }> = ({ id, icon }) => {
     if (icon) {
-        return (
-            <img
-                src={icon}
-                alt=""
-                className="size-8 rounded object-contain"
-            />
-        )
+        return <img src={icon} alt="" className="size-8 rounded object-contain" />
     }
     const svg = SERVICE_ICONS[id]
     if (!svg) return <Globe className="size-8" />
@@ -108,72 +111,99 @@ const NodeRow: FC<NodeRowProps> = ({
     refreshing,
     onRefresh,
     onSelect,
-}) => (
-    <div
-        role={onSelect ? 'button' : undefined}
-        tabIndex={onSelect ? 0 : undefined}
-        onClick={onSelect ? () => onSelect(node.label) : undefined}
-        onKeyDown={
-            onSelect
-                ? (event) => {
-                      if (event.key === 'Enter' || event.key === ' ') {
-                          event.preventDefault()
-                          onSelect(node.label)
+}) => {
+    const { t } = useTranslation()
+
+    return (
+        <div
+            role={onSelect ? 'button' : undefined}
+            tabIndex={onSelect ? 0 : undefined}
+            onClick={onSelect ? () => onSelect(node.label) : undefined}
+            onKeyDown={
+                onSelect
+                    ? (event) => {
+                          if (event.key === 'Enter' || event.key === ' ') {
+                              event.preventDefault()
+                              onSelect(node.label)
+                          }
                       }
-                  }
-                : undefined
-        }
-        title={onSelect ? 'Click to route this service through this node' : undefined}
-        className={cn(
-            'flex items-center gap-2 rounded-md border p-2 transition-colors',
-            active && 'border-primary/50 bg-accent/40',
-            onSelect && 'cursor-pointer hover:bg-accent/60',
-        )}
-    >
-        <span
+                    : undefined
+            }
+            title={
+                onSelect
+                    ? t(
+                          'exit-routing.nodes.select',
+                          'Click to route this service through this node',
+                      )
+                    : undefined
+            }
             className={cn(
-                'size-2 shrink-0 rounded-full',
-                node.online ? 'bg-emerald-500' : 'bg-destructive',
+                'flex min-h-16 items-center gap-2 rounded-lg border p-3 transition-colors',
+                active && 'border-primary bg-accent',
+                onSelect &&
+                    'cursor-pointer hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
             )}
-        />
-        <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5">
-                <span className="truncate text-sm font-medium">{node.name || node.label}</span>
-                {active && (
-                    <Badge variant="outline" className="px-1.5 py-0 text-[10px]">
-                        active
-                    </Badge>
-                )}
-            </div>
-            <p className="truncate text-xs text-muted-foreground">{node.server}</p>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-            <span className="hidden text-xs text-muted-foreground sm:inline">
-                {node.country}
-                {node.city ? ` · ${node.city}` : ''}
-                {typeof node.speed === 'number' ? ` · ${node.speed.toFixed(2)}s` : ''}
+        >
+            <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
+                <span
+                    aria-hidden="true"
+                    className={cn(
+                        'size-2 rounded-full',
+                        node.online ? 'bg-primary' : 'bg-destructive',
+                    )}
+                />
+                {node.online
+                    ? t('exit-routing.nodes.online', 'Online')
+                    : t('exit-routing.nodes.offline', 'Offline')}
             </span>
-            <Badge variant="secondary" className="text-[10px]">
-                {node.coverage}
-            </Badge>
-            <Button
-                variant="ghost"
-                size="icon"
-                className="size-7"
-                aria-label={`Refresh ${node.label}`}
-                disabled={refreshing}
-                onClick={(event) => {
-                    event.stopPropagation()
-                    onRefresh(node.label)
-                }}
-            >
-                <RefreshCw className={cn('size-3.5', refreshing && 'animate-spin')} />
-            </Button>
+            <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="truncate text-sm font-semibold">
+                        {node.name || node.label}
+                    </span>
+                    {active && (
+                        <Badge variant="outline" className="px-1.5 py-0 text-xs">
+                            {t('exit-routing.nodes.active', 'Active')}
+                        </Badge>
+                    )}
+                </div>
+                <p dir="ltr" className="truncate font-mono text-xs text-muted-foreground">
+                    {node.server}
+                </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+                <span className="hidden text-xs text-muted-foreground xl:inline">
+                    {node.country}
+                    {node.city ? ` · ${node.city}` : ''}
+                    {typeof node.speed === 'number' ? ` · ${node.speed.toFixed(2)}s` : ''}
+                </span>
+                <Badge variant="secondary" className="text-xs tabular-nums">
+                    {node.coverage}
+                </Badge>
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-11"
+                    aria-label={t('exit-routing.nodes.refresh', 'Refresh {{node}}', {
+                        node: node.label,
+                    })}
+                    disabled={refreshing}
+                    onClick={(event) => {
+                        event.stopPropagation()
+                        onRefresh(node.label)
+                    }}
+                >
+                    <RefreshCw
+                        className={cn('size-4', refreshing && 'animate-spin')}
+                    />
+                </Button>
+            </div>
         </div>
-    </div>
-)
+    )
+}
 
 export const ExitsPage: FC = () => {
+    const { t, i18n } = useTranslation()
     const { data, isLoading, isError } = useExitRoutingQuery()
     const { data: settings } = useExitSettingsQuery()
     const updateSettings = useUpdateExitSettingsMutation()
@@ -264,25 +294,21 @@ export const ExitsPage: FC = () => {
     if (isLoading && !data) return <Loading />
 
     return (
-        <div className="flex w-full flex-col gap-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-sm text-muted-foreground">
-                    {data?.updated
-                        ? `Updated: ${new Date(data.updated).toLocaleString()}`
-                        : 'Never updated'}
-                    {data?.last_full
-                        ? ` · Last full run: ${new Date(data.last_full).toLocaleString()}`
-                        : ''}
-                </p>
-                <div className="flex flex-wrap items-center gap-2">
+        <Page
+            title={t('exits')}
+            description={t(
+                'exit-routing.description',
+                'Test service reachability and assign healthy exits to each service.',
+            )}
+            actions={
+                <>
                     <Button
-                        variant="outline"
                         size="sm"
                         disabled={runRouting.isPending}
                         onClick={() => runRouting.mutate()}
                     >
-                        <Play className="mr-2 size-4" />
-                        Run now
+                        <Play className="me-2 size-4" />
+                        {t('exit-routing.actions.run', 'Run exit tests')}
                     </Button>
                     <Button
                         variant="outline"
@@ -290,364 +316,543 @@ export const ExitsPage: FC = () => {
                         disabled={downloading}
                         onClick={download}
                     >
-                        <Download className="mr-2 size-4" />
-                        Download
+                        <Download className="me-2 size-4" />
+                        {t('exit-routing.actions.download', 'Download report')}
                     </Button>
                     <Button variant="outline" size="sm" onClick={openSettings}>
-                        <Settings2 className="mr-2 size-4" />
-                        Settings
+                        <Settings2 className="me-2 size-4" />
+                        {t('exit-routing.actions.settings', 'Settings')}
                     </Button>
-                </div>
-            </div>
-
-            {isError && (
-                <p className="text-sm text-destructive">
-                    Failed to load exit routing data.
+                </>
+            }
+        >
+            <div className="flex w-full min-w-0 flex-col gap-4">
+                <p className="text-sm text-muted-foreground">
+                    {data?.updated
+                        ? t('exit-routing.metadata.updated', 'Updated: {{date}}', {
+                              date: new Date(data.updated).toLocaleString(i18n.language),
+                          })
+                        : t('exit-routing.metadata.neverUpdated', 'Never updated')}
+                    {data?.last_full
+                        ? ` · ${t('exit-routing.metadata.lastFull', 'Last full run: {{date}}', {
+                              date: new Date(data.last_full).toLocaleString(i18n.language),
+                          })}`
+                        : ''}
                 </p>
-            )}
 
-            {data && (
-                <>
-                    <Card>
-                        <CardContent className="overflow-hidden rounded-lg p-1">
-                            <ExitWorldMap report={data} />
-                        </CardContent>
-                    </Card>
+                {isError && (
+                    <Alert variant="destructive">
+                        <AlertDescription>
+                            {t(
+                                'exit-routing.error.load',
+                                'Failed to load exit routing data.',
+                            )}
+                        </AlertDescription>
+                    </Alert>
+                )}
 
-                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
-                        <div className="grid content-start grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
-                            {data.services.map((service) => {
-                                const isSelected = selected?.id === service.id
-                                return (
-                                    <button
-                                        key={service.id}
-                                        type="button"
-                                        onClick={() => setSelectedId(service.id)}
-                                        aria-pressed={isSelected}
-                                        style={{ aspectRatio: '1 / 1' }}
-                                        className={cn(
-                                            'relative flex w-full self-start aspect-square flex-col items-center justify-center gap-2 rounded-lg border bg-card p-2 text-center transition-colors hover:bg-accent',
-                                            isSelected &&
-                                                'border-primary ring-1 ring-primary',
-                                        )}
-                                    >
-                                        <span
-                                            className={cn(
-                                                'absolute right-2 top-2 size-2 rounded-full',
-                                                service.active
-                                                    ? 'bg-emerald-500'
-                                                    : 'bg-destructive',
-                                            )}
-                                        />
-                                        <ProviderIcon id={service.id} icon={service.icon} />
-                                        <span className="text-xs font-medium">
-                                            {service.name}
-                                        </span>
-                                    </button>
-                                )
-                            })}
-                            <button
-                                type="button"
-                                onClick={() => setAddOpen(true)}
-                                style={{ aspectRatio: '1 / 1' }}
-                                className="relative flex w-full self-start aspect-square flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-card p-2 text-center text-muted-foreground transition-colors hover:bg-accent"
-                            >
-                                <Plus className="size-8" />
-                                <span className="text-xs font-medium">Add service</span>
-                            </button>
-                        </div>
-
-                        <Card className="h-fit">
-                            <CardHeader className="pb-2">
-                                <div className="flex items-center justify-between gap-2">
-                                    <CardTitle className="text-lg">
-                                        {selected?.name ?? 'No service selected'}
-                                    </CardTitle>
-                                    {selected ? (
-                                        <label className="flex items-center gap-2 text-[10px] uppercase text-muted-foreground">
-                                            <Switch
-                                                checked={selected.mode !== 'current'}
-                                                onCheckedChange={setServiceMode}
-                                            />
-                                            {selected.mode === 'current'
-                                                ? 'Machine exit'
-                                                : 'Overseas exit'}
-                                        </label>
-                                    ) : null}
-                                </div>
-                                {selected?.domains.length ? (
-                                    <p className="text-xs text-muted-foreground">
-                                        {selected.domains.join(', ')}
-                                    </p>
-                                ) : null}
-                            </CardHeader>
-                            <CardContent className="flex max-h-[30rem] flex-col gap-2 overflow-y-auto pr-1">
-                                <p className="text-xs text-muted-foreground">
-                                    {selected?.mode === 'current'
-                                        ? 'Routing through the current machine exit.'
-                                        : 'Click a node to route this service through it.'}
-                                </p>
-                                {selected?.active ? (
-                                    <NodeRow
-                                        node={selected.active}
-                                        active
-                                        refreshing={
-                                            refreshNode.isPending &&
-                                            refreshNode.variables === selected.active.label
-                                        }
-                                        onRefresh={refresh}
-                                        onSelect={
-                                            selected.mode === 'current'
-                                                ? undefined
-                                                : selectNode
-                                        }
-                                    />
-                                ) : (
-                                    <p className="text-sm text-muted-foreground">
-                                        No exit currently passes this service.
-                                    </p>
-                                )}
-                                {(selected?.backups.length ?? 0) > 0 && (
-                                    <p className="mt-2 text-xs font-medium uppercase text-muted-foreground">
-                                        Backups
-                                    </p>
-                                )}
-                                {selected?.backups.map((node) => (
-                                    <NodeRow
-                                        key={node.label}
-                                        node={node}
-                                        refreshing={
-                                            refreshNode.isPending &&
-                                            refreshNode.variables === node.label
-                                        }
-                                        onRefresh={refresh}
-                                        onSelect={
-                                            selected.mode === 'current'
-                                                ? undefined
-                                                : selectNode
-                                        }
-                                    />
-                                ))}
+                {data && (
+                    <>
+                        <Card>
+                            <CardContent className="overflow-hidden p-0">
+                                <ExitWorldMap report={data} />
                             </CardContent>
                         </Card>
-                    </div>
-                </>
-            )}
 
-            <Dialog open={addOpen} onOpenChange={setAddOpen}>
-                <DialogContent className="sm:max-w-[28rem]">
-                    <DialogHeader>
-                        <DialogTitle>Add AI service</DialogTitle>
-                    </DialogHeader>
-                    <div className="grid gap-3 py-2">
-                        <div className="grid gap-1.5">
-                            <Label htmlFor="svc-name">Name</Label>
-                            <Input
-                                id="svc-name"
-                                value={newService.name}
-                                placeholder="e.g. Kimi"
-                                onChange={(event) =>
-                                    setNewService({
-                                        ...newService,
-                                        name: event.target.value,
-                                    })
-                                }
-                            />
-                        </div>
-                        <div className="grid gap-1.5">
-                            <Label htmlFor="svc-url">Probe URL</Label>
-                            <Input
-                                id="svc-url"
-                                value={newService.url}
-                                placeholder="https://kimi.moonshot.cn/"
-                                onChange={(event) =>
-                                    setNewService({ ...newService, url: event.target.value })
-                                }
-                            />
-                        </div>
-                        <div className="grid gap-1.5">
-                            <Label htmlFor="svc-icon">Icon URL or upload (optional)</Label>
-                            <Input
-                                id="svc-icon"
-                                value={newService.icon}
-                                placeholder="https://…/icon.svg"
-                                onChange={(event) =>
-                                    setNewService({
-                                        ...newService,
-                                        icon: event.target.value,
-                                    })
-                                }
-                            />
-                            <Input
-                                type="file"
-                                accept="image/*"
-                                onChange={(event) => {
-                                    const file = event.target.files?.[0]
-                                    if (!file) return
-                                    if (file.size > 300_000) {
-                                        window.alert('Icon must be under 300 KB')
-                                        return
-                                    }
-                                    const reader = new FileReader()
-                                    reader.onload = () =>
-                                        setNewService((current) => ({
-                                            ...current,
-                                            icon: String(reader.result ?? ''),
-                                        }))
-                                    reader.readAsDataURL(file)
-                                }}
-                            />
-                            {newService.icon ? (
-                                <img
-                                    src={newService.icon}
-                                    alt=""
-                                    className="size-10 rounded object-contain"
-                                />
-                            ) : null}
-                        </div>
-                        <div className="grid gap-1.5">
-                            <Label htmlFor="svc-domains">
-                                Domains (one per line, optional)
-                            </Label>
-                            <Textarea
-                                id="svc-domains"
-                                value={newService.domains}
-                                placeholder="kimi.moonshot.cn"
-                                rows={3}
-                                onChange={(event) =>
-                                    setNewService({
-                                        ...newService,
-                                        domains: event.target.value,
-                                    })
-                                }
-                            />
-                        </div>
-                    </div>
-                    <DialogFooter>
-                        <Button
-                            onClick={submitService}
-                            disabled={!newService.name.trim() || addService.isPending}
-                        >
-                            Add service
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
+                        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                            <Card className="min-w-0 lg:col-span-7">
+                                <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0">
+                                    <CardTitle className="text-base">
+                                        {t('exit-routing.services.title', 'Services')}
+                                    </CardTitle>
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => setAddOpen(true)}
+                                    >
+                                        <Plus className="me-2 size-4" />
+                                        {t('exit-routing.actions.addService', 'Add service')}
+                                    </Button>
+                                </CardHeader>
+                                <CardContent>
+                                    <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 xl:grid-cols-3">
+                                        {data.services.map((service) => {
+                                            const isSelected = selected?.id === service.id
+                                            return (
+                                                <button
+                                                    key={service.id}
+                                                    type="button"
+                                                    onClick={() => setSelectedId(service.id)}
+                                                    aria-pressed={isSelected}
+                                                    className={cn(
+                                                        'relative flex min-h-28 w-full flex-col gap-3 rounded-lg border bg-card p-3 text-start transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                                                        isSelected &&
+                                                            'border-primary bg-accent ring-1 ring-primary',
+                                                    )}
+                                                >
+                                                    <span className="flex items-center gap-3 pe-2">
+                                                        <ProviderIcon
+                                                            id={service.id}
+                                                            icon={service.icon}
+                                                        />
+                                                        <span className="min-w-0 truncate text-sm font-semibold">
+                                                            {service.name}
+                                                        </span>
+                                                    </span>
+                                                    <span className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                                                        <span>
+                                                            {service.mode === 'current'
+                                                                ? t(
+                                                                      'exit-routing.mode.current',
+                                                                      'Machine exit',
+                                                                  )
+                                                                : t(
+                                                                      'exit-routing.mode.overseas',
+                                                                      'Overseas exit',
+                                                                  )}
+                                                        </span>
+                                                        <span className="inline-flex items-center gap-1.5">
+                                                            <span
+                                                                aria-hidden="true"
+                                                                className={cn(
+                                                                    'size-2 rounded-full',
+                                                                    service.active
+                                                                        ? 'bg-primary'
+                                                                        : 'bg-destructive',
+                                                                )}
+                                                            />
+                                                            {service.active
+                                                                ? t(
+                                                                      'exit-routing.services.connected',
+                                                                      'Exit assigned',
+                                                                  )
+                                                                : t(
+                                                                      'exit-routing.services.disconnected',
+                                                                      'No active exit',
+                                                                  )}
+                                                        </span>
+                                                    </span>
+                                                </button>
+                                            )
+                                        })}
+                                        {data.services.length === 0 && (
+                                            <div className="col-span-full flex flex-col items-center gap-2 p-8 text-center">
+                                                <Globe className="size-6 text-muted-foreground" />
+                                                <p className="text-base font-semibold">
+                                                    {t(
+                                                        'exit-routing.services.emptyTitle',
+                                                        'No services yet',
+                                                    )}
+                                                </p>
+                                                <p className="text-sm text-muted-foreground">
+                                                    {t(
+                                                        'exit-routing.services.emptyDescription',
+                                                        'Add a service to start testing its exits.',
+                                                    )}
+                                                </p>
+                                                <Button
+                                                    className="mt-2"
+                                                    variant="outline"
+                                                    onClick={() => setAddOpen(true)}
+                                                >
+                                                    <Plus className="me-2 size-4" />
+                                                    {t(
+                                                        'exit-routing.actions.addService',
+                                                        'Add service',
+                                                    )}
+                                                </Button>
+                                            </div>
+                                        )}
+                                    </div>
+                                </CardContent>
+                            </Card>
 
-            <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
-                <DialogContent className="sm:max-w-[32rem]">
-                    <DialogHeader>
-                        <DialogTitle>Exit routing settings</DialogTitle>
-                    </DialogHeader>
-                    <div className="grid gap-4 py-2">
-                        <div className="flex items-center justify-between gap-2">
-                            <Label htmlFor="exit-enabled">Enabled</Label>
-                            <Switch
-                                id="exit-enabled"
-                                checked={draft.enabled}
-                                onCheckedChange={(checked) =>
-                                    setDraft({ ...draft, enabled: checked })
-                                }
-                            />
+                            <Card className="h-fit min-w-0 lg:col-span-5">
+                                <CardHeader className="space-y-3">
+                                    <div className="flex flex-wrap items-center justify-between gap-3">
+                                        <CardTitle className="text-base">
+                                            {selected?.name ??
+                                                t(
+                                                    'exit-routing.routing.noSelection',
+                                                    'No service selected',
+                                                )}
+                                        </CardTitle>
+                                        {selected ? (
+                                            <div className="flex items-center gap-2">
+                                                <Label
+                                                    htmlFor="service-mode"
+                                                    className="text-xs text-muted-foreground"
+                                                >
+                                                    {selected.mode === 'current'
+                                                        ? t(
+                                                              'exit-routing.mode.current',
+                                                              'Machine exit',
+                                                          )
+                                                        : t(
+                                                              'exit-routing.mode.overseas',
+                                                              'Overseas exit',
+                                                          )}
+                                                </Label>
+                                                <Switch
+                                                    id="service-mode"
+                                                    checked={selected.mode !== 'current'}
+                                                    onCheckedChange={setServiceMode}
+                                                />
+                                            </div>
+                                        ) : null}
+                                    </div>
+                                    {selected?.domains.length ? (
+                                        <p
+                                            dir="ltr"
+                                            className="break-words font-mono text-xs text-muted-foreground"
+                                        >
+                                            {selected.domains.join(', ')}
+                                        </p>
+                                    ) : null}
+                                </CardHeader>
+                                <CardContent className="flex max-h-[30rem] flex-col gap-2 overflow-y-auto pe-1">
+                                    <p className="text-xs text-muted-foreground">
+                                        {!selected
+                                            ? t(
+                                                  'exit-routing.routing.selectService',
+                                                  'Select a service to manage its routing.',
+                                              )
+                                            : selected.mode === 'current'
+                                              ? t(
+                                                    'exit-routing.routing.currentDescription',
+                                                    'Routing through the current machine exit.',
+                                                )
+                                              : t(
+                                                    'exit-routing.routing.overseasDescription',
+                                                    'Click a node to route this service through it.',
+                                                )}
+                                    </p>
+                                    {selected?.active ? (
+                                        <NodeRow
+                                            node={selected.active}
+                                            active
+                                            refreshing={
+                                                refreshNode.isPending &&
+                                                refreshNode.variables === selected.active.label
+                                            }
+                                            onRefresh={refresh}
+                                            onSelect={
+                                                selected.mode === 'current'
+                                                    ? undefined
+                                                    : selectNode
+                                            }
+                                        />
+                                    ) : selected ? (
+                                        <p className="text-sm text-muted-foreground">
+                                            {t(
+                                                'exit-routing.routing.noActive',
+                                                'No exit currently passes this service.',
+                                            )}
+                                        </p>
+                                    ) : null}
+                                    {(selected?.backups.length ?? 0) > 0 && (
+                                        <p className="mt-2 text-xs font-semibold uppercase text-muted-foreground">
+                                            {t('exit-routing.routing.backups', 'Backups')}
+                                        </p>
+                                    )}
+                                    {selected?.backups.map((node) => (
+                                        <NodeRow
+                                            key={node.label}
+                                            node={node}
+                                            refreshing={
+                                                refreshNode.isPending &&
+                                                refreshNode.variables === node.label
+                                            }
+                                            onRefresh={refresh}
+                                            onSelect={
+                                                selected.mode === 'current'
+                                                    ? undefined
+                                                    : selectNode
+                                            }
+                                        />
+                                    ))}
+                                </CardContent>
+                            </Card>
                         </div>
-                        <div className="grid grid-cols-2 gap-3">
+                    </>
+                )}
+
+                <Dialog open={addOpen} onOpenChange={setAddOpen}>
+                    <DialogContent className="sm:max-w-[560px]">
+                        <DialogHeader>
+                            <DialogTitle>
+                                {t('exit-routing.addService.title', 'Add AI service')}
+                            </DialogTitle>
+                        </DialogHeader>
+                        <div className="grid gap-4 py-2">
                             <div className="grid gap-1.5">
-                                <Label htmlFor="exit-interval">Interval (hours)</Label>
+                                <Label htmlFor="svc-name">
+                                    {t('exit-routing.addService.name', 'Name')}
+                                </Label>
                                 <Input
-                                    id="exit-interval"
-                                    type="number"
-                                    min={1}
-                                    max={168}
-                                    value={draft.interval_hours}
+                                    id="svc-name"
+                                    value={newService.name}
+                                    placeholder={t(
+                                        'exit-routing.addService.namePlaceholder',
+                                        'e.g. Kimi',
+                                    )}
                                     onChange={(event) =>
-                                        setDraft({
-                                            ...draft,
-                                            interval_hours: toNumber(
-                                                event.target.value,
-                                                draft.interval_hours,
-                                            ),
+                                        setNewService({
+                                            ...newService,
+                                            name: event.target.value,
                                         })
                                     }
                                 />
                             </div>
                             <div className="grid gap-1.5">
-                                <Label htmlFor="exit-health">Health (minutes)</Label>
+                                <Label htmlFor="svc-url">
+                                    {t('exit-routing.addService.url', 'Probe URL')}
+                                </Label>
                                 <Input
-                                    id="exit-health"
-                                    type="number"
-                                    min={1}
-                                    max={120}
-                                    value={draft.health_minutes}
+                                    id="svc-url"
+                                    dir="ltr"
+                                    value={newService.url}
+                                    placeholder="https://kimi.moonshot.cn/"
                                     onChange={(event) =>
-                                        setDraft({
-                                            ...draft,
-                                            health_minutes: toNumber(
-                                                event.target.value,
-                                                draft.health_minutes,
-                                            ),
+                                        setNewService({
+                                            ...newService,
+                                            url: event.target.value,
                                         })
                                     }
                                 />
                             </div>
                             <div className="grid gap-1.5">
-                                <Label htmlFor="exit-backups">Backups per service</Label>
+                                <Label htmlFor="svc-icon">
+                                    {t(
+                                        'exit-routing.addService.icon',
+                                        'Icon URL or upload (optional)',
+                                    )}
+                                </Label>
                                 <Input
-                                    id="exit-backups"
-                                    type="number"
-                                    min={1}
-                                    max={16}
-                                    value={draft.backups_per_service}
+                                    id="svc-icon"
+                                    dir="ltr"
+                                    value={newService.icon}
+                                    placeholder="https://…/icon.svg"
                                     onChange={(event) =>
-                                        setDraft({
-                                            ...draft,
-                                            backups_per_service: toNumber(
-                                                event.target.value,
-                                                draft.backups_per_service,
-                                            ),
+                                        setNewService({
+                                            ...newService,
+                                            icon: event.target.value,
                                         })
                                     }
                                 />
+                                <Input
+                                    type="file"
+                                    accept="image/*"
+                                    aria-label={t(
+                                        'exit-routing.addService.uploadIcon',
+                                        'Upload service icon',
+                                    )}
+                                    onChange={(event) => {
+                                        const file = event.target.files?.[0]
+                                        if (!file) return
+                                        if (file.size > 300_000) {
+                                            window.alert(
+                                                t(
+                                                    'exit-routing.addService.iconTooLarge',
+                                                    'Icon must be under 300 KB',
+                                                ),
+                                            )
+                                            return
+                                        }
+                                        const reader = new FileReader()
+                                        reader.onload = () =>
+                                            setNewService((current) => ({
+                                                ...current,
+                                                icon: String(reader.result ?? ''),
+                                            }))
+                                        reader.readAsDataURL(file)
+                                    }}
+                                />
+                                {newService.icon ? (
+                                    <img
+                                        src={newService.icon}
+                                        alt=""
+                                        className="size-10 rounded object-contain"
+                                    />
+                                ) : null}
                             </div>
                             <div className="grid gap-1.5">
-                                <Label htmlFor="exit-max">Max proposed</Label>
-                                <Input
-                                    id="exit-max"
-                                    type="number"
-                                    min={0}
-                                    max={60}
-                                    value={draft.max_proposed}
+                                <Label htmlFor="svc-domains">
+                                    {t(
+                                        'exit-routing.addService.domains',
+                                        'Domains (one per line, optional)',
+                                    )}
+                                </Label>
+                                <Textarea
+                                    id="svc-domains"
+                                    dir="ltr"
+                                    className="font-mono"
+                                    value={newService.domains}
+                                    placeholder="kimi.moonshot.cn"
+                                    rows={3}
                                     onChange={(event) =>
-                                        setDraft({
-                                            ...draft,
-                                            max_proposed: toNumber(
-                                                event.target.value,
-                                                draft.max_proposed,
-                                            ),
+                                        setNewService({
+                                            ...newService,
+                                            domains: event.target.value,
                                         })
                                     }
                                 />
                             </div>
                         </div>
-                        <div className="grid gap-1.5">
-                            <Label htmlFor="exit-sources">Sources (one per line)</Label>
-                            <Textarea
-                                id="exit-sources"
-                                rows={5}
-                                value={sourcesText}
-                                onChange={(event) => setSourcesText(event.target.value)}
-                            />
+                        <DialogFooter>
+                            <Button
+                                onClick={submitService}
+                                disabled={!newService.name.trim() || addService.isPending}
+                            >
+                                {t('exit-routing.actions.addService', 'Add service')}
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+
+                <Sheet open={settingsOpen} onOpenChange={setSettingsOpen}>
+                    <SheetContent className="flex w-full flex-col overflow-y-auto sm:max-w-[560px]">
+                        <SheetHeader>
+                            <SheetTitle>
+                                {t('exit-routing.settings.title', 'Exit routing settings')}
+                            </SheetTitle>
+                        </SheetHeader>
+                        <div className="grid flex-1 gap-4 py-4">
+                            <div className="flex min-h-11 items-center justify-between gap-2">
+                                <Label htmlFor="exit-enabled">
+                                    {t('exit-routing.settings.enabled', 'Enabled')}
+                                </Label>
+                                <Switch
+                                    id="exit-enabled"
+                                    checked={draft.enabled}
+                                    onCheckedChange={(checked) =>
+                                        setDraft({ ...draft, enabled: checked })
+                                    }
+                                />
+                            </div>
+                            <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2">
+                                <div className="grid gap-1.5">
+                                    <Label htmlFor="exit-interval">
+                                        {t('exit-routing.settings.interval', 'Interval (hours)')}
+                                    </Label>
+                                    <Input
+                                        id="exit-interval"
+                                        type="number"
+                                        min={1}
+                                        max={168}
+                                        value={draft.interval_hours}
+                                        onChange={(event) =>
+                                            setDraft({
+                                                ...draft,
+                                                interval_hours: toNumber(
+                                                    event.target.value,
+                                                    draft.interval_hours,
+                                                ),
+                                            })
+                                        }
+                                    />
+                                </div>
+                                <div className="grid gap-1.5">
+                                    <Label htmlFor="exit-health">
+                                        {t('exit-routing.settings.health', 'Health (minutes)')}
+                                    </Label>
+                                    <Input
+                                        id="exit-health"
+                                        type="number"
+                                        min={1}
+                                        max={120}
+                                        value={draft.health_minutes}
+                                        onChange={(event) =>
+                                            setDraft({
+                                                ...draft,
+                                                health_minutes: toNumber(
+                                                    event.target.value,
+                                                    draft.health_minutes,
+                                                ),
+                                            })
+                                        }
+                                    />
+                                </div>
+                                <div className="grid gap-1.5">
+                                    <Label htmlFor="exit-backups">
+                                        {t(
+                                            'exit-routing.settings.backups',
+                                            'Backups per service',
+                                        )}
+                                    </Label>
+                                    <Input
+                                        id="exit-backups"
+                                        type="number"
+                                        min={1}
+                                        max={16}
+                                        value={draft.backups_per_service}
+                                        onChange={(event) =>
+                                            setDraft({
+                                                ...draft,
+                                                backups_per_service: toNumber(
+                                                    event.target.value,
+                                                    draft.backups_per_service,
+                                                ),
+                                            })
+                                        }
+                                    />
+                                </div>
+                                <div className="grid gap-1.5">
+                                    <Label htmlFor="exit-max">
+                                        {t('exit-routing.settings.maxProposed', 'Max proposed')}
+                                    </Label>
+                                    <Input
+                                        id="exit-max"
+                                        type="number"
+                                        min={0}
+                                        max={60}
+                                        value={draft.max_proposed}
+                                        onChange={(event) =>
+                                            setDraft({
+                                                ...draft,
+                                                max_proposed: toNumber(
+                                                    event.target.value,
+                                                    draft.max_proposed,
+                                                ),
+                                            })
+                                        }
+                                    />
+                                </div>
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="exit-sources">
+                                    {t(
+                                        'exit-routing.settings.sources',
+                                        'Sources (one per line)',
+                                    )}
+                                </Label>
+                                <Textarea
+                                    id="exit-sources"
+                                    dir="ltr"
+                                    className="font-mono"
+                                    rows={5}
+                                    value={sourcesText}
+                                    onChange={(event) => setSourcesText(event.target.value)}
+                                />
+                            </div>
                         </div>
-                    </div>
-                    <DialogFooter>
-                        <Button variant="outline" onClick={() => setSettingsOpen(false)}>
-                            Cancel
-                        </Button>
-                        <Button onClick={saveSettings} disabled={updateSettings.isPending}>
-                            Save
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-        </div>
+                        <SheetFooter className="gap-2 sm:space-x-0">
+                            <Button
+                                variant="outline"
+                                onClick={() => setSettingsOpen(false)}
+                            >
+                                {t('exit-routing.actions.cancel', 'Cancel')}
+                            </Button>
+                            <Button
+                                onClick={saveSettings}
+                                disabled={updateSettings.isPending}
+                            >
+                                {t('exit-routing.actions.save', 'Save')}
+                            </Button>
+                        </SheetFooter>
+                    </SheetContent>
+                </Sheet>
+            </div>
+        </Page>
     )
 }

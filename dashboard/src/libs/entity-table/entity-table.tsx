@@ -83,9 +83,9 @@ export function EntityTable<T>({
 
     return (
         <EntityTableContext.Provider value={contextValue}>
-            <div className="flex w-full flex-col">
-                <div className="flex flex-col md:flex-row-reverse items-center py-4 gap-2 w-full">
-                    <div className="flex flex-row items-center w-full">
+            <div className="flex w-full flex-col overflow-hidden rounded-xl border bg-card">
+                <div className="flex flex-col gap-3 border-b p-4 md:flex-row-reverse md:items-center">
+                    <div className="flex w-full flex-row items-center justify-end gap-2">
                         <DataTableViewOptions table={table} />
                         {onCreate && (
                             <Button aria-label={`create-${entityKey}`} onClick={onCreate}>
@@ -95,9 +95,11 @@ export function EntityTable<T>({
                     </div>
                     <TableSearch />
                 </div>
-                <div className="w-full rounded-md border">
+                <div className="w-full overflow-x-auto">
                     <EntityDataTable columns={columns} onRowClick={onOpen} />
-                    <DataTablePagination table={table} />
+                    <div className="border-t">
+                        <DataTablePagination table={table} />
+                    </div>
                 </div>
             </div>
         </EntityTableContext.Provider>

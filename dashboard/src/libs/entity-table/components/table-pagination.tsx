@@ -23,7 +23,7 @@ export function DataTablePagination<TData>({ table }: { table: Table<TData> }) {
     const [,setRowPerPageLocal] = useLocalStorage<number>(`marzneshin-table-row-per-page-${entityKey}`, 10);
 
     return (
-        <div className="flex justify-between items-center p-2 w-full">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 w-full">
             {table.options.onRowSelectionChange && (
                 <div className="flex-1 text-sm text-muted-foreground">
                     {table.getFilteredSelectedRowModel().rows.length} {"/"}

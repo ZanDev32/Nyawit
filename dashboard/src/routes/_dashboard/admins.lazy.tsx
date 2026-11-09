@@ -8,7 +8,10 @@ import { useTranslation } from 'react-i18next'
 export const AdminsPage: FC = () => {
   const { t } = useTranslation()
   return (
-    <Page title={t('admins')}>
+    <Page
+      title={t('admins')}
+      description={t('page.admins.description', 'Control panel access, permissions, and administrative sessions.')}
+    >
       <AdminsTable />
       <Suspense fallback={<Loading />}>
         <Outlet />

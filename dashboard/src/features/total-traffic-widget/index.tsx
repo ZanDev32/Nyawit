@@ -1,23 +1,22 @@
-import { useState, FC } from 'react';
-import { useTranslation } from 'react-i18next';
+import { type Dispatch, type FC, type SetStateAction } from "react";
+import { useTranslation } from "react-i18next";
 import {
-    SectionWidget,
-    ChartContainer,
     Awaiting,
+    ChartConfig,
+    ChartContainer,
     ChartTooltip,
     ChartTooltipContent,
-    ChartConfig,
+    SectionWidget,
 } from "@marzneshin/common/components";
-import { XAxis, BarChart, YAxis, CartesianGrid, Bar } from "recharts"
-import { format as formatByte } from '@chbphone55/pretty-bytes';
-import { useTotalTrafficQuery } from "./api";
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { format as formatByte } from "@chbphone55/pretty-bytes";
 import { UsageGraphSkeleton } from "./components";
+import type { TotalTrafficsResponse } from "./api";
 import {
     ChartDateInterval,
     SelectDateView,
-    useTransformDateUsageData,
     dateXAxisTicks,
-    useFromNowInterval
+    useTransformDateUsageData,
 } from "@marzneshin/libs/stats-charts";
 
 const chartConfig = {
@@ -25,61 +24,49 @@ const chartConfig = {
         label: "Traffic",
         color: "hsl(var(--chart-1))",
     },
-} satisfies ChartConfig
+} satisfies ChartConfig;
 
-export const TotalTrafficsWidget: FC = () => {
+interface TotalTrafficsWidgetProps {
+    data: TotalTrafficsResponse;
+    isPending: boolean;
+    timeRange: string;
+    setTimeRange: Dispatch<SetStateAction<string>>;
+}
+
+export const TotalTrafficsWidget: FC<TotalTrafficsWidgetProps> = ({
+    data,
+    isPending,
+    timeRange,
+    setTimeRange,
+}) => {
     const { t } = useTranslation();
-    const [timeRange, setTimeRange] = useState("1d")
-    const { start, end } = useFromNowInterval(timeRange as ChartDateInterval);
-    const { data, isPending } = useTotalTrafficQuery({ start, end })
     const chartData = useTransformDateUsageData(data.usages);
-    const [totalAmount, totalMetric] = formatByte(data.total);
 
     return (
         <Awaiting
+            isFetching={isPending}
+            Skeleton={<UsageGraphSkeleton />}
             Component={
                 <SectionWidget
-                    title={
-                        <div className="hstack justify-between w-full">
-                            {t("page.home.total-traffics.title")}
-                        </div>
-                    }
+                    title={t("page.home.total-traffics.title")}
                     description={t("page.home.total-traffics.desc")}
-                    options={
-                        <div className="vstack justify-end w-full">
-                            <span className="text-lg leading-none sm:text-2xl w-full">
-                                {totalAmount} {totalMetric}
-                            </span>
-                            <span className="text-sm flex justify-end  text-muted-foreground w-full">
-                                Total
-                            </span>
-                        </div>
-                    }
-                    footer={
-                        <SelectDateView timeRange={timeRange} setTimeRange={setTimeRange} />
-                    }
+                    options={<SelectDateView timeRange={timeRange} setTimeRange={setTimeRange} />}
+                    className="min-w-0"
                 >
                     <ChartContainer
                         config={chartConfig}
-                        className="aspect-auto h-[320px] w-full"
+                        className="h-[256px] w-full md:h-[320px]"
                     >
-                        <BarChart
-                            accessibilityLayer
-                            data={chartData}
-                            margin={{
-                                left: 12,
-                                top: 13,
-                                right: 12,
-                            }}
-                        >
-                            <CartesianGrid vertical={false} />
+                        <BarChart accessibilityLayer data={chartData} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+                            <CartesianGrid vertical={false} strokeDasharray="3 3" />
                             <YAxis
                                 tickLine={false}
                                 axisLine={false}
                                 tickMargin={8}
+                                width={72}
                                 tickFormatter={(value) => {
-                                    const [amount, metric] = formatByte(value)
-                                    return `${amount} ${metric}`
+                                    const [amount, metric] = formatByte(value);
+                                    return `${amount} ${metric}`;
                                 }}
                             />
                             <XAxis
@@ -90,31 +77,16 @@ export const TotalTrafficsWidget: FC = () => {
                                 tickFormatter={(value) => dateXAxisTicks(value, timeRange as ChartDateInterval)}
                             />
                             <ChartTooltip
-                                content={
-                                    <ChartTooltipContent
-                                        indicator='line'
-                                        labelFormatter={(value) => {
-                                            return new Date(value).toLocaleDateString("en-US", {
-                                                month: "short",
-                                                day: "numeric",
-                                                year: "numeric",
-                                                hour: "numeric"
-                                            })
-                                        }}
-                                        valueFormatter={(value) => {
-                                            const [amount, metric] = formatByte(value as number)
-                                            return `${amount} ${metric}`
-                                        }}
-                                    />
-                                }
+                                cursor={{ fill: "hsl(var(--accent))", opacity: 0.45 }}
+                                content={<ChartTooltipContent />}
                             />
-                            <Bar dataKey="traffic" fill={`var(--color-traffic)`} />
+                            <Bar dataKey="traffic" fill="var(--color-traffic)" radius={[4, 4, 0, 0]} />
                         </BarChart>
                     </ChartContainer>
                 </SectionWidget>
             }
-            Skeleton={<UsageGraphSkeleton />}
-            isFetching={isPending}
         />
     );
 };
+
+export { TotalTrafficsDefault, useTotalTrafficQuery } from "./api";

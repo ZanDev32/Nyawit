@@ -8,7 +8,10 @@ import { SudoRoute } from '@marzneshin/libs/sudo-routes'
 export const ServicesPage: FC = () => {
   const { t } = useTranslation()
   return (
-    <Page title={t('services')}>
+    <Page
+      title={t('services')}
+      description={t('page.services.description', 'Define protocol groups and the users allowed to connect through them.')}
+    >
       <ServicesTable />
       <Suspense fallback={<Loading />}>
         <Outlet />

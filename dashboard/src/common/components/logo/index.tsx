@@ -1,5 +1,10 @@
 export const HeaderLogo = () => {
-    return <div className="flex flex-col justify-center items-center p-2 h-10 text-2xl font-bold bg-gray-800 rounded-lg font-header text-secondary border-accent dark:text-secondary-foreground">
-        N
-    </div>;
-}
+    return (
+        <div
+            aria-hidden="true"
+            className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-lg font-semibold text-primary-foreground"
+        >
+            N
+        </div>
+    );
+};

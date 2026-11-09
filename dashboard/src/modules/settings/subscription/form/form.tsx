@@ -73,34 +73,48 @@ export function SubscriptionRulesForm() {
         <Form {...form}>
             <form
                 onSubmit={form.handleSubmit(onSubmit)}
-                className="flex w-full max-w-4xl flex-col gap-2"
+                className="flex w-full max-w-4xl flex-col gap-6"
             >
-                <ProfileTitleField />
-                <div className="md:grid grid-cols-2 gap-2 flex flex-col">
-                    <UpdateIntervalField />
-                    <SupportLinkField />
-                </div>
-                <CheckboxField
-                    name="template_on_acceptance"
-                    label={t("page.settings.subscription-settings.template-on-acceptance")}
-                />
-                <PlaceholderRemarkField />
-                <CheckboxField
-                    name="placeholder_if_disabled"
-                    label={t("page.settings.subscription-settings.placeholder-if-disabled")}
-                />
-                <CheckboxField
-                    name="shuffle_configs"
-                    label={t("page.settings.subscription-settings.shuffle-configs")}
-                />
-                <Separator className="my-3" />
-                <h4 className="text-lg mt-2">
-                    {t("page.settings.subscription-settings.subscription-title")}
-                </h4>
-                <p className="text-sm text-muted-foreground">
-                    {t("page.settings.subscription-settings.subscription-desc")}
-                </p>
-                <Awaiting
+                <section className="space-y-4">
+                    <h3 className="text-sm font-semibold">
+                        {t("page.settings.subscription-settings.profile-section-title", "Profile")}
+                    </h3>
+                    <ProfileTitleField />
+                    <div className="flex flex-col gap-4 md:grid md:grid-cols-2">
+                        <UpdateIntervalField />
+                        <SupportLinkField />
+                    </div>
+                </section>
+                <Separator />
+                <section className="space-y-4">
+                    <h3 className="text-sm font-semibold">
+                        {t("page.settings.subscription-settings.template-section-title", "Template and placeholders")}
+                    </h3>
+                    <CheckboxField
+                        name="template_on_acceptance"
+                        label={t("page.settings.subscription-settings.template-on-acceptance")}
+                    />
+                    <PlaceholderRemarkField />
+                    <CheckboxField
+                        name="placeholder_if_disabled"
+                        label={t("page.settings.subscription-settings.placeholder-if-disabled")}
+                    />
+                    <CheckboxField
+                        name="shuffle_configs"
+                        label={t("page.settings.subscription-settings.shuffle-configs")}
+                    />
+                </section>
+                <Separator />
+                <section className="space-y-4">
+                    <div className="space-y-1">
+                        <h3 className="text-sm font-semibold">
+                            {t("page.settings.subscription-settings.subscription-title")}
+                        </h3>
+                        <p className="text-sm text-muted-foreground">
+                            {t("page.settings.subscription-settings.subscription-desc")}
+                        </p>
+                    </div>
+                    <Awaiting
                     isFetching={isFetching}
                     Skeleton={
                         <>
@@ -139,8 +153,9 @@ export function SubscriptionRulesForm() {
                             </Sortable>
                         </div>
                     }
-                />
-                <HStack className="w-full flex-end">
+                    />
+                </section>
+                <HStack className="w-full flex-wrap justify-end gap-2">
                     <Button
                         type="button"
                         variant="destructive"

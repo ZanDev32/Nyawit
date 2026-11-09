@@ -5,6 +5,7 @@ import {
     type GeoPermissibleObjects,
 } from 'd3'
 import { useMemo, type FC } from 'react'
+import { useTranslation } from 'react-i18next'
 import landRaw from './land.geojson?raw'
 import type { ExitNode, ExitRoutingReport } from './api/routing.query'
 
@@ -74,6 +75,7 @@ type ActiveMarker = {
 }
 
 export const ExitWorldMap: FC<{ report: ExitRoutingReport }> = ({ report }) => {
+    const { t } = useTranslation()
     const vps = project(report.vps.lat ?? null, report.vps.lon ?? null)
 
     const markers = useMemo(() => {
@@ -109,7 +111,7 @@ export const ExitWorldMap: FC<{ report: ExitRoutingReport }> = ({ report }) => {
             preserveAspectRatio="xMidYMid meet"
             className="h-auto w-full"
             role="img"
-            aria-label="Exit routing map"
+            aria-label={t('exit-routing.map-label', 'Exit routing map')}
         >
             <path d={landPath} fill="hsl(var(--muted))" fillOpacity={0.25} />
 

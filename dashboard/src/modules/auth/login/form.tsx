@@ -17,6 +17,7 @@ import {
 } from "@marzneshin/common/components";
 import { useTranslation } from "react-i18next";
 import { FormError } from "./form-error";
+import { LoaderIcon } from "lucide-react";
 
 export const LoginForm = () => {
     const { setAuthToken, setSudo } = useAuth();
@@ -44,21 +45,21 @@ export const LoginForm = () => {
             setSudo(is_sudo);
             navigate({ to: '/' });
         } catch (err: any) {
-            setError(err.response._data?.detail || 'An error occurred');
+            setError(err.response._data?.detail || t('page.login.generic-error', 'An error occurred'));
         }
     };
 
     return (
         <Form {...form}>
-            <form onSubmit={form.handleSubmit(submit)}>
+            <form onSubmit={form.handleSubmit(submit)} className="space-y-4">
                 <FormField
                     control={form.control}
                     name="username"
                     render={({ field }) => (
                         <FormItem>
-                            <FormLabel className="font-semibold text-primary">{t('username')}</FormLabel>
+                            <FormLabel>{t('username')}</FormLabel>
                             <FormControl>
-                                <Input type="text" {...field} />
+                                <Input type="text" autoComplete="username" {...field} />
                             </FormControl>
                             <FormMessage />
                         </FormItem>
@@ -69,16 +70,30 @@ export const LoginForm = () => {
                     name="password"
                     render={({ field }) => (
                         <FormItem>
-                            <FormLabel className="font-semibold text-primary">{t('password')}</FormLabel>
+                            <FormLabel>{t('password')}</FormLabel>
                             <FormControl>
-                                <Input type="password" {...field} />
+                                <Input type="password" autoComplete="current-password" {...field} />
                             </FormControl>
                             <FormMessage />
                         </FormItem>
                     )}
                 />
-                <Button className="mt-3 w-full" type="submit">{t('login')}</Button>
-                {error && <FormError className="mt-2" title='Submission failed' desc={error} />}
+                {error && (
+                    <FormError
+                        title={t('page.login.submission-failed', 'Submission failed')}
+                        desc={error}
+                    />
+                )}
+                <Button
+                    className="w-full"
+                    type="submit"
+                    disabled={form.formState.isSubmitting}
+                >
+                    {form.formState.isSubmitting && (
+                        <LoaderIcon className="mr-2 size-4 motion-safe:animate-spin" aria-hidden="true" />
+                    )}
+                    {t('page.login.sign-in', 'Sign in')}
+                </Button>
             </form>
         </Form>
     )

@@ -15,23 +15,23 @@ import { Label, Pie, PieChart } from "recharts"
 const chartConfig = {
     active: {
         label: "Active",
-        color: "#3b82f6",
+        color: "hsl(var(--chart-2))",
     },
     online: {
         label: "Online",
-        color: "#10b981",
+        color: "hsl(var(--chart-1))",
     },
     expired: {
         label: "Expired",
-        color: "#4b5563",
+        color: "hsl(var(--chart-3))",
     },
     onHold: {
         label: "On Hold",
-        color: "#A855F7",
+        color: "hsl(var(--chart-4))",
     },
     limited: {
         label: "Limited",
-        color: "#ef4444",
+        color: "hsl(var(--chart-5))",
     },
 } satisfies ChartConfig;
 
@@ -57,13 +57,13 @@ export const UsersStatsWidget: FC<UsersStatsProps> = ({ total, limited, active, 
 
     return (
         <SectionWidget
-            title={<> <UsersIcon /> {t('users')} </>}
+            title={<> <UsersIcon className="h-5 w-5" /> {t('users')} </>}
             description={t('page.home.users-stats.desc')}
             className="h-full"
         >
             <ChartContainer
                 config={chartConfig}
-                className="mx-auto aspect-square min-h-[300px]  w-full"
+                className="mx-auto aspect-square min-h-[240px] w-full md:min-h-[280px]"
             >
                 <PieChart>
                     <ChartTooltip

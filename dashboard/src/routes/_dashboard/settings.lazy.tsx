@@ -1,4 +1,4 @@
-import { Page, VStack } from '@marzneshin/common/components'
+import { Page } from '@marzneshin/common/components'
 import { CertificateWidget } from '@marzneshin/modules/settings'
 import { SubscriptionSettingsWidget } from '@marzneshin/modules/settings/subscription'
 import { createLazyFileRoute } from '@tanstack/react-router'
@@ -7,16 +7,23 @@ import { SudoRoute } from '@marzneshin/libs/sudo-routes'
 
 export const Settings = () => {
   const { t } = useTranslation()
+
   return (
     <Page
       title={t('settings')}
-      className="sm:flex flex-col lg:grid grid-cols-2 gap-3 h-full"
+      description={t(
+        'page.settings.description',
+        'Manage subscription delivery and certificates for client connections.',
+      )}
     >
-      {/* <ConfigurationWidget /> */}
-      <VStack className="gap-3">
-        <SubscriptionSettingsWidget />
-        <CertificateWidget />
-      </VStack>
+      <div className="grid w-full grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="min-w-0 lg:col-span-8">
+          <SubscriptionSettingsWidget />
+        </div>
+        <div className="min-w-0 lg:col-span-4">
+          <CertificateWidget />
+        </div>
+      </div>
     </Page>
   )
 }
@@ -24,8 +31,7 @@ export const Settings = () => {
 export const Route = createLazyFileRoute('/_dashboard/settings')({
   component: () => (
     <SudoRoute>
-      {' '}
-      <Settings />{' '}
+      <Settings />
     </SudoRoute>
   ),
 })
