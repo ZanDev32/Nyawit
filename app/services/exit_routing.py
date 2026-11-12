@@ -77,6 +77,21 @@ def _ok(service: str, status) -> bool:
         return status == 200
     return 200 <= status < 500
 
+def _service_ok(node: dict, service: str) -> bool:
+    """Reachability used for routing decisions.
+
+    ``curl`` cannot solve Cloudflare's JS challenge, so for a bot-protected
+    service a 403 from the bench means "challenged", not "blocked". The Byparr
+    verdict in ``node["bot"]`` wins whenever it exists.
+    """
+    verdict = (node.get("bot") or {}).get(service)
+    if verdict is not None:
+        return verdict == 200
+    status = (node.get("checks") or {}).get(service)
+    if service in BOT_SERVICES and status == 403:
+        return True
+    return _ok(service, status)
+
 
 SERVICES = [
     {
@@ -489,10 +504,17 @@ def reconcile(pool: list[dict], settings: dict) -> dict:
     services = {}
     for svc in load_services():
         sid = svc["id"]
-        healthy = [
-            n for n in pool if _ok(sid, (n.get("checks") or {}).get(sid))
-        ]
-        healthy.sort(key=_rank)
+        healthy = [n for n in pool if _service_ok(n, sid)]
+        if sid in BOT_SERVICES:
+            # Only Byparr can turn a bot-protected check into a real 200.
+            healthy.sort(
+                key=lambda n: (
+                    (n.get("checks") or {}).get(sid) != 200,
+                    _rank(n),
+                )
+            )
+        else:
+            healthy.sort(key=_rank)
         active = healthy[0] if healthy else None
         backups = healthy[1:]
         services[sid] = {
@@ -623,9 +645,11 @@ async def _push_config(config: dict) -> bool:
     return ok
 
 
-def _probe_outbound(routing: dict) -> dict | None:
+def _probe_outbound(routing: dict, label: str | None = None) -> dict | None:
     pool = load_nodes()
     by_label = {n["label"]: n for n in pool}
+    if label and label in by_label:
+        return by_label[label].get("outbound")
     for sid in ("claude", "chatgpt", "grok", "copilot"):
         state = routing.get("services", {}).get(sid) or {}
         if get_mode(routing, sid) != "oversee":
@@ -637,10 +661,10 @@ def _probe_outbound(routing: dict) -> dict | None:
     return (current or {}).get("outbound")
 
 
-def sync_probe_proxy(routing: dict) -> None:
+def sync_probe_proxy(routing: dict, label: str | None = None) -> None:
     """Restart the SOCKS listener Byparr uses for bot-protected probes."""
     global _PROBE_PROC
-    outbound = _probe_outbound(routing)
+    outbound = _probe_outbound(routing, label)
     if not outbound:
         return
     config = {
@@ -807,35 +831,49 @@ def _probe_bot_url(url: str) -> int | None:
     return payload.get("status")
 
 
-async def probe_bot_services(pool: list[dict], routing: dict) -> None:
-    """Validate bot-protected services once per refresh via Byparr."""
+def probe_bot_node(node: dict, routing: dict) -> None:
+    """Browser-probe bot-protected services through this node's exit.
+
+    ``curl`` only ever sees Cloudflare's challenge, so this is the only
+    trustworthy verdict for ``claude``/``copilot``; it is stored in
+    ``node["bot"]`` and wins over the bench status in ``_service_ok``.
+    """
     targets = {t.get("name"): t.get("url") for t in _read(bench.TARGETS, [])}
-    sync_probe_proxy(routing)
-    by_label = {n["label"]: n for n in pool}
-    changed = False
+    sync_probe_proxy(routing, node["label"])
     for sid in BOT_SERVICES:
         url = targets.get(sid)
         if not url:
             continue
-        status = await asyncio.to_thread(_probe_bot_url, url)
+        status = _probe_bot_url(url)
         if status != 200:
-            status = await asyncio.to_thread(_probe_bot_url, url)
-        state = routing.get("services", {}).get(sid) or {}
-        label = state.get("active")
-        node = by_label.get(label)
-        if node is None and pool:
-            node = max(pool, key=lambda n: n.get("coverage", 0))
-        if node is None:
-            continue
+            status = _probe_bot_url(url)
+        node.setdefault("bot", {})[sid] = status
         node.setdefault("checks", {})[sid] = status
-        node["coverage"] = sum(
-            1 for k, v in node["checks"].items() if _ok(k, v)
-        )
         node["seen"] = now_iso()
-        changed = True
-        logger.info("byparr probe %s -> %s", sid, status)
-    if changed:
-        _write(NODES, pool)
+        logger.info("byparr probe %s via %s -> %s", sid, node["label"], status)
+    node["coverage"] = sum(
+        1 for k, v in (node.get("checks") or {}).items() if _ok(k, v)
+    )
+
+
+async def probe_bot_services(
+    pool: list[dict], routing: dict, label: str | None = None
+) -> None:
+    """Validate bot-protected services once per refresh via Byparr."""
+    by_label = {n["label"]: n for n in pool}
+    node = by_label.get(label) if label else None
+    if node is None:
+        for sid in BOT_SERVICES:
+            active = ((routing.get("services") or {}).get(sid) or {}).get("active")
+            if active in by_label:
+                node = by_label[active]
+                break
+    if node is None and pool:
+        node = max(pool, key=lambda n: n.get("coverage", 0))
+    if node is None:
+        return
+    await asyncio.to_thread(probe_bot_node, node, routing)
+    _write(NODES, pool)
 
 
 async def full_refresh(reason: str = "schedule") -> dict:
@@ -1033,6 +1071,8 @@ def refresh_node(label: str) -> dict:
     os.makedirs(node_dir, exist_ok=True)
     report = _run_bench([node], node_dir, 8)
     pool = _apply_report(pool, report.get("results", []))
+    node = next((n for n in pool if n["label"] == label), node)
+    probe_bot_node(node, load_routing())
     _write(NODES, pool)
     reconcile(pool, bench.load_settings())
     updated = next((n for n in pool if n["label"] == label), node)
@@ -1083,8 +1123,8 @@ def routing_payload() -> dict:
             "lon": geo.get("lon"),
             "coverage": node.get("coverage", 0),
             "speed": node.get("speed"),
-            "online": _ok(sid, checks.get(sid)),
-            "services": {k: _ok(k, v) for k, v in checks.items()},
+            "online": _service_ok(node, sid),
+            "services": {k: _service_ok(node, k) for k in checks},
         }
 
     services = []
