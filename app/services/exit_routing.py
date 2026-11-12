@@ -678,13 +678,6 @@ async def _push_hysteria_routing(routing: dict) -> bool:
             f"{HY2_OUTBOUND}(suffix:{domain})" for domain in domains
         ]
         + ["direct(all)"],
-        "outbounds": [
-            {
-                "name": HY2_OUTBOUND,
-                "type": "socks5",
-                "socks5": {"addr": f"127.0.0.1:{HY2_SOCKS_PORT}"},
-            }
-        ],
     }
     ok = False
     for node in list(nyawitnode.nodes.values()):
@@ -694,6 +687,20 @@ async def _push_hysteria_routing(routing: dict) -> bool:
             )
             config = yaml.safe_load(raw) or {}
             config["acl"] = acl
+            # outbounds is a top-level server key, not part of acl
+            outbounds = [
+                o
+                for o in config.get("outbounds") or []
+                if o.get("name") != HY2_OUTBOUND
+            ]
+            outbounds.append(
+                {
+                    "name": HY2_OUTBOUND,
+                    "type": "socks5",
+                    "socks5": {"addr": f"127.0.0.1:{HY2_SOCKS_PORT}"},
+                }
+            )
+            config["outbounds"] = outbounds
             await asyncio.wait_for(
                 node.restart_backend(
                     name="hysteria2",
