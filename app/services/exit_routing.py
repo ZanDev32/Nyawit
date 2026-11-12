@@ -709,6 +709,7 @@ async def _push_hysteria_routing(routing: dict) -> bool:
     return ok
 
 
+async def _push_config(config: dict) -> bool:
     if not nyawitnode.nodes:
         logger.warning("no marznode connected; routing not applied")
         return False
