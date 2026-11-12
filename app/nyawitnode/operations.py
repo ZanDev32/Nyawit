@@ -15,13 +15,28 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-async def resync_users(node_id: int | None = None) -> int:
-    """Re-add DB users to the running node.
+async def resync_users(
+    node_id: int | None = None, attempts: int = 6, delay: float = 5.0
+) -> int:
+    """Re-add DB users to the running node, retrying while it boots.
 
     Xray holds inbound users in memory only, so any backend restart (panel
     deploy, routing push, crash recovery) silently drops every account until
-    the next user edit. Call this after a restart and at panel startup.
+    the next user edit. Right after a node start its gRPC/API may still be
+    coming up, hence the retries.
     """
+    for attempt in range(1, attempts + 1):
+        pushed = await _resync_once(node_id)
+        if pushed:
+            logger.info("resynced %s user/node pairs", pushed)
+            return pushed
+        if attempt < attempts:
+            logger.info("no users resynced (attempt %s), retrying", attempt)
+            await asyncio.sleep(delay)
+    return 0
+
+
+async def _resync_once(node_id: int | None = None) -> int:
     pushed = 0
     with GetDB() as db:
         users = crud.get_users(db=db)
@@ -43,8 +58,6 @@ async def resync_users(node_id: int | None = None) -> int:
                     logger.warning(
                         "user resync failed for %s: %s", db_user.username, exc
                     )
-    if pushed:
-        logger.info("resynced %s user/node pairs", pushed)
     return pushed
 
 
