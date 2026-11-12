@@ -30,6 +30,8 @@ import time
 import urllib.request
 from datetime import datetime, timezone
 
+import yaml
+
 from app import nyawitnode
 from app.services import exit_bench as bench
 
@@ -50,8 +52,13 @@ TOOL = bench.TOOL
 XRAY = bench.XRAY
 
 CONFIG_FORMAT_JSON = 1
+CONFIG_FORMAT_YAML = 2
 PROBE_PORT = 20000
 BOT_SERVICES = {"claude", "copilot"}
+# local socks listener the hysteria2 backend dials through for exit routing
+HY2_SOCKS_TAG = "hy2-socks"
+HY2_SOCKS_PORT = 1082
+HY2_OUTBOUND = "exit"
 BOT_PROBE_TIMEOUT = 200
 PROBE_CONFIG = os.path.join(DIR, "probe-xray.json")
 _PROBE_PROC = None
@@ -618,6 +625,20 @@ def build_config(config: dict, pool: list[dict], routing: dict) -> dict:
             "sniffing",
             {"enabled": True, "destOverride": ["http", "tls", "quic"]},
         )
+    # hysteria2 has no routing of its own: its ACL dials this listener and the
+    # domain rules above decide direct vs exit.
+    config["inbounds"] = [
+        i for i in config.get("inbounds", []) if i.get("tag") != HY2_SOCKS_TAG
+    ] + [
+        {
+            "tag": HY2_SOCKS_TAG,
+            "listen": "127.0.0.1",
+            "port": HY2_SOCKS_PORT,
+            "protocol": "socks",
+            "settings": {"auth": "noauth", "udp": True},
+            "sniffing": {"enabled": True, "destOverride": ["http", "tls", "quic"]},
+        }
+    ]
     config["outbounds"] = outbounds
     seen = set()
     merged = []
@@ -631,7 +652,63 @@ def build_config(config: dict, pool: list[dict], routing: dict) -> dict:
     return config
 
 
-async def _push_config(config: dict) -> bool:
+async def _push_hysteria_routing(routing: dict) -> bool:
+    """Give hysteria2 the same per-service exit routing as xray.
+
+    Hysteria has no routing of its own; its ACL can only pick an outbound per
+    domain, so exit-routed domains are dialed through the local xray socks
+    listener and everything else stays direct.
+    """
+    if not nyawitnode.nodes:
+        return False
+    domains = []
+    for svc in load_services():
+        sid = svc["id"]
+        state = routing["services"].get(sid) or {}
+        if get_mode(routing, sid) != "oversee" or not state.get("active"):
+            continue
+        for domain in svc["domains"]:
+            if domain not in domains:
+                domains.append(domain)
+    if not domains:
+        logger.info("hysteria acl skipped: no exit-routed services")
+        return False
+    acl = {
+        "inline": [
+            f"{HY2_OUTBOUND}(suffix:{domain})" for domain in domains
+        ]
+        + ["direct(all)"],
+        "outbounds": [
+            {
+                "name": HY2_OUTBOUND,
+                "type": "socks5",
+                "socks5": {"addr": f"127.0.0.1:{HY2_SOCKS_PORT}"},
+            }
+        ],
+    }
+    ok = False
+    for node in list(nyawitnode.nodes.values()):
+        try:
+            raw, fmt = await asyncio.wait_for(
+                node.get_backend_config("hysteria2"), 10
+            )
+            config = yaml.safe_load(raw) or {}
+            config["acl"] = acl
+            await asyncio.wait_for(
+                node.restart_backend(
+                    name="hysteria2",
+                    config=yaml.safe_dump(config, sort_keys=False),
+                    config_format=int(fmt or CONFIG_FORMAT_YAML),
+                ),
+                15,
+            )
+            ok = True
+            logger.info("hysteria acl applied: %d domains", len(domains))
+        except Exception as exc:
+            logger.warning("hysteria acl push failed: %s", exc)
+    return ok
+
+
     if not nyawitnode.nodes:
         logger.warning("no marznode connected; routing not applied")
         return False
@@ -743,6 +820,7 @@ async def apply_routing(pool: list[dict], routing: dict) -> bool:
         return False
     # the backend restart wiped the in-memory inbound users
     await nyawitnode.operations.resync_users()
+    await _push_hysteria_routing(routing)
     routing["config_hash"] = digest
     routing["applied"] = now_iso()
     _write(ROUTING, routing)
