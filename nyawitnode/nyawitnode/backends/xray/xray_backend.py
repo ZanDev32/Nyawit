@@ -22,6 +22,9 @@ from nyawitnode.utils.network import find_free_port
 
 logger = logging.getLogger(__name__)
 
+ADD_USER_ATTEMPTS = 10
+ADD_USER_RETRY_DELAY = 1.5
+
 
 class XrayBackend(VPNBackend):
     backend_type = "xray"
@@ -128,12 +131,21 @@ class XrayBackend(VPNBackend):
             flow=flow,
         )
 
-        try:
-            await self._api.add_inbound_user(inbound.tag, user_account)
-        except (EmailExistsError, TagNotFoundError):
-            raise
-        except OSError:
-            logger.warning("user addition requested when xray api is down")
+        # the xray API comes up a moment after the process; a user added in
+        # that window would be silently lost, so wait for it
+        for attempt in range(1, ADD_USER_ATTEMPTS + 1):
+            try:
+                await self._api.add_inbound_user(inbound.tag, user_account)
+                return
+            except (EmailExistsError, TagNotFoundError):
+                raise
+            except OSError:
+                if attempt == ADD_USER_ATTEMPTS:
+                    logger.warning(
+                        "user addition requested when xray api is down"
+                    )
+                    return
+                await asyncio.sleep(ADD_USER_RETRY_DELAY)
 
     async def remove_user(self, user: User, inbound: Inbound):
         email = f"{user.id}.{user.username}"
