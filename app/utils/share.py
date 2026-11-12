@@ -135,10 +135,38 @@ def generate_subscription(
 
     subscription_handler.add_proxies(configs)
     config = subscription_handler.render(sort=True, shuffle=shuffle)
+    config = _enable_tcp_fast_open(config, config_format)
 
     return (
         config if not as_base64 else base64.b64encode(config.encode()).decode()
     )
+
+def _enable_tcp_fast_open(config: str, config_format: str) -> str:
+    """Ask the client to use TFO on vless, matching the server's sockopt.
+
+    The server inbound sets sockopt.tcpFastOpen; neither v2share handler
+    copies it into the client profile, and without the client cookie TFO
+    saves nothing.
+    """
+    if config_format not in ("sing-box", "xray"):
+        return config
+    try:
+        data = json.loads(config)
+    except Exception:
+        return config
+    outbounds = data.get("outbounds")
+    if not isinstance(outbounds, list):
+        return config
+    changed = False
+    for outbound in outbounds:
+        if config_format == "sing-box" and outbound.get("type") == "vless":
+            outbound["tcp_fast_open"] = True
+            changed = True
+        elif config_format == "xray" and outbound.get("protocol") == "vless":
+            stream = outbound.setdefault("streamSettings", {})
+            stream.setdefault("sockopt", {})["tcpFastOpen"] = True
+            changed = True
+    return json.dumps(data, indent=2) if changed else config
 
 
 def format_time_left(seconds_left: int) -> str:
