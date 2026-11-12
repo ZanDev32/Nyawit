@@ -28,6 +28,8 @@ services:
       dockerfile: Dockerfile
     image: nyawitvpn/nyawitnode:singbox-1.14.4
     restart: always
+    sysctls:
+      net.ipv4.tcp_fastopen: 3
     ports:
       - "443:443"
       - "443:443/udp"

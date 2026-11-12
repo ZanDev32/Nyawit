@@ -625,6 +625,11 @@ def build_config(config: dict, pool: list[dict], routing: dict) -> dict:
             "sniffing",
             {"enabled": True, "destOverride": ["http", "tls", "quic"]},
         )
+        if inbound.get("protocol") == "vless":
+            # saves one RTT per connection where both ends support TFO;
+            # v2share copies sockopt into the client subscription
+            stream = inbound.setdefault("streamSettings", {})
+            stream.setdefault("sockopt", {})["tcpFastOpen"] = True
     # hysteria2 has no routing of its own: its ACL dials this listener and the
     # domain rules above decide direct vs exit.
     config["inbounds"] = [
