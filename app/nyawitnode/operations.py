@@ -1,8 +1,10 @@
 import asyncio
+import logging
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
 from app import nyawitnode
+from app.db import GetDB, crud
 from .grpcio import MarzNodeGRPCIO
 from .grpclib import MarzNodeGRPCLIB
 from ..models.node import NodeConnectionBackend
@@ -10,6 +12,40 @@ from ..models.user import User
 
 if TYPE_CHECKING:
     from app.db import User as DBUser
+
+logger = logging.getLogger(__name__)
+
+async def resync_users(node_id: int | None = None) -> int:
+    """Re-add DB users to the running node.
+
+    Xray holds inbound users in memory only, so any backend restart (panel
+    deploy, routing push, crash recovery) silently drops every account until
+    the next user edit. Call this after a restart and at panel startup.
+    """
+    pushed = 0
+    with GetDB() as db:
+        users = crud.get_users(db=db)
+        for db_user in users:
+            tags_by_node = defaultdict(list)
+            for inb in db_user.inbounds:
+                if node_id is None or inb.node_id == node_id:
+                    tags_by_node[inb.node_id].append(inb.tag)
+            for nid, tags in tags_by_node.items():
+                node = nyawitnode.nodes.get(nid)
+                if node is None or not tags:
+                    continue
+                try:
+                    await node.update_user(
+                        user=User.model_validate(db_user), inbounds=tags
+                    )
+                    pushed += 1
+                except Exception as exc:
+                    logger.warning(
+                        "user resync failed for %s: %s", db_user.username, exc
+                    )
+    if pushed:
+        logger.info("resynced %s user/node pairs", pushed)
+    return pushed
 
 
 def update_user(

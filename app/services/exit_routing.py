@@ -110,7 +110,12 @@ SERVICES = [
     {
         "id": "claude",
         "name": "Claude",
-        "domains": ["claude.ai", "anthropic.com", "claudeusercontent.com"],
+        "domains": [
+            "claude.ai",
+            "claude.com",
+            "anthropic.com",
+            "claudeusercontent.com",
+        ],
     },
     {
         "id": "gemini",
@@ -614,7 +619,15 @@ def build_config(config: dict, pool: list[dict], routing: dict) -> dict:
             {"enabled": True, "destOverride": ["http", "tls", "quic"]},
         )
     config["outbounds"] = outbounds
-    config.setdefault("routing", {})["rules"] = rules + old_rules
+    seen = set()
+    merged = []
+    for rule in rules + old_rules:
+        key = json.dumps(rule, sort_keys=True)
+        if key in seen:
+            continue
+        seen.add(key)
+        merged.append(rule)
+    config.setdefault("routing", {})["rules"] = merged
     return config
 
 
@@ -728,6 +741,8 @@ async def apply_routing(pool: list[dict], routing: dict) -> bool:
         pass
     if not await _push_config(patched):
         return False
+    # the backend restart wiped the in-memory inbound users
+    await nyawitnode.operations.resync_users()
     routing["config_hash"] = digest
     routing["applied"] = now_iso()
     _write(ROUTING, routing)

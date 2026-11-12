@@ -32,7 +32,7 @@ RUN ARCH="$(uname -m)" && \
     esac && \
     TMP_DIR="$(mktemp -d)" && \
     ZIP_FILE="${TMP_DIR}/Xray-linux-${MACHINE}.zip" && \
-    curl -fsSL -o "$ZIP_FILE" "https://github.com/XTLS/Xray-core/releases/download/v25.2.21/Xray-linux-${MACHINE}.zip" && \
+    curl -fsSL -o "$ZIP_FILE" "https://github.com/XTLS/Xray-core/releases/download/v26.3.27/Xray-linux-${MACHINE}.zip" && \
     unzip -q "$ZIP_FILE" -d "$TMP_DIR" && \
     install -m 755 "${TMP_DIR}/xray" /usr/local/bin/xray && \
     install -d /usr/local/share/xray/ && \
