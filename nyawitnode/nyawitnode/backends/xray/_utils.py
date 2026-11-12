@@ -30,8 +30,19 @@ def get_x25519(xray_path: str, private_key: str = None) -> Dict[str, str] | None
     if private_key:
         cmd.extend(["-i", private_key])
     output = subprocess.check_output(cmd, stderr=subprocess.STDOUT).decode("utf-8")
-    match = re.match(r"Private key: (.+)\nPublic key: (.+)", output)
-    if match:
-        private, public = match.groups()
+
+    def field(*labels):
+        for label in labels:
+            found = re.search(
+                rf"^{re.escape(label)}:\s*(\S+)", output, re.MULTILINE
+            )
+            if found:
+                return found.group(1)
+        return None
+
+    # xray >= 25.9 prints "PrivateKey"/"Password (PublicKey)"
+    private = field("Private key", "PrivateKey")
+    public = field("Public key", "Password (PublicKey)")
+    if private and public:
         return {"private_key": private, "public_key": public}
     return None
