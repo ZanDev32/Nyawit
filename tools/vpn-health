@@ -1,0 +1,152 @@
+#!/usr/bin/env bash
+# vpn-health — prove the node actually serves users.
+#
+# Run on the VPN host. It answers "is the node broken, or is the client/country
+# path broken?"  Every check is local: it proves the server side, not what the
+# GFW does to a given ISP.  Background and triage: docs/ops-node.md.
+#
+#   vpn-health          all checks
+#   vpn-health quick    skip the end-to-end user tunnel
+#
+# Exit codes: 0 all pass, 1 a hard check failed, 2 usage error.
+set -uo pipefail
+
+NODE=compose-generate-primary-application-3vhqem-nyawitnode-1
+PANEL=compose-generate-primary-application-3vhqem-marzneshin-1
+CFG=/var/lib/nyawitnode/xray_config.json
+XRAY=${XRAY:-$HOME/tools/bin/xray}
+PANEL_URL=http://127.0.0.1:8000
+PUBLIC_HOST=${PUBLIC_HOST:-nyawitvpn.tech}
+
+QUICK=${1:-}
+[ -n "$QUICK" ] && [ "$QUICK" != quick ] && { echo "usage: vpn-health [quick]" >&2; exit 2; }
+
+rc=0
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+
+printf '# %s  %s\n' "$(date -Is)" "$(hostname)"
+
+ok()   { printf 'PASS  %-22s %s\n' "$1" "${2-}"; }
+bad()  { printf 'FAIL  %-22s %s\n' "$1" "${2-}"; rc=1; }
+warn() { printf 'WARN  %-22s %s\n' "$1" "${2-}"; }
+
+# --- 1. processes -----------------------------------------------------------
+if docker ps --format '{{.Names}}' | grep -qx "$NODE"; then
+  procs=$(docker exec "$NODE" sh -c 'ps ax | grep -cE "xray run|hysteria server"' 2>/dev/null)
+  [ "${procs:-0}" -ge 2 ] && ok "node processes" "xray + hysteria" \
+                          || bad "node processes" "only ${procs} of 2 running"
+else
+  bad "node container" "not running"
+fi
+
+# --- 2. listeners -----------------------------------------------------------
+miss=""
+for spec in "0.0.0.0:443 tcp" "0.0.0.0:1080 tcp" "0.0.0.0:443 udp"; do
+  set -- $spec
+  ss -ln"${2:0:1}" 2>/dev/null | grep -q " $1 " || miss="$miss ${1}/${2}"
+done
+[ -z "$miss" ] && ok "listeners" "443 tcp+udp, 1080 tcp" || bad "listeners" "missing:$miss"
+
+# --- 3. REALITY fallback (unauthenticated probe must land on the dest site) --
+sni=$(python3 - "$CFG" <<'PY'
+import json,sys
+c=json.load(open(sys.argv[1]))
+for i in c["inbounds"]:
+    rs=(i.get("streamSettings") or {}).get("realitySettings") or {}
+    if rs.get("serverNames"):
+        print(rs["serverNames"][-1]); break
+PY
+)
+subj=$(timeout 10 openssl s_client -connect 127.0.0.1:443 -servername "${sni:-www.deepl.com}" </dev/null 2>/dev/null \
+       | openssl x509 -noout -subject 2>/dev/null | sed 's/^subject=//')
+case "$subj" in
+  *"${sni:-www.deepl.com}"*) ok "reality fallback" "$subj" ;;
+  *) bad "reality fallback" "got '${subj:-none}' for sni ${sni:-?}" ;;
+esac
+
+# --- 4. exit pool -----------------------------------------------------------
+python3 - "$CFG" <<'PY' >"$TMP/exits"
+import json,socket,time,concurrent.futures as cf,sys
+c=json.load(open(sys.argv[1]))
+ex=[o for o in c.get("outbounds",[]) if o.get("protocol")=="shadowsocks"]
+def probe(o):
+    s=o["settings"]["servers"][0]
+    for _ in range(2):
+        try:
+            socket.create_connection((s["address"],s["port"]),timeout=4).close(); return True,s["address"],s["port"]
+        except Exception:
+            time.sleep(1)
+    return False,s["address"],s["port"]
+with cf.ThreadPoolExecutor(16) as p:
+    res=list(p.map(probe,ex))
+dead=[f"{a}:{p}" for ok,a,p in res if not ok]
+print(len(res),len(dead)," ".join(dead))
+PY
+read -r total deadn deadlist <"$TMP/exits"
+if [ "${deadn:-0}" -eq 0 ]; then ok "exit pool" "$total reachable"
+else warn "exit pool" "$deadn/$total dead: $deadlist"; fi
+
+# --- 5. end-to-end: real subscription -> REALITY -> egress ------------------
+if [ "$QUICK" != quick ]; then
+  creds=$(docker exec "$PANEL" python3 -c '
+import sqlite3
+c=sqlite3.connect("/var/lib/marzneshin/db.sqlite3")
+r=c.execute("""select u.username,u.key from users u
+ join users_services us on us.user_id=u.id
+ where us.service_id=1 and u.enabled=1 and u.activated=1 and u.removed=0
+   and u.username is not null limit 1""").fetchone()
+print(*r)' 2>/dev/null)
+  if [ -z "$creds" ]; then
+    warn "subscription" "no active VLESS user to test with"
+  else
+    set -- $creds
+    link=$(docker exec "$PANEL" sh -c "curl -s -m 8 $PANEL_URL/sub/$1/$2 | base64 -d" 2>/dev/null | grep -m1 '^vless://')
+    if [ -z "$link" ]; then
+      bad "subscription" "no vless:// link for $1"
+    else
+      ok "subscription" "link served for $1"
+      uuid=$(printf '%s' "$link" | sed -n 's|^vless://\([^@]*\)@.*|\1|p')
+      pbk=$(printf '%s' "$link"  | sed -n 's/.*[?&]pbk=\([^&#]*\).*/\1/p')
+      snil=$(printf '%s' "$link" | sed -n 's/.*[?&]sni=\([^&#]*\).*/\1/p')
+      port=$(printf '%s' "$link" | sed -n 's|^vless://[^@]*@[^:]*:\([0-9]*\).*|\1|p')
+      python3 - "$uuid" "$pbk" "${snil:-$sni}" "${port:-443}" "$TMP/c.json" <<'PY'
+import json,sys
+u,p,sni,port,out=sys.argv[1:6]
+json.dump({"log":{"loglevel":"warning"},
+ "inbounds":[{"listen":"127.0.0.1","port":18999,"protocol":"socks","settings":{"udp":False}}],
+ "outbounds":[{"protocol":"vless","settings":{"vnext":[{"address":"127.0.0.1","port":int(port),
+   "users":[{"id":u,"encryption":"none","flow":"xtls-rprx-vision"}]}]},
+  "streamSettings":{"network":"tcp","security":"reality","realitySettings":{
+   "serverName":sni,"fingerprint":"chrome","publicKey":p,"shortId":""}}}]},open(out,"w"))
+PY
+      "$XRAY" run -c "$TMP/c.json" >"$TMP/client.log" 2>&1 &
+      cpid=$!
+      for _ in 1 2 3 4 5 6; do sleep 0.5; ss -lnt 2>/dev/null | grep -q 18999 && break; done
+      code=$(curl -s --socks5-hostname 127.0.0.1:18999 -o /dev/null -m 15 \
+                  -w '%{http_code}' https://www.gstatic.com/generate_204 2>/dev/null)
+      [ "$code" = 204 ] && ok "tunnel egress" "gstatic 204" \
+                        || bad "tunnel egress" "gstatic ${code:-000} (client log in $TMP)"
+      ai=$(curl -s --socks5-hostname 127.0.0.1:18999 -o /dev/null -m 20 \
+                  -w '%{http_code}' https://chatgpt.com/ 2>/dev/null)
+      [ "$ai" = 200 ] && ok "ai routing" "chatgpt 200 via pinned exit" \
+                      || warn "ai routing" "chatgpt ${ai:-000} (exit or region)"
+      kill $cpid 2>/dev/null; wait $cpid 2>/dev/null
+    fi
+  fi
+fi
+
+# --- 6. panel ---------------------------------------------------------------
+pcode=$(curl -s -o /dev/null -m 8 -w '%{http_code}' "https://$PUBLIC_HOST/" 2>/dev/null)
+[ "$pcode" = 200 ] && ok "panel" "$PUBLIC_HOST 200" || bad "panel" "$PUBLIC_HOST ${pcode:-000}"
+
+# --- 7. access log ----------------------------------------------------------
+# Logging is intentional here (owner's call). Guard disk and rotation instead.
+asz=$(docker exec "$NODE" stat -c %s /var/lib/nyawitnode/access.log 2>/dev/null || echo 0)
+mb=$(( ${asz:-0} / 1024 / 1024 ))
+if   [ "$mb" -ge 500 ]; then bad  "access log" "${mb} MB — truncate, disk risk"
+elif [ "$mb" -ge 50  ]; then warn "access log" "${mb} MB — rotate soon"
+else                         ok   "access log" "${mb} MB, growing"
+fi
+
+exit $rc

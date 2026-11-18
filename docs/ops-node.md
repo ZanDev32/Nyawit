@@ -1,0 +1,111 @@
+# Node operations
+
+Everything here is about the running `nyawitnode` backend, not the panel code.
+Pair it with `docs/exit-bench.md` (exit benchmarking) and `docs/split-tunnel.md`
+(China/DNS split).
+
+## Runtime
+
+| Item | Value |
+|---|---|
+| Container | `compose-generate-primary-application-3vhqem-nyawitnode-1` |
+| Image | `nyawitvpn/nyawitnode:singbox-1.14.4` (marznode fork, `python3 nyawitnode.py`) |
+| Processes | Xray + Hysteria 2. The `singbox` tag is historical; no sing-box process runs today |
+| Config dir | `/var/lib/nyawitnode` (bind mount, same path on host) |
+| Ports | 443/tcp+udp, 1080/tcp+udp |
+
+`xray_config.json` holds inbounds, exits and routing. `hysteria_config.yaml` holds
+the Hy2 listener, auth command and ACL. Xray is started with `-config stdin:` from
+an in-memory object built at boot from that file, so **edits to the file take
+effect only after a node restart**; the panel also fetches the live config over
+gRPC, patches `routing`, pushes it back and re-saves it.
+
+## Restarts drop every VLESS user
+
+The Xray inbound carries zero static `clients` — accounts are added through the
+gRPC API and live in node memory only. Any backend restart (panel deploy, routing
+push, crash recovery, `docker restart`) loses them until
+`app/nyawitnode/operations.py:resync_users` runs, which happens on panel startup
+and after a routing push (six attempts, 5 s apart).
+
+Symptom: every VLESS client is rejected within ~15 ms while Hysteria2 keeps
+working — Hy2 authenticates through `marznode-hysteria-auth`, a different path, so
+"Hy2 is fine" does not mean the node is fine.
+
+Recovery: push routing from the panel, or restart the panel container so
+`nodes_startup()` resyncs.
+
+## REALITY
+
+One inbound on 443, `flow xtls-rprx-vision`, `fp chrome`, empty `shortId`, and a
+**borrowed** `dest` (`www.deepl.com:443`). Unauthenticated probers are relayed to
+the real dest and receive its genuine certificate — that is REALITY working, not a
+misconfiguration.
+
+`nyawitvpn.tech` is Cloudflare-proxied, so it cannot serve as `dest` without a
+DNS-only hostname terminating TLS on this box. Switching to a self-hosted dest
+("steal yourself") is an all-or-nothing change: `serverNames` and every issued
+subscription link carry the SNI.
+
+## Exit routing
+
+Eleven Shadowsocks exits, resolved per service by `app/services/exit_routing.py`
+and pushed to both backends:
+
+- Xray gets `outbounds` plus `routing.rules`.
+- Hysteria2 gets an `acl` whose `exit` outbound dials the `hy2-socks` inbound on
+  `127.0.0.1:1082`, so Hy2 traffic re-enters Xray and hits the same rules.
+
+Never hand-edit the Hy2 ACL: it is generated from the same rule set, and a manual
+edit is overwritten on the next push while the two protocols silently drift.
+
+Modes per service: `oversee` (panel may move the service to a backup exit when the
+active one fails) and `current` (machine exit). Services in `oversee` change exit
+IP on failure, which is exactly the pattern AI platforms score as account takeover;
+treat an exit switch as an incident.
+
+Known concentration risk: most of the backup pool sits in one `/24` behind two
+provider passwords, so a single subnet block removes half the fallbacks.
+
+## Access logging
+
+`log.access` is enabled deliberately and writes every connection — client IP,
+username, destination domain — to `/var/lib/nyawitnode/access.log`. It grows with
+traffic, so keep it bounded (`vpn-health` warns at 50 MB, fails at 500 MB). Truncate
+in place:
+
+```bash
+docker exec <node> sh -c ': > /var/lib/nyawitnode/access.log'
+```
+
+`loglevel` cannot be `none` or `error`: `backends/xray/_runner.py` forces it back
+to `warning`, and the panel reads the process stream.
+
+## Health check
+
+`tools/vpn-health` (linked as `~/tools/bin/vpn-health`) runs nine local checks in
+about two seconds: node processes, 443/1080 listeners, REALITY fallback
+certificate, all exits reachable, a real subscription → tunnel → `gstatic` 204 +
+`chatgpt.com` 200, panel, and access-log size. `vpn-health quick` skips the tunnel
+round trip.
+
+A cron entry runs the quick variant every five minutes into
+`~/.vpn-health.log` (capped at 2000 lines). That log is the only history of node
+health, and therefore what dates a block.
+
+## Block triage
+
+Decide *which* block before changing anything. Tier durations come from
+USENIX'23 (180 s triple block) and IMC'20 (port blocks; one IP block lasting over a
+week, with no Tor-style 12 h re-probe).
+
+| Symptom | Tier | Action |
+|---|---|---|
+| Drops and recovers in 2–3 min | 180 s triple block (client IP + server IP + port) | nothing; changing ports does not help. Fix the protocol's outer shell, not the port |
+| ICMP ok, TCP port dead, SSH ok | port block | move the port once from the panel; expect escalation if repeated |
+| ICMP ok, all TCP dead, UDP alive | IP-level TCP drop | do **not** change ports. Move clients to Hysteria2/IPv6 and wait; expect ~a week, not hours |
+| ICMP dead from CN, alive from abroad | same as above (ICMP may be filtered separately) | as above |
+| dead everywhere | server/host problem | `docker ps`, provider status page |
+
+Never rotate ports repeatedly on one IP: 2022 GFW Report data shows port blocks
+escalating to whole-IP blocks.
