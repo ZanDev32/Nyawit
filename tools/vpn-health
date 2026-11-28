@@ -58,11 +58,29 @@ for i in c["inbounds"]:
         print(rs["serverNames"][-1]); break
 PY
 )
-subj=$(timeout 10 openssl s_client -connect 127.0.0.1:443 -servername "${sni:-www.deepl.com}" </dev/null 2>/dev/null \
-       | openssl x509 -noout -subject 2>/dev/null | sed 's/^subject=//')
-case "$subj" in
-  *"${sni:-www.deepl.com}"*) ok "reality fallback" "$subj" ;;
-  *) bad "reality fallback" "got '${subj:-none}' for sni ${sni:-?}" ;;
+cert=$(timeout 10 openssl s_client -connect 127.0.0.1:443 -servername "${sni:-127.0.0.1}" </dev/null 2>/dev/null \
+       | openssl x509 -noout -subject -ext subjectAltName 2>/dev/null)
+subj=$(printf '%s\n' "$cert" | sed -n 's/^subject=//p')
+san=$(printf '%s\n' "$cert" | grep -o 'DNS:[^,]*' | sed 's/^DNS://' | tr '\n' ' ')
+cover=$(python3 - "$sni" "$san" <<'PY'
+import sys
+sni, names = sys.argv[1], sys.argv[2].split()
+
+def covers(name, pat):
+    if pat == name:
+        return True
+    return (
+        pat.startswith("*.")
+        and name.count(".") == pat.count(".")
+        and name.endswith(pat[1:])
+    )
+
+print("yes" if any(covers(sni, n) for n in names) else "no")
+PY
+)
+case $cover in
+  yes) ok "reality fallback" "$subj covers $sni" ;;
+  *) bad "reality fallback" "cert '${subj:-none}' does not cover sni ${sni:-?}" ;;
 esac
 
 # --- 4. exit pool -----------------------------------------------------------
