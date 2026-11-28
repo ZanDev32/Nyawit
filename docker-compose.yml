@@ -11,6 +11,8 @@ services:
       CUSTOM_TEMPLATES_DIRECTORY: /var/lib/marzneshin/templates
       XRAY_SUBSCRIPTION_TEMPLATE: /app/app/templates/xray.json
       SINGBOX_SUBSCRIPTION_TEMPLATE: /var/lib/marzneshin/templates/sing-box.json
+      HY2_HOP_PORTS: "20000-20009"
+      HY2_HOP_INTERVAL: "30s"
     volumes:
       - /var/lib/marzneshin:/var/lib/marzneshin
 
@@ -33,6 +35,18 @@ services:
     ports:
       - "443:443"
       - "443:443/udp"
+      # Hysteria2 port hopping: every host port below DNATs to the single
+      # :443/udp listener. Keep in sync with HY2_HOP_PORTS above.
+      - "20000:443/udp"
+      - "20001:443/udp"
+      - "20002:443/udp"
+      - "20003:443/udp"
+      - "20004:443/udp"
+      - "20005:443/udp"
+      - "20006:443/udp"
+      - "20007:443/udp"
+      - "20008:443/udp"
+      - "20009:443/udp"
       - "1080:1080"
       - "1080:1080/udp"
     command:

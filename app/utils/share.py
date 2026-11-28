@@ -32,6 +32,8 @@ from app.config.env import (
     SINGBOX_SUBSCRIPTION_TEMPLATE,
     CLASH_SUBSCRIPTION_TEMPLATE,
     SUBSCRIPTION_PAGE_TEMPLATE,
+    HY2_HOP_PORTS,
+    HY2_HOP_INTERVAL,
 )
 from app.db import GetDB
 from app.db.crud import get_hosts_for_user
@@ -136,6 +138,7 @@ def generate_subscription(
     subscription_handler.add_proxies(configs)
     config = subscription_handler.render(sort=True, shuffle=shuffle)
     config = _enable_tcp_fast_open(config, config_format)
+    config = _apply_hysteria2_port_hopping(config, config_format)
 
     return (
         config if not as_base64 else base64.b64encode(config.encode()).decode()
@@ -166,6 +169,41 @@ def _enable_tcp_fast_open(config: str, config_format: str) -> str:
             stream = outbound.setdefault("streamSettings", {})
             stream.setdefault("sockopt", {})["tcpFastOpen"] = True
             changed = True
+    return json.dumps(data, indent=2) if changed else config
+
+
+def _apply_hysteria2_port_hopping(config: str, config_format: str) -> str:
+    """Point Hysteria2 outbounds at the node's UDP hop range.
+
+    Carriers throttle or block one UDP port; the node publishes several host
+    ports that DNAT onto the same :443/udp listener, so the client only has to
+    hop between them. sing-box conflicts `server_ports` with `server_port`,
+    hence the removal. Clash has no Hysteria2 support and plain links cannot
+    carry a range, so both stay on :443.
+    """
+    if config_format != "sing-box" or not HY2_HOP_PORTS:
+        return config
+    start, _, end = HY2_HOP_PORTS.partition("-")
+    try:
+        first, last = int(start), int(end or start)
+    except ValueError:
+        return config
+    if last < first:
+        first, last = last, first
+    try:
+        data = json.loads(config)
+    except Exception:
+        return config
+    changed = False
+    for outbound in data.get("outbounds", []):
+        if outbound.get("type") != "hysteria2":
+            continue
+        if outbound.get("server_port") not in (None, 443):
+            continue
+        outbound.pop("server_port", None)
+        outbound["server_ports"] = [f"{first}:{last}"]
+        outbound["hop_interval"] = HY2_HOP_INTERVAL
+        changed = True
     return json.dumps(data, indent=2) if changed else config
 
 

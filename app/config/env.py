@@ -123,3 +123,9 @@ TASKS_RESET_USER_DATA_USAGE = config(
 EXIT_BENCH_REPORT = config(
     "EXIT_BENCH_REPORT", default="/var/lib/marzneshin/exit-bench/latest.json"
 )
+
+# Hysteria2 UDP port hopping: the node publishes this host-port range onto its
+# single :443/udp listener (see docker-compose.yml), clients hop between them.
+# Empty disables hopping and keeps the plain :443 link.
+HY2_HOP_PORTS = config("HY2_HOP_PORTS", default="").strip()
+HY2_HOP_INTERVAL = config("HY2_HOP_INTERVAL", default="30s")
