@@ -11,6 +11,9 @@ services:
       CUSTOM_TEMPLATES_DIRECTORY: /var/lib/nyawit/templates
       XRAY_SUBSCRIPTION_TEMPLATE: /app/app/templates/xray.json
       SINGBOX_SUBSCRIPTION_TEMPLATE: /var/lib/nyawit/templates/sing-box.json
+      # Dokploy's encrypted env still carries the pre-rename path; setting it
+      # here (compose environment beats env_file) keeps the DB on the new dir.
+      SQLALCHEMY_DATABASE_URL: sqlite:////var/lib/nyawit/db.sqlite3
       HY2_HOP_PORTS: "20000-20009"
       HY2_HOP_INTERVAL: "30s"
     volumes:
