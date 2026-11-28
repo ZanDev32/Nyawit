@@ -47,6 +47,27 @@ DNS-only hostname terminating TLS on this box. Switching to a self-hosted dest
 ("steal yourself") is an all-or-nothing change: `serverNames` and every issued
 subscription link carry the SNI.
 
+## Hysteria2 TLS
+
+Hy2 serves the Let's Encrypt certificate Traefik already holds for
+`nyawitvpn.tech` (`/etc/dokploy/traefik/dynamic/acme.json`), copied to
+`/var/lib/nyawitnode/server.crt|key`. Host rows for Hy2 inbounds carry
+`sni=nyawitvpn.tech` and `allowinsecure=0`, so links look like
+`hysteria2://…@202.73.4.145:443?sni=nyawitvpn.tech` — trusted chain, nothing to
+accept blindly.
+
+Why it matters: clients (Hiddify 5.x, sing-box) refuse TLS in insecure mode
+without a pinned certificate and warn "This proxy is not secure". Their link
+parsers also drop `pinSHA256`, so pinning the old self-signed cert is not an
+option — the certificate must verify against the public roots.
+
+`tools/hy2-cert` owns this end to end: it extracts the cert from the ACME store
+(root-owned, via a throwaway container), installs it, fixes the host rows, and
+restarts **only** hysteria2 through the panel (xray untouched, so no VLESS
+resync is needed). Cron runs it daily so the ~30-day LE renewal is picked up
+automatically; `hy2-cert status` prints installed vs ACME fingerprints. The
+previous self-signed pair is kept as `server.crt.selfsigned` / `.selfsigned.key`.
+
 ## Exit routing
 
 Eleven Shadowsocks exits, resolved per service by `app/services/exit_routing.py`

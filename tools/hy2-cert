@@ -1,0 +1,133 @@
+#!/usr/bin/env bash
+# hy2-cert — keep Hysteria2 on a publicly trusted certificate.
+#
+# A self-signed Hy2 endpoint forces `insecure=1`, and clients (Hiddify, sing-box)
+# then show "This proxy is not secure / TLS in insecure mode without a pinned
+# certificate".  Traefik already holds a Let's Encrypt certificate for the panel
+# domain, so mirror it into the node, point the Hy2 hosts at that name, and
+# restart only hysteria2 — xray is untouched, so VLESS users are not dropped.
+#
+#   hy2-cert          sync certificate + host SNI, restart hysteria2 if changed
+#   hy2-cert status   print installed vs ACME certificate, no changes
+#
+# Runs daily from cron. Needs docker access (root-owned ACME store and node
+# bind mount); no sudo. Background: docs/ops-node.md, "Hysteria2 TLS".
+set -euo pipefail
+
+NODE=compose-generate-primary-application-3vhqem-nyawitnode-1
+PANEL=compose-generate-primary-application-3vhqem-marzneshin-1
+ACME=/etc/dokploy/traefik/dynamic
+NODE_DIR=/var/lib/nyawitnode
+DOMAIN=${HY2_DOMAIN:-nyawitvpn.tech}
+RUNTIME_IMAGE=${RUNTIME_IMAGE:-python:3.12-alpine}
+
+MODE=${1:-sync}
+case "$MODE" in
+  sync|status) ;;
+  *) echo "usage: hy2-cert [sync|status]" >&2; exit 2 ;;
+esac
+
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+mkdir -p "$TMP/certs"
+
+cat > "$TMP/extract.py" <<'PY'
+import base64, json, os, sys
+
+domain = os.environ["DOMAIN"]
+store = json.load(open("/acme/acme.json"))
+for resolver in store.values():
+    for entry in resolver.get("Certificates") or []:
+        if entry.get("domain", {}).get("main") == domain:
+            # 0644 is safe here: the parent is a 0700 mktemp dir.
+            for name, field, mode in (
+                ("fullchain.pem", "certificate", 0o644),
+                ("privkey.pem", "key", 0o644),
+            ):
+                with open("/out/" + name, "wb") as f:
+                    f.write(base64.b64decode(entry[field]))
+                os.chmod("/out/" + name, mode)
+            sys.exit(0)
+sys.exit(f"no certificate for {domain} in acme.json")
+PY
+
+docker run --rm \
+  -e DOMAIN="$DOMAIN" \
+  -v "$ACME":/acme:ro \
+  -v "$TMP/extract.py":/extract.py:ro \
+  -v "$TMP/certs":/out \
+  "$RUNTIME_IMAGE" python /extract.py
+
+pub_of_cert=$(openssl x509 -in "$TMP/certs/fullchain.pem" -noout -pubkey \
+              | openssl pkey -pubin -outform DER | sha256sum | cut -d' ' -f1)
+pub_of_key=$(openssl pkey -in "$TMP/certs/privkey.pem" -outform DER -pubout \
+             | sha256sum | cut -d' ' -f1)
+[ "$pub_of_cert" = "$pub_of_key" ] \
+  || { echo "ACME certificate and key do not match" >&2; exit 1; }
+openssl x509 -in "$TMP/certs/fullchain.pem" -noout -checkend 86400 >/dev/null \
+  || { echo "ACME certificate expires within a day" >&2; exit 1; }
+
+acme_fp=$(openssl x509 -in "$TMP/certs/fullchain.pem" -noout -fingerprint -sha256 | cut -d= -f2)
+inst_fp=""
+[ -f "$NODE_DIR/server.crt" ] \
+  && inst_fp=$(openssl x509 -in "$NODE_DIR/server.crt" -noout -fingerprint -sha256 2>/dev/null | cut -d= -f2)
+
+echo "acme  $acme_fp"
+echo "node  ${inst_fp:-missing}"
+if [ "$MODE" = status ]; then
+  [ "$acme_fp" = "$inst_fp" ] || echo "drift: run hy2-cert"
+  exit 0
+fi
+
+changed=0
+if [ "$acme_fp" != "$inst_fp" ]; then
+  docker run --rm \
+    -v "$TMP/certs":/src:ro \
+    -v "$NODE_DIR":/node \
+    "$RUNTIME_IMAGE" sh -c \
+    'cp /src/fullchain.pem /node/server.crt && cp /src/privkey.pem /node/server.key \
+     && chmod 644 /node/server.crt && chmod 600 /node/server.key'
+  echo "installed $DOMAIN certificate into $NODE_DIR"
+  changed=1
+fi
+
+# The panel renders host SNI into every subscription link.  Keep Hy2 hosts on the
+# trusted name with insecure off; a no-op unless someone edited the row.
+docker exec -i "$PANEL" python - "$DOMAIN" <<'PY'
+import sqlite3, sys
+
+domain = sys.argv[1]
+db = sqlite3.connect("/var/lib/marzneshin/db.sqlite3", timeout=15)
+cur = db.execute(
+    "UPDATE hosts SET sni = ?, allowinsecure = 0 "
+    "WHERE inbound_id IN (SELECT id FROM inbounds WHERE protocol = 'Hysteria2') "
+    "AND (sni IS NOT ? OR allowinsecure IS NOT 0)",
+    (domain, domain),
+)
+db.commit()
+print(f"hosts updated: {cur.rowcount}")
+PY
+
+if [ "$changed" -eq 1 ]; then
+  docker exec -i "$PANEL" python - <<'PY'
+import asyncio, sqlite3
+
+from app.nyawitnode.grpcio import MarzNodeGRPCIO
+
+
+async def main():
+    row = sqlite3.connect("/var/lib/marzneshin/db.sqlite3").execute(
+        "SELECT id, address, port FROM nodes ORDER BY id LIMIT 1"
+    ).fetchone()
+    node = MarzNodeGRPCIO(row[0], row[1], row[2])
+    try:
+        config, config_format = await node.get_backend_config("hysteria2")
+        await node.restart_backend("hysteria2", config, config_format)
+        print(f"hysteria2 restarted on {row[1]}")
+    finally:
+        await node.stop()
+
+
+asyncio.run(main())
+PY
+fi
