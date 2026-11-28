@@ -38,14 +38,21 @@ Recovery: push routing from the panel, or restart the panel container so
 ## REALITY
 
 One inbound on 443, `flow xtls-rprx-vision`, `fp chrome`, empty `shortId`, and a
-**borrowed** `dest` (`www.deepl.com:443`). Unauthenticated probers are relayed to
-the real dest and receive its genuine certificate — that is REALITY working, not a
-misconfiguration.
+**borrowed** `dest` (`www.dmm.com:443`, `serverNames: ["www.dmm.com"]`). Unauthenticated
+probers are relayed to the real dest and receive its genuine certificate — that is
+REALITY working, not a misconfiguration.
+
+The dest is deliberately not a Cloudflare-fronted site: Xray's docs note that a
+free-CDN target turns the node into that CDN's forwarder, and this one was moved off
+`www.deepl.com` (AS13335) for that reason. `www.dmm.com` sits on CloudFront's HK edge
+(sub-millisecond), speaks TLS 1.3 + h2, and its `*.dmm.com` certificate covers the SNI.
+Any replacement must still pass the same checks: TLS 1.3, h2, a non-empty handshake
+response, a certificate covering the SNI, and no redirect on the host.
 
 `nyawitvpn.tech` is Cloudflare-proxied, so it cannot serve as `dest` without a
-DNS-only hostname terminating TLS on this box. Switching to a self-hosted dest
-("steal yourself") is an all-or-nothing change: `serverNames` and every issued
-subscription link carry the SNI.
+DNS-only hostname terminating TLS on this box. Switching dest is an all-or-nothing
+change: the panel inbound `config.sni` and every issued subscription link carry the
+SNI, so both change together and clients must refresh their subscription.
 
 ## Hysteria2 TLS
 
@@ -67,6 +74,24 @@ restarts **only** hysteria2 through the panel (xray untouched, so no VLESS
 resync is needed). Cron runs it daily so the ~30-day LE renewal is picked up
 automatically; `hy2-cert status` prints installed vs ACME fingerprints. The
 previous self-signed pair is kept as `server.crt.selfsigned` / `.selfsigned.key`.
+
+## Hysteria2 port hopping
+
+Carriers throttle or block a single UDP port, so the node also answers on
+`20000-20009/udp`. `docker-compose.yml` publishes each port onto the container's
+`443/udp`, and Docker DNATs them to the one Hysteria2 listener — the server config
+keeps `listen: :443` and knows nothing about the range.
+
+The panel tells sing-box clients to hop: `HY2_HOP_PORTS=20000-20009` and
+`HY2_HOP_INTERVAL=30s` (set in `docker-compose.yml`) make `app/utils/share.py`
+rewrite Hysteria2 outbounds to `server_ports: ["20000:20009"]` plus `hop_interval`.
+`server_port` is removed in the same step because sing-box rejects it alongside
+`server_ports`. An empty `HY2_HOP_PORTS` disables the rewrite and keeps plain `:443`.
+
+Clash has no Hysteria2 renderer and base64 link subscriptions cannot express a port
+range, so those clients stay on `:443`. Client sing-box must be ≥1.11 for
+`server_ports`. The provider security group must allow the whole UDP range; host DNAT
+alone is not enough.
 
 ## Exit routing
 
