@@ -11,7 +11,7 @@ Rules implemented here:
   dropped from the pool, and a new scrape/benchmark starts in the background;
 * the active exit for a service is the node covering the most services.
 
-Routing is pushed to marznode over gRPC (``RestartBackend``), so no host mount
+Routing is pushed to NyawitNode over gRPC (``RestartBackend``), so no host mount
 is required. The patched Xray config is kept in ``routing.json`` (hash) and is
 re-applied whenever it drifts.
 """
@@ -723,7 +723,7 @@ async def _push_hysteria_routing(routing: dict) -> bool:
 
 async def _push_config(config: dict) -> bool:
     if not nyawitnode.nodes:
-        logger.warning("no marznode connected; routing not applied")
+        logger.warning("no NyawitNode connected; routing not applied")
         return False
     payload = json.dumps(config, separators=(",", ":"))
     nodes = list(nyawitnode.nodes.values())

@@ -386,8 +386,8 @@
       "product-description": "Proxy management panel with exit routing, benchmarked failover and client split presets.",
       "credits": {
         "title": "Credits",
-        "attribution": "NyawitVPN runs on <nyawitNode>NyawitNode</nyawitNode> (a fork of marznode) and is built on <marzneshin>Marzneshin</marzneshin> and marznode by Mardin and Dawsh. Upstream design, documentation and licensing credit belongs to them.",
-        "repository": "Repository: <repository>ZanDev32/NyawitVPN</repository>"
+        "attribution": "Nyawit runs on <nyawitNode>NyawitNode</nyawitNode> (a fork of marznode) and is built on <marzneshin>Marzneshin</marzneshin> and marznode by Mardin and Dawsh. Upstream design, documentation and licensing credit belongs to them.",
+        "repository": "Repository: <repository>ZanDev32/Nyawit</repository>"
       }
     },
     "split": {
@@ -553,7 +553,7 @@
     "primary": "Primary navigation",
     "expand": "Expand navigation",
     "collapse": "Collapse navigation",
-    "home-label": "NyawitVPN home",
+    "home-label": "Nyawit home",
     "menu": "Menu"
   },
   "search": {

@@ -2,8 +2,8 @@
 
 The panel owns the split-tunnel rules served to sing-box clients. There is no
 template or rule list outside the project: settings live in
-`/var/lib/marzneshin/split.json` and the generated template is written to
-`/var/lib/marzneshin/templates/sing-box.json`, which
+`/var/lib/nyawit/split.json` and the generated template is written to
+`/var/lib/nyawit/templates/sing-box.json`, which
 `SINGBOX_SUBSCRIPTION_TEMPLATE` points at.
 
 ## Behaviour

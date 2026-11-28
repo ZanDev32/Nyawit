@@ -16,7 +16,7 @@ export default defineConfig({
     resolve: {
         alias: [
             {
-                find: '@marzneshin',
+                find: '@nyawit',
                 replacement: path.resolve(__dirname, './src/'),
             },
         ],

@@ -1,4 +1,4 @@
-import { UserNodeUsagesResponse } from "@marzneshin/modules/users";
+import { UserNodeUsagesResponse } from "@nyawit/modules/users";
 
 export type ChartDataEntry = {
     datetime: string;

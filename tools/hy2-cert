@@ -15,7 +15,7 @@
 set -euo pipefail
 
 NODE=compose-generate-primary-application-3vhqem-nyawitnode-1
-PANEL=compose-generate-primary-application-3vhqem-marzneshin-1
+PANEL=compose-generate-primary-application-3vhqem-nyawit-1
 ACME=/etc/dokploy/traefik/dynamic
 NODE_DIR=/var/lib/nyawitnode
 DOMAIN=${HY2_DOMAIN:-nyawitvpn.tech}
@@ -97,7 +97,7 @@ docker exec -i "$PANEL" python - "$DOMAIN" <<'PY'
 import sqlite3, sys
 
 domain = sys.argv[1]
-db = sqlite3.connect("/var/lib/marzneshin/db.sqlite3", timeout=15)
+db = sqlite3.connect("/var/lib/nyawit/db.sqlite3", timeout=15)
 cur = db.execute(
     "UPDATE hosts SET sni = ?, allowinsecure = 0 "
     "WHERE inbound_id IN (SELECT id FROM inbounds WHERE protocol = 'Hysteria2') "
@@ -116,7 +116,7 @@ from app.nyawitnode.grpcio import MarzNodeGRPCIO
 
 
 async def main():
-    row = sqlite3.connect("/var/lib/marzneshin/db.sqlite3").execute(
+    row = sqlite3.connect("/var/lib/nyawit/db.sqlite3").execute(
         "SELECT id, address, port FROM nodes ORDER BY id LIMIT 1"
     ).fetchone()
     node = MarzNodeGRPCIO(row[0], row[1], row[2])

@@ -20,7 +20,7 @@ import {
     Label,
     Loading,
     Switch,
-} from '@marzneshin/common/components'
+} from '@nyawit/common/components'
 import {
     fetchSplitPreview,
     useSplitConfigQuery,

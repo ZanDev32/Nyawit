@@ -5,8 +5,8 @@ import {
 import {
     NodesDeleteConfirmationDialog,
     useRouterNodeContext,
-} from "@marzneshin/modules/nodes";
-import { useDialog } from "@marzneshin/common/hooks";
+} from "@nyawit/modules/nodes";
+import { useDialog } from "@nyawit/common/hooks";
 
 const NodeDelete = () => {
     const [deleteDialogOpen, setDeleteDialogOpen] = useDialog(true);

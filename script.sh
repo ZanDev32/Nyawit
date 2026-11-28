@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 set -e
 
-APP_NAME="marzneshin"
-NODE_NAME="marznode"
+APP_NAME="nyawit"
+NODE_NAME="nyawitnode"
 CONFIG_DIR="/etc/opt/$APP_NAME"
 DATA_DIR="/var/lib/$APP_NAME"
 NODE_DATA_DIR="/var/lib/$NODE_NAME"
 COMPOSE_FILE="$CONFIG_DIR/docker-compose.yml"
 
-FETCH_REPO="marzneshin/marzneshin"
+FETCH_REPO="ZanDev32/Nyawit"
 SCRIPT_URL="https://github.com/$FETCH_REPO/raw/master/script.sh"
 
 colorized_echo() {
@@ -118,13 +118,13 @@ install_docker() {
     colorized_echo green "Docker installed successfully"
 }
 
-install_marzneshin_script() {
-    colorized_echo blue "Installing marzneshin script"
-    curl -sSL $SCRIPT_URL | install -m 755 /dev/stdin /usr/local/bin/marzneshin
-    colorized_echo green "marzneshin script installed successfully"
+install_nyawit_script() {
+    colorized_echo blue "Installing nyawit script"
+    curl -sSL $SCRIPT_URL | install -m 755 /dev/stdin /usr/local/bin/nyawit
+    colorized_echo green "nyawit script installed successfully"
 }
 
-install_marzneshin() {
+install_nyawit() {
     # Fetch releases
     FILES_URL_PREFIX="https://raw.githubusercontent.com/marzneshin/marzneshin/master"
 	COMPOSE_FILES_URL="https://raw.githubusercontent.com/marzneshin/marzneshin-deploy/master"
@@ -139,7 +139,7 @@ install_marzneshin() {
     colorized_echo green "File saved in $CONFIG_DIR/docker-compose.yml"
 	if [ "$nightly" = true ]; then
 	    colorized_echo red "setting compose tag to nightly."
-	 	sed -ri "s/(dawsh\/marzneshin:)latest/\1nightly/g" $CONFIG_DIR/docker-compose.yml
+	 	sed -ri "s/(dawsh\/nyawit:)latest/\1nightly/g" $CONFIG_DIR/docker-compose.yml
 	fi
  
     colorized_echo blue "Fetching example .env file"
@@ -155,22 +155,22 @@ install_marznode_xray_config() {
     colorized_echo green "Sample xray config downloaded for marznode"
 }
 
-uninstall_marzneshin_script() {
-    if [ -f "/usr/local/bin/marzneshin" ]; then
-        colorized_echo yellow "Removing marzneshin script"
-        rm "/usr/local/bin/marzneshin"
+uninstall_nyawit_script() {
+    if [ -f "/usr/local/bin/nyawit" ]; then
+        colorized_echo yellow "Removing nyawit script"
+        rm "/usr/local/bin/nyawit"
     fi
 }
 
-uninstall_marzneshin() {
+uninstall_nyawit() {
     if [ -d "$CONFIG_DIR" ]; then
         colorized_echo yellow "Removing directory: $CONFIG_DIR"
         rm -r "$CONFIG_DIR"
     fi
 }
 
-uninstall_marzneshin_docker_images() {
-    images=$(docker images | grep marzneshin | awk '{print $3}')
+uninstall_nyawit_docker_images() {
+    images=$(docker images | grep nyawit | awk '{print $3}')
 
     if [ -n "$images" ]; then
         colorized_echo yellow "Removing Docker images of Marzneshin"
@@ -182,7 +182,7 @@ uninstall_marzneshin_docker_images() {
     fi
 }
 
-uninstall_marzneshin_data_files() {
+uninstall_nyawit_data_files() {
     if [ -d "$DATA_DIR" ]; then
         colorized_echo yellow "Removing directory: $DATA_DIR"
         rm -r "$DATA_DIR"
@@ -197,38 +197,38 @@ uninstall_marznode_data_files() {
 }
 
 
-up_marzneshin() {
+up_nyawit() {
     $COMPOSE -f $COMPOSE_FILE -p "$APP_NAME" up -d --remove-orphans
 }
 
-down_marzneshin() {
+down_nyawit() {
     $COMPOSE -f $COMPOSE_FILE -p "$APP_NAME" down
 }
 
-show_marzneshin_logs() {
+show_nyawit_logs() {
     $COMPOSE -f $COMPOSE_FILE -p "$APP_NAME" logs
 }
 
-follow_marzneshin_logs() {
+follow_nyawit_logs() {
     $COMPOSE -f $COMPOSE_FILE -p "$APP_NAME" logs -f
 }
 
-marzneshin_cli() {
-    $COMPOSE -f $COMPOSE_FILE -p "$APP_NAME" exec -e CLI_PROG_NAME="marzneshin cli" marzneshin /app/marzneshin-cli.py "$@"
+nyawit_cli() {
+    $COMPOSE -f $COMPOSE_FILE -p "$APP_NAME" exec -e CLI_PROG_NAME="nyawit cli" nyawit /app/nyawit-cli.py "$@"
 }
 
 
-update_marzneshin_script() {
-    colorized_echo blue "Updating marzneshin script"
-    curl -sSL $SCRIPT_URL | install -m 755 /dev/stdin /usr/local/bin/marzneshin
-    colorized_echo green "marzneshin script updated successfully"
+update_nyawit_script() {
+    colorized_echo blue "Updating nyawit script"
+    curl -sSL $SCRIPT_URL | install -m 755 /dev/stdin /usr/local/bin/nyawit
+    colorized_echo green "nyawit script updated successfully"
 }
 
-update_marzneshin() {
+update_nyawit() {
     $COMPOSE -f $COMPOSE_FILE -p "$APP_NAME" pull
 }
 
-is_marzneshin_installed() {
+is_nyawit_installed() {
     if [ -d $CONFIG_DIR ]; then
         return 0
     else
@@ -236,7 +236,7 @@ is_marzneshin_installed() {
     fi
 }
 
-is_marzneshin_up() {
+is_nyawit_up() {
     if [ -z "$($COMPOSE -f $COMPOSE_FILE ps -q -a)" ]; then
         return 1
     else
@@ -246,8 +246,8 @@ is_marzneshin_up() {
 
 install_command() {
     check_running_as_root
-    # Check if marzneshin is already installed
-    if is_marzneshin_installed; then
+    # Check if nyawit is already installed
+    if is_nyawit_installed; then
         colorized_echo red "Marzneshin is already installed at $CONFIG_DIR"
         read -p "Do you want to override the previous installation? (y/n) "
         if [[ ! $REPLY =~ ^[Yy]$ ]]; then
@@ -291,17 +291,17 @@ install_command() {
 	done
 
     detect_compose
-    install_marzneshin_script
-    install_marzneshin $database $nightly
+    install_nyawit_script
+    install_nyawit $database $nightly
     install_marznode_xray_config
-    up_marzneshin
-    follow_marzneshin_logs
+    up_nyawit
+    follow_nyawit_logs
 }
 
 uninstall_command() {
     check_running_as_root
-    # Check if marzneshin is installed
-    if ! is_marzneshin_installed; then
+    # Check if nyawit is installed
+    if ! is_nyawit_installed; then
         colorized_echo red "Marzneshin's not installed!"
         exit 1
     fi
@@ -313,18 +313,18 @@ uninstall_command() {
     fi
 
     detect_compose
-    if is_marzneshin_up; then
-        down_marzneshin
+    if is_nyawit_up; then
+        down_nyawit
     fi
-    uninstall_marzneshin_script
-    uninstall_marzneshin
-    uninstall_marzneshin_docker_images
+    uninstall_nyawit_script
+    uninstall_nyawit
+    uninstall_nyawit_docker_images
 
-    read -p "Do you want to remove marzneshin & marznode data files too ($NODE_DATA_DIR, $DATA_DIR)? (y/n) "
+    read -p "Do you want to remove nyawit & marznode data files too ($NODE_DATA_DIR, $DATA_DIR)? (y/n) "
     if [[ ! $REPLY =~ ^[Yy]$ ]]; then
         colorized_echo green "Marzneshin uninstalled successfully"
     else
-        uninstall_marzneshin_data_files
+        uninstall_nyawit_data_files
 	uninstall_marznode_data_files
         colorized_echo green "Marzneshin uninstalled successfully"
     fi
@@ -358,41 +358,41 @@ up_command() {
         shift
     done
 
-    # Check if marzneshin is installed
-    if ! is_marzneshin_installed; then
+    # Check if nyawit is installed
+    if ! is_nyawit_installed; then
         colorized_echo red "Marzneshin is not installed!"
         exit 1
     fi
 
     detect_compose
 
-    if is_marzneshin_up; then
+    if is_nyawit_up; then
         colorized_echo red "Marzneshin is already up"
         exit 1
     fi
 
-    up_marzneshin
+    up_nyawit
     if [ "$no_logs" = false ]; then
-        follow_marzneshin_logs
+        follow_nyawit_logs
     fi
 }
 
 down_command() {
 
-    # Check if marzneshin is installed
-    if ! is_marzneshin_installed; then
+    # Check if nyawit is installed
+    if ! is_nyawit_installed; then
         colorized_echo red "Marzneshin's not installed!"
         exit 1
     fi
 
     detect_compose
 
-    if ! is_marzneshin_up; then
+    if ! is_nyawit_up; then
         colorized_echo red "Marzneshin's already down"
         exit 1
     fi
 
-    down_marzneshin
+    down_nyawit
 }
 
 restart_command() {
@@ -423,25 +423,25 @@ restart_command() {
         shift
     done
 
-    # Check if marzneshin is installed
-    if ! is_marzneshin_installed; then
+    # Check if nyawit is installed
+    if ! is_nyawit_installed; then
         colorized_echo red "Marzneshin's not installed!"
         exit 1
     fi
 
     detect_compose
 
-    down_marzneshin
-    up_marzneshin
+    down_nyawit
+    up_nyawit
     if [ "$no_logs" = false ]; then
-        follow_marzneshin_logs
+        follow_nyawit_logs
     fi
 }
 
 status_command() {
 
-    # Check if marzneshin is installed
-    if ! is_marzneshin_installed; then
+    # Check if nyawit is installed
+    if ! is_nyawit_installed; then
         echo -n "Status: "
         colorized_echo red "Not Installed"
         exit 1
@@ -449,7 +449,7 @@ status_command() {
 
     detect_compose
 
-    if ! is_marzneshin_up; then
+    if ! is_nyawit_up; then
         echo -n "Status: "
         colorized_echo blue "Down"
         exit 1
@@ -476,7 +476,7 @@ status_command() {
 
 logs_command() {
     help() {
-        colorized_echo red "Usage: marzneshin logs [options]"
+        colorized_echo red "Usage: nyawit logs [options]"
         echo ""
         echo "OPTIONS:"
         echo "  -h, --help        display this help message"
@@ -502,60 +502,60 @@ logs_command() {
         shift
     done
 
-    # Check if marzneshin is installed
-    if ! is_marzneshin_installed; then
+    # Check if nyawit is installed
+    if ! is_nyawit_installed; then
         colorized_echo red "Marzneshin is not installed!"
         exit 1
     fi
 
     detect_compose
 
-    if ! is_marzneshin_up; then
+    if ! is_nyawit_up; then
         colorized_echo red "Marzneshin is not up."
         exit 1
     fi
 
     if [ "$no_follow" = true ]; then
-        show_marzneshin_logs
+        show_nyawit_logs
     else
-        follow_marzneshin_logs
+        follow_nyawit_logs
     fi
 }
 
 cli_command() {
-    # Check if marzneshin is installed
-    if ! is_marzneshin_installed; then
+    # Check if nyawit is installed
+    if ! is_nyawit_installed; then
         colorized_echo red "Marzneshin is not installed!"
         exit 1
     fi
 
     detect_compose
 
-    if ! is_marzneshin_up; then
+    if ! is_nyawit_up; then
         colorized_echo red "Marzneshin is not up."
         exit 1
     fi
 
-    marzneshin_cli "$@"
+    nyawit_cli "$@"
 }
 
 update_command() {
     check_running_as_root
-    # Check if marzneshin is installed
-    if ! is_marzneshin_installed; then
+    # Check if nyawit is installed
+    if ! is_nyawit_installed; then
         colorized_echo red "Marzneshin is not installed!"
         exit 1
     fi
 
     detect_compose
 
-    update_marzneshin_script
+    update_nyawit_script
     colorized_echo blue "Pulling latest version"
-    update_marzneshin
+    update_nyawit
 
     colorized_echo blue "Restarting Marzneshin's services"
-    down_marzneshin
-    up_marzneshin
+    down_nyawit
+    up_nyawit
 
     colorized_echo blue "Marzneshin updated successfully"
 }
@@ -598,7 +598,7 @@ case "$1" in
     uninstall)
     shift; uninstall_command "$@";;
     install-script)
-    shift; install_marzneshin_script "$@";;
+    shift; install_nyawit_script "$@";;
     *)
     usage;;
 esac

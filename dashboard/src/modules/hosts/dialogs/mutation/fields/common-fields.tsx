@@ -1,6 +1,6 @@
 import {
     HStack,
-} from "@marzneshin/common/components";
+} from "@nyawit/common/components";
 import {
     RemarkField,
     AddressField,

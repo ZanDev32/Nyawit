@@ -1,4 +1,4 @@
-import type { UserType } from "@marzneshin/modules/users";
+import type { UserType } from "@nyawit/modules/users";
 import QRCode from "react-qr-code";
 import { QrCodeIcon } from "lucide-react";
 import type { FC } from "react";
@@ -7,9 +7,9 @@ import {
     CardContent,
     CardHeader,
     CardTitle,
-} from "@marzneshin/common/components";
+} from "@nyawit/common/components";
 import { useTranslation } from "react-i18next";
-import { getSubscriptionLink } from "@marzneshin/common/utils";
+import { getSubscriptionLink } from "@nyawit/common/utils";
 
 export interface QRCodeProps {
     entity: UserType;

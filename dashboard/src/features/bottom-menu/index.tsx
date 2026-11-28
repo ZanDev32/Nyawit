@@ -1,7 +1,7 @@
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@marzneshin/common/components";
-import { useIsCurrentRoute } from "@marzneshin/common/hooks";
-import { cn } from "@marzneshin/common/utils";
-import { sidebarItems, sidebarItemsNonSudoAdmin } from "@marzneshin/features/sidebar/items";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@nyawit/common/components";
+import { useIsCurrentRoute } from "@nyawit/common/hooks";
+import { cn } from "@nyawit/common/utils";
+import { sidebarItems, sidebarItemsNonSudoAdmin } from "@nyawit/features/sidebar/items";
 import { Link } from "@tanstack/react-router";
 import { MoreHorizontal } from "lucide-react";
 import { useState, type FC, type ReactNode } from "react";

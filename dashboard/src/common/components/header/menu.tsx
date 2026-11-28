@@ -7,14 +7,14 @@ import {
     DropdownMenuTrigger,
     DropdownMenuGroup,
     Button,
-} from "@marzneshin/common/components";
+} from "@nyawit/common/components";
 import { Link } from "@tanstack/react-router";
 import { FC } from 'react';
 import { Settings, MenuIcon, ShieldCheck } from "lucide-react";
-import { LanguageSwitchMenu } from "@marzneshin/features/language-switch";
-import { ThemeToggle } from "@marzneshin/features/theme-switch";
-import { useAuth, Logout } from "@marzneshin/modules/auth";
-import { useScreenBreakpoint } from "@marzneshin/common/hooks/use-screen-breakpoint";
+import { LanguageSwitchMenu } from "@nyawit/features/language-switch";
+import { ThemeToggle } from "@nyawit/features/theme-switch";
+import { useAuth, Logout } from "@nyawit/modules/auth";
+import { useScreenBreakpoint } from "@nyawit/common/hooks/use-screen-breakpoint";
 import { useTranslation } from "react-i18next";
 
 export const HeaderMenu: FC = () => {

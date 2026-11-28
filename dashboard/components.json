@@ -11,7 +11,7 @@
     "prefix": ""
   },
   "aliases": {
-    "components": "@marzneshin/components",
-    "utils": "@marzneshin/utils"
+    "components": "@nyawit/components",
+    "utils": "@nyawit/utils"
   }
 }

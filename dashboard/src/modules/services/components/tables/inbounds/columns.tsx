@@ -1,11 +1,11 @@
 
 import { ColumnDef } from "@tanstack/react-table"
-import { InboundType } from "@marzneshin/modules/inbounds"
+import { InboundType } from "@nyawit/modules/inbounds"
 import {
     DataTableColumnHeader
-} from "@marzneshin/libs/entity-table"
-import i18n from "@marzneshin/features/i18n"
-import { Badge, Checkbox } from "@marzneshin/common/components"
+} from "@nyawit/libs/entity-table"
+import i18n from "@nyawit/features/i18n"
+import { Badge, Checkbox } from "@nyawit/common/components"
 
 export const columns: ColumnDef<InboundType>[] = [
     {

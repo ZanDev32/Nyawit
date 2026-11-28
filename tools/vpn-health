@@ -12,7 +12,7 @@
 set -uo pipefail
 
 NODE=compose-generate-primary-application-3vhqem-nyawitnode-1
-PANEL=compose-generate-primary-application-3vhqem-marzneshin-1
+PANEL=compose-generate-primary-application-3vhqem-nyawit-1
 CFG=/var/lib/nyawitnode/xray_config.json
 XRAY=${XRAY:-$HOME/tools/bin/xray}
 PANEL_URL=http://127.0.0.1:8000
@@ -109,7 +109,7 @@ else warn "exit pool" "$deadn/$total dead: $deadlist"; fi
 if [ "$QUICK" != quick ]; then
   creds=$(docker exec "$PANEL" python3 -c '
 import sqlite3
-c=sqlite3.connect("/var/lib/marzneshin/db.sqlite3")
+c=sqlite3.connect("/var/lib/nyawit/db.sqlite3")
 r=c.execute("""select u.username,u.key from users u
  join users_services us on us.user_id=u.id
  where us.service_id=1 and u.enabled=1 and u.activated=1 and u.removed=0

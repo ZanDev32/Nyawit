@@ -1,10 +1,10 @@
 services:
-  marzneshin:
+  nyawit:
     build: .
     restart: always
     env_file: .env
     volumes:
-      - /var/lib/marzneshin:/var/lib/marzneshin
+      - /var/lib/nyawit:/var/lib/nyawit
 
   marznode:
     image: dawsh/marznode:latest

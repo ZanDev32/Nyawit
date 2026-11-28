@@ -8,14 +8,14 @@ import {
     ChartLegend,
     ChartTooltip,
     ChartTooltipContent,
-} from "@marzneshin/common/components";
+} from "@nyawit/common/components";
 import { Area, AreaChart, CartesianGrid, YAxis, XAxis } from "recharts"
 import { useState } from "react";
 import { UserNodesUsageWidgetProps } from "./types";
-import { dateXAxisTicks, useFromNowInterval, SelectDateView, ChartDateInterval } from "@marzneshin/libs/stats-charts";
+import { dateXAxisTicks, useFromNowInterval, SelectDateView, ChartDateInterval } from "@nyawit/libs/stats-charts";
 import { useChartConfig, useTransformData } from "./hooks";
 import { format as formatByte } from '@chbphone55/pretty-bytes';
-import { useUserNodeUsagesQuery } from "@marzneshin/modules/users";
+import { useUserNodeUsagesQuery } from "@nyawit/modules/users";
 import { UsageGraphSkeleton } from "./skeleton"
 
 export const UserNodesUsageWidget: FC<UserNodesUsageWidgetProps> = ({

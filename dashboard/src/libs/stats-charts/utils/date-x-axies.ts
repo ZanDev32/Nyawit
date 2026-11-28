@@ -1,4 +1,4 @@
-import i18n from "@marzneshin/features/i18n";
+import i18n from "@nyawit/features/i18n";
 import { ChartDateInterval } from "../types";
 
 export const dateXAxisTicks = (value: string, timeRange: ChartDateInterval) => {

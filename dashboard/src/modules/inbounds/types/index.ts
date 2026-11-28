@@ -1,4 +1,4 @@
-import { NodeType } from "@marzneshin/modules/nodes";
+import { NodeType } from "@nyawit/modules/nodes";
 
 export type ProtocolType =
     "wireguard"

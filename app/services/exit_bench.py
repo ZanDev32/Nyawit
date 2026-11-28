@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 
 logger = logging.getLogger(__name__)
 
-DIR = "/var/lib/marzneshin/exit-bench"
+DIR = "/var/lib/nyawit/exit-bench"
 EXITS = os.path.join(DIR, "exits.json")
 TARGETS = os.path.join(DIR, "targets.json")
 REPORT = os.path.join(DIR, "latest.json")

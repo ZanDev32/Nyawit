@@ -1,8 +1,8 @@
 import type { FC } from "react";
-import { fetchUsers, UserType, UsersQueryFetchKey } from "@marzneshin/modules/users";
+import { fetchUsers, UserType, UsersQueryFetchKey } from "@nyawit/modules/users";
 import { columns as columnsFn } from "./columns";
-import { EntityTable } from "@marzneshin/libs/entity-table";
-import { useAuth } from "@marzneshin/modules/auth";
+import { EntityTable } from "@nyawit/libs/entity-table";
+import { useAuth } from "@nyawit/modules/auth";
 import { useNavigate } from "@tanstack/react-router";
 
 export const UsersTable: FC = () => {

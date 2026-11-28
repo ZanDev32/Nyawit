@@ -3,10 +3,10 @@ import {
     Popover,
     PopoverTrigger,
     PopoverContent,
-} from "@marzneshin/common/components";
+} from "@nyawit/common/components";
 import {
     SidebarEntitySelection
-} from "@marzneshin/libs/entity-table/components";
+} from "@nyawit/libs/entity-table/components";
 import { FC } from "react";
 
 interface SidebarEntityTablePopoverProps {

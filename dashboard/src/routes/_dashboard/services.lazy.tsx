@@ -1,9 +1,9 @@
-import { Page, Loading } from '@marzneshin/common/components'
-import { ServicesTable } from '@marzneshin/modules/services'
+import { Page, Loading } from '@nyawit/common/components'
+import { ServicesTable } from '@nyawit/modules/services'
 import { createLazyFileRoute, Outlet } from '@tanstack/react-router'
 import { type FC, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
-import { SudoRoute } from '@marzneshin/libs/sudo-routes'
+import { SudoRoute } from '@nyawit/libs/sudo-routes'
 
 export const ServicesPage: FC = () => {
   const { t } = useTranslation()

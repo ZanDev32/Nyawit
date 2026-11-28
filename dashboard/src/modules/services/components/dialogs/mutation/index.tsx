@@ -5,16 +5,16 @@ import {
     DialogHeader,
     Form,
     Button,
-} from "@marzneshin/common/components";
+} from "@nyawit/common/components";
 import { type FC, useMemo } from "react";
 import {
     type ServiceType,
     useServicesCreationMutation,
     useServicesUpdateMutation,
-} from "@marzneshin/modules/services";
+} from "@nyawit/modules/services";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
-import { useMutationDialog, MutationDialogProps } from "@marzneshin/common/hooks";
+import { useMutationDialog, MutationDialogProps } from "@nyawit/common/hooks";
 import { NameField, InboundsField } from "./fields";
 
 export const ServiceSchema = z.object({

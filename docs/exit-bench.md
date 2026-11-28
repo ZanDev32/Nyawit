@@ -10,7 +10,7 @@ Two related features live behind the panel:
   proxied).
 
 Both are managed from the dashboard and need no configuration outside the
-project. State lives under `/var/lib/marzneshin/`.
+project. State lives under `/var/lib/nyawit/`.
 
 ## CLI
 
@@ -21,7 +21,7 @@ project. State lives under `/var/lib/marzneshin/`.
 python3 tools/exit_bench.py scrape \
   --sources exits/sources.txt \
   --output exits/candidates.json \
-  --saved /var/lib/marzneshin/exit-bench/saved-all.json
+  --saved /var/lib/nyawit/exit-bench/saved-all.json
 
 # benchmark exits / candidates
 python3 tools/exit_bench.py bench \

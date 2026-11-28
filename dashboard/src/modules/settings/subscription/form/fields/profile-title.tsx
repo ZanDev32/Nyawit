@@ -4,7 +4,7 @@ import {
     FormLabel,
     Input,
     FormControl,
-} from "@marzneshin/common/components";
+} from "@nyawit/common/components";
 import { useFormContext } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 

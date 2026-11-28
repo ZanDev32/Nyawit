@@ -1,6 +1,6 @@
 import { FC, PropsWithChildren, HTMLAttributes, ReactNode } from "react";
-import { ScrollArea } from "@marzneshin/common/components";
-import { cn } from "@marzneshin/common/utils";
+import { ScrollArea } from "@nyawit/common/components";
+import { cn } from "@nyawit/common/utils";
 
 interface PageProps {
     title: ReactNode;

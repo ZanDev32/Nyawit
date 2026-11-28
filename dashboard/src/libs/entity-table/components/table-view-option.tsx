@@ -9,7 +9,7 @@ import {
     DropdownMenuContent,
     DropdownMenuLabel,
     DropdownMenuSeparator,
-} from "@marzneshin/common/components"
+} from "@nyawit/common/components"
 import { useTranslation } from "react-i18next"
 
 interface DataTableViewOptionsProps<TData> {

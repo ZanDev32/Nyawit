@@ -1,9 +1,9 @@
-import { DeleteConfirmation } from "@marzneshin/common/components";
+import { DeleteConfirmation } from "@nyawit/common/components";
 import { type FC, useEffect } from "react";
 import {
     type UserMutationType,
     useUsersDeletionMutation,
-} from "@marzneshin/modules/users";
+} from "@nyawit/modules/users";
 
 interface UsersDeleteConfirmationDialogProps {
     onOpenChange: (state: boolean) => void;

@@ -13,7 +13,7 @@ import {
     Separator,
     Awaiting,
     CheckboxField,
-} from "@marzneshin/common/components";
+} from "@nyawit/common/components";
 import { Schema } from "./schema"
 import { Overlay } from "./overlay"
 import {
@@ -26,7 +26,7 @@ import { NoRulesAlert } from "./no-rules-alert";
 import {
     useSubscriptionSettingsQuery,
     useSubscriptionSettingsMutation,
-} from "@marzneshin/modules/settings/subscription";
+} from "@nyawit/modules/settings/subscription";
 import { useEffect, useCallback } from "react";
 
 export function SubscriptionRulesForm() {

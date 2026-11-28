@@ -1,6 +1,6 @@
 
-import { fetch } from "@marzneshin/common/utils"
-import { LoginSchema, useAuth } from "@marzneshin/modules/auth";
+import { fetch } from "@nyawit/common/utils"
+import { LoginSchema, useAuth } from "@nyawit/modules/auth";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { FieldValues, useForm } from "react-hook-form";
@@ -14,7 +14,7 @@ import {
     FormLabel,
     FormMessage,
     Input
-} from "@marzneshin/common/components";
+} from "@nyawit/common/components";
 import { useTranslation } from "react-i18next";
 import { FormError } from "./form-error";
 import { LoaderIcon } from "lucide-react";

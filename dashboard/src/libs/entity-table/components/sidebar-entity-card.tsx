@@ -1,10 +1,10 @@
 import {
     Card,
     CardContent,
-} from "@marzneshin/common/components";
+} from "@nyawit/common/components";
 import {
     cn
-} from "@marzneshin/common/utils";
+} from "@nyawit/common/utils";
 import { type FC } from 'react'
 
 interface SidebarEntityCardSectionProps<T> {

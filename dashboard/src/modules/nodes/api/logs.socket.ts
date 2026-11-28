@@ -1,6 +1,6 @@
-import { NodeType } from "@marzneshin/modules/nodes";
+import { NodeType } from "@nyawit/modules/nodes";
 import useWebSocket, { ReadyState } from "react-use-websocket";
-import { useAuth } from "@marzneshin/modules/auth";
+import { useAuth } from "@nyawit/modules/auth";
 import { joinPaths } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 

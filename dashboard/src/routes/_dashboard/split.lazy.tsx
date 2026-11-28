@@ -1,6 +1,6 @@
-import { Page } from "@marzneshin/common/components";
-import { SplitPage as SplitDashboard } from "@marzneshin/modules/split";
-import { SudoRoute } from "@marzneshin/libs/sudo-routes";
+import { Page } from "@nyawit/common/components";
+import { SplitPage as SplitDashboard } from "@nyawit/modules/split";
+import { SudoRoute } from "@nyawit/libs/sudo-routes";
 import { createLazyFileRoute } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 

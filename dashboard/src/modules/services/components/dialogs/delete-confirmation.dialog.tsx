@@ -1,7 +1,7 @@
 
-import { DeleteConfirmation } from '@marzneshin/common/components'
+import { DeleteConfirmation } from '@nyawit/common/components'
 import { type FC, useEffect } from 'react'
-import { ServiceType, useServicesDeletionMutation } from '@marzneshin/modules/services'
+import { ServiceType, useServicesDeletionMutation } from '@nyawit/modules/services'
 
 interface ServicesDeleteConfirmationDialogProps {
     onOpenChange: (state: boolean) => void

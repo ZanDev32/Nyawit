@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { fetch } from '@marzneshin/common/utils'
-import { useAuth } from '@marzneshin/modules/auth'
+import { fetch } from '@nyawit/common/utils'
+import { useAuth } from '@nyawit/modules/auth'
 
 export type ExitBenchResult = {
     label: string

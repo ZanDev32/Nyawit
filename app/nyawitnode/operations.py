@@ -5,8 +5,8 @@ from typing import TYPE_CHECKING
 
 from app import nyawitnode
 from app.db import GetDB, crud
-from .grpcio import MarzNodeGRPCIO
-from .grpclib import MarzNodeGRPCLIB
+from .grpcio import NyawitNodeGRPCIO
+from .grpclib import NyawitNodeGRPCLIB
 from ..models.node import NodeConnectionBackend
 from ..models.user import User
 
@@ -107,14 +107,14 @@ async def remove_node(node_id: int):
 async def add_node(db_node, certificate):
     await remove_node(db_node.id)
     if db_node.connection_backend == NodeConnectionBackend.grpcio:
-        node = MarzNodeGRPCIO(
+        node = NyawitNodeGRPCIO(
             db_node.id,
             db_node.address,
             db_node.port,
             usage_coefficient=db_node.usage_coefficient,
         )
     else:
-        node = MarzNodeGRPCLIB(
+        node = NyawitNodeGRPCLIB(
             db_node.id,
             db_node.address,
             db_node.port,

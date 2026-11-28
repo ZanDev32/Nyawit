@@ -1,4 +1,4 @@
-import { UserType } from "@marzneshin/modules/users";
+import { UserType } from "@nyawit/modules/users";
 
 /**
  * Checks whether the user has been online recently.

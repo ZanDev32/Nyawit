@@ -1,5 +1,5 @@
-import { ExitsPage as ExitsDashboard } from "@marzneshin/modules/exits";
-import { SudoRoute } from "@marzneshin/libs/sudo-routes";
+import { ExitsPage as ExitsDashboard } from "@nyawit/modules/exits";
+import { SudoRoute } from "@nyawit/libs/sudo-routes";
 import { createLazyFileRoute } from "@tanstack/react-router";
 
 export const ExitsPage = () => <ExitsDashboard />;

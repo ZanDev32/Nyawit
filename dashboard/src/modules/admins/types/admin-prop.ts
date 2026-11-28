@@ -1,4 +1,4 @@
-import { AdminType } from "@marzneshin/modules/admins";
+import { AdminType } from "@nyawit/modules/admins";
 
 export interface AdminProp {
     admin: AdminType;

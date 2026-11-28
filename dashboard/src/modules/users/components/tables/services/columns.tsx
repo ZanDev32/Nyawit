@@ -1,10 +1,10 @@
 import { ColumnDef } from "@tanstack/react-table"
 import {
     DataTableColumnHeader
-} from "@marzneshin/libs/entity-table"
-import i18n from "@marzneshin/features/i18n"
-import { Checkbox } from "@marzneshin/common/components"
-import { ServiceType } from "@marzneshin/modules/services"
+} from "@nyawit/libs/entity-table"
+import i18n from "@nyawit/features/i18n"
+import { Checkbox } from "@nyawit/common/components"
+import { ServiceType } from "@nyawit/modules/services"
 
 export const columns: ColumnDef<ServiceType>[] = [
     {

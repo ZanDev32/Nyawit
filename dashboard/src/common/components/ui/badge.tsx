@@ -1,6 +1,6 @@
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
-import { cn } from "@marzneshin/common/utils";
+import { cn } from "@nyawit/common/utils";
 
 const badgeVariants = cva(
     "inline-flex h-6 items-center gap-1.5 rounded-full border border-transparent px-2 text-xs font-semibold leading-4 transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",

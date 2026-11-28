@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import { UserType } from "@marzneshin/modules/users";
+import { UserType } from "@nyawit/modules/users";
 
 interface RouterUserContextProps {
     user: UserType | null;

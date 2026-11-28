@@ -1,7 +1,7 @@
 import type { FC, ButtonHTMLAttributes } from "react";
 import { SearchIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { cn } from "@marzneshin/common/utils";
+import { cn } from "@nyawit/common/utils";
 
 export const SearchBox: FC<ButtonHTMLAttributes<HTMLButtonElement>> = ({ className, ...props }) => {
     const { t } = useTranslation();

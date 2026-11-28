@@ -7,14 +7,14 @@ import {
 import {
     RouterHostContext,
     fetchHost,
-} from "@marzneshin/modules/hosts";
+} from "@nyawit/modules/hosts";
 import { Suspense } from "react";
 import {
     AlertDialog,
     AlertDialogContent,
     AlertDialogTitle,
     Loading
-} from "@marzneshin/common/components";
+} from "@nyawit/common/components";
 
 const HostProvider = () => {
     const { host } = Route.useLoaderData()

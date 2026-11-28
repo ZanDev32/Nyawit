@@ -8,8 +8,8 @@ from grpclib import GRPCError
 from grpclib.client import Channel
 from grpclib.exceptions import StreamTerminatedError
 
-from .base import MarzNodeBase
-from .database import MarzNodeDB
+from .base import NyawitNodeBase
+from .database import NyawitNodeDB
 from .marznode_grpc import MarzServiceStub
 from .marznode_pb2 import (
     UserData,
@@ -35,7 +35,7 @@ def string_to_temp_file(content: str):
     return file
 
 
-class MarzNodeGRPCLIB(MarzNodeBase, MarzNodeDB):
+class NyawitNodeGRPCLIB(NyawitNodeBase, NyawitNodeDB):
     def __init__(
         self,
         node_id: int,

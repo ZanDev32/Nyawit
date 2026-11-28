@@ -1,16 +1,16 @@
 import { ColumnDef } from "@tanstack/react-table"
-import { NodesStatusBadge, NodeType, NodesStatus } from "@marzneshin/modules/nodes"
+import { NodesStatusBadge, NodeType, NodesStatus } from "@nyawit/modules/nodes"
 import {
     DataTableActionsCell,
     DataTableColumnHeader
-} from "@marzneshin/libs/entity-table"
-import i18n from "@marzneshin/features/i18n"
+} from "@nyawit/libs/entity-table"
+import i18n from "@nyawit/features/i18n"
 import {
     type ColumnActions
-} from "@marzneshin/libs/entity-table";
+} from "@nyawit/libs/entity-table";
 import {
     NoPropogationButton,
-} from "@marzneshin/common/components"
+} from "@nyawit/common/components"
 
 export const columns = (actions: ColumnActions<NodeType>): ColumnDef<NodeType>[] => ([
     {

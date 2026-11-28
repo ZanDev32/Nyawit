@@ -6,8 +6,8 @@ from _testcapi import INT_MAX
 from grpc import ChannelConnectivity, RpcError
 from grpc.aio import insecure_channel
 
-from .base import MarzNodeBase
-from .database import MarzNodeDB
+from .base import NyawitNodeBase
+from .database import NyawitNodeDB
 from .marznode_pb2 import (
     UserData,
     UsersData,
@@ -36,7 +36,7 @@ channel_options = [
 ]
 
 
-class MarzNodeGRPCIO(MarzNodeBase, MarzNodeDB):
+class NyawitNodeGRPCIO(NyawitNodeBase, NyawitNodeDB):
     def __init__(
         self, node_id: int, address: str, port: int, usage_coefficient: int = 1
     ):

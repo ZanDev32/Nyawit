@@ -5,7 +5,7 @@ import {
 import {
     MutationDialog,
     useRouterNodeContext,
-} from "@marzneshin/modules/nodes";
+} from "@nyawit/modules/nodes";
 
 const NodeEdit = () => {
     const value = useRouterNodeContext()

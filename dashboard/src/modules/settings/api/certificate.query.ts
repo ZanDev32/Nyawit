@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { fetch } from "@marzneshin/common/utils";
-import { NodesQueryFetchKey } from "@marzneshin/modules/nodes";
+import { fetch } from "@nyawit/common/utils";
+import { NodesQueryFetchKey } from "@nyawit/modules/nodes";
 
 export async function fetchCertificate(): Promise<string> {
     return fetch('/nodes/settings').then((settings) => {

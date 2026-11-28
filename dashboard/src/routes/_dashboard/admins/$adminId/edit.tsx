@@ -5,7 +5,7 @@ import {
 import {
     AdminsMutationDialog,
     useRouterAdminContext,
-} from "@marzneshin/modules/admins";
+} from "@nyawit/modules/admins";
 
 const AdminEdit = () => {
     const value = useRouterAdminContext()

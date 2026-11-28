@@ -1,5 +1,5 @@
-import { Alert, AlertDescription, AlertTitle } from "@marzneshin/common/components"
-import { cn } from "@marzneshin/common/utils";
+import { Alert, AlertDescription, AlertTitle } from "@nyawit/common/components"
+import { cn } from "@nyawit/common/utils";
 
 interface FormErrorProps {
     className?: string;

@@ -63,8 +63,8 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
 
 app = FastAPI(
-    title="NyawitVPN API",
-    description="NyawitVPN — unified proxy management, built on Marzneshin.",
+    title="Nyawit API",
+    description="Nyawit — unified proxy management, built on Marzneshin.",
     version=__version__,
     lifespan=lifespan,
     docs_url=None,
@@ -118,7 +118,7 @@ if DOCS:
     )
     def swagger_ui():
         return get_swagger_ui_html(
-            openapi_url="/openapi.json", title="NyawitVPN API — docs"
+            openapi_url="/openapi.json", title="Nyawit API — docs"
         )
 
     @app.get(
@@ -126,7 +126,7 @@ if DOCS:
     )
     def redoc_ui():
         return get_redoc_html(
-            openapi_url="/openapi.json", title="NyawitVPN API — docs"
+            openapi_url="/openapi.json", title="Nyawit API — docs"
         )
 
     @app.get(

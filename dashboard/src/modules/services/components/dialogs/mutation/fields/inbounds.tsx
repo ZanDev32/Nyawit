@@ -7,18 +7,18 @@ import {
     Checkbox,
     ScrollArea,
     EntityFieldCard,
-} from "@marzneshin/common/components";
+} from "@nyawit/common/components";
 import {
     useInboundsQuery,
     type InboundType,
-} from "@marzneshin/modules/inbounds";
+} from "@nyawit/modules/inbounds";
 import {
     useFormContext,
     type FieldValues,
     type ControllerRenderProps,
 } from "react-hook-form";
 import { useTranslation } from "react-i18next";
-import { cn } from "@marzneshin/common/utils";
+import { cn } from "@nyawit/common/utils";
 import { Box, GlobeLock } from "lucide-react";
 
 export const InboundCard = ({

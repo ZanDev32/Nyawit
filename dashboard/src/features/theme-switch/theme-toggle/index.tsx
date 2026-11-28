@@ -5,10 +5,10 @@ import {
     DropdownMenuSubTrigger,
     DropdownMenuItem,
     DropdownMenuPortal,
-} from "@marzneshin/common/components";
+} from "@nyawit/common/components";
 import { useTheme, Theme } from "../theme-provider";
 import { useTranslation } from "react-i18next";
-import { cn } from "@marzneshin/common/utils";
+import { cn } from "@nyawit/common/utils";
 
 const ThemeItem = ({ schema }: { schema: Theme }) => {
     const { theme, setTheme } = useTheme();

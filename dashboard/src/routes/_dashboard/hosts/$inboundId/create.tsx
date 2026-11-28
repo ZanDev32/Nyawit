@@ -5,9 +5,9 @@ import {
     Await,
     useNavigate,
 } from "@tanstack/react-router";
-import { HostsMutationDialog } from "@marzneshin/modules/hosts";
-import { fetchInbound } from "@marzneshin/modules/inbounds";
-import { Loading, AlertDialog, AlertDialogContent } from "@marzneshin/common/components";
+import { HostsMutationDialog } from "@nyawit/modules/hosts";
+import { fetchInbound } from "@nyawit/modules/inbounds";
+import { Loading, AlertDialog, AlertDialogContent } from "@nyawit/common/components";
 
 const HostCreate = () => {
     const { inboundId } = Route.useParams();

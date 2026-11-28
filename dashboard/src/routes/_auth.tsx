@@ -4,9 +4,9 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
-} from '@marzneshin/common/components'
-import { LanguageSwitchMenu } from '@marzneshin/features/language-switch'
-import { ThemeToggle } from '@marzneshin/features/theme-switch'
+} from '@nyawit/common/components'
+import { LanguageSwitchMenu } from '@nyawit/features/language-switch'
+import { ThemeToggle } from '@nyawit/features/theme-switch'
 import { Settings2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 

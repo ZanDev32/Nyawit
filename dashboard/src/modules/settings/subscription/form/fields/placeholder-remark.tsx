@@ -7,8 +7,8 @@ import {
     Popover,
     PopoverTrigger,
     PopoverContent,
-} from "@marzneshin/common/components";
-import { PopoverGuide } from "@marzneshin/modules/hosts";
+} from "@nyawit/common/components";
+import { PopoverGuide } from "@nyawit/modules/hosts";
 import { InfoIcon } from 'lucide-react';
 import { useFormContext } from "react-hook-form";
 import { useTranslation } from "react-i18next";

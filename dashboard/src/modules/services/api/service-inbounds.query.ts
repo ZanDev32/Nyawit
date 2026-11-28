@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { fetch } from "@marzneshin/common/utils";
-import { InboundType } from "@marzneshin/modules/inbounds";
+import { fetch } from "@nyawit/common/utils";
+import { InboundType } from "@nyawit/modules/inbounds";
 import {
     FetchEntityReturn,
     SelectableEntityQueryKeyType
-} from "@marzneshin/libs/entity-table";
+} from "@nyawit/libs/entity-table";
 
 interface FetchServiceInboundsType {
     queryKey: [string, number, number, number]

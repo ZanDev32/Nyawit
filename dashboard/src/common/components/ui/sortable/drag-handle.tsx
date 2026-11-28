@@ -1,7 +1,7 @@
 import React from "react";
-import { Button, type ButtonProps } from "@marzneshin/common/components"
+import { Button, type ButtonProps } from "@nyawit/common/components"
 import { useSortableItem } from "./use-sortable-item";
-import { composeRefs, cn } from "@marzneshin/common/utils";
+import { composeRefs, cn } from "@nyawit/common/utils";
 
 interface SortableDragHandleProps extends ButtonProps {
     withHandle?: boolean

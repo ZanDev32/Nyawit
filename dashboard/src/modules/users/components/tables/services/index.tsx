@@ -1,13 +1,13 @@
 
-import { Button } from "@marzneshin/common/components";
-import { SelectableEntityTable, useRowSelection } from "@marzneshin/libs/entity-table";
+import { Button } from "@nyawit/common/components";
+import { SelectableEntityTable, useRowSelection } from "@nyawit/libs/entity-table";
 import { columns } from "./columns";
 import {
     type UserType,
     useUsersUpdateMutation,
-} from "@marzneshin/modules/users";
+} from "@nyawit/modules/users";
 import { useTranslation } from "react-i18next";
-import { fetchUserServices } from "@marzneshin/modules/services";
+import { fetchUserServices } from "@nyawit/modules/services";
 import { useState, useCallback, FC } from "react";
 
 interface UserServicesTableProps {

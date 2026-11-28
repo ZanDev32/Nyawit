@@ -1,14 +1,14 @@
 import { ColumnDef } from "@tanstack/react-table";
-import { ServiceType } from "@marzneshin/modules/services";
+import { ServiceType } from "@nyawit/modules/services";
 import {
     DataTableActionsCell,
     DataTableColumnHeader
-} from "@marzneshin/libs/entity-table"
-import i18n from "@marzneshin/features/i18n";
+} from "@nyawit/libs/entity-table"
+import i18n from "@nyawit/features/i18n";
 import {
     NoPropogationButton,
-} from "@marzneshin/common/components";
-import { ColumnActions } from "@marzneshin/libs/entity-table";
+} from "@nyawit/common/components";
+import { ColumnActions } from "@nyawit/libs/entity-table";
 
 export const columns = (actions: ColumnActions<ServiceType>): ColumnDef<ServiceType>[] => ([
     {

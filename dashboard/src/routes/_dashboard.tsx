@@ -7,17 +7,17 @@ import {
     ResizablePanel,
     ResizablePanelGroup,
     Toaster,
-} from "@marzneshin/common/components";
-import { useAuth } from "@marzneshin/modules/auth";
-import { DashboardSidebar, ToggleButton } from "@marzneshin/features/sidebar";
-import { usePanelToggle } from "@marzneshin/features/sidebar/use-panel-toggle";
-import { useScreenBreakpoint } from "@marzneshin/common/hooks/use-screen-breakpoint";
-import { cn } from "@marzneshin/common/utils";
+} from "@nyawit/common/components";
+import { useAuth } from "@nyawit/modules/auth";
+import { DashboardSidebar, ToggleButton } from "@nyawit/features/sidebar";
+import { usePanelToggle } from "@nyawit/features/sidebar/use-panel-toggle";
+import { useScreenBreakpoint } from "@nyawit/common/hooks/use-screen-breakpoint";
+import { cn } from "@nyawit/common/utils";
 import { Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Outlet, createFileRoute, redirect } from "@tanstack/react-router";
-import { CommandBox } from "@marzneshin/features/search-command";
-import { DashboardBottomMenu } from "@marzneshin/features/bottom-menu";
+import { CommandBox } from "@nyawit/features/search-command";
+import { DashboardBottomMenu } from "@nyawit/features/bottom-menu";
 
 export const DashboardLayout = () => {
     const { t } = useTranslation();
@@ -39,9 +39,9 @@ export const DashboardLayout = () => {
             <Header
                 start={
                     <>
-                        <Link to="/" aria-label={t("navigation.home-label", "NyawitVPN home")} className="flex items-center gap-2 md:hidden">
+                        <Link to="/" aria-label={t("navigation.home-label", "Nyawit home")} className="flex items-center gap-2 md:hidden">
                             <HeaderLogo />
-                            <span className="text-base font-semibold">NyawitVPN</span>
+                            <span className="text-base font-semibold">Nyawit</span>
                         </Link>
                         {isDesktop && <ToggleButton collapsed={collapsed} onToggle={toggleCollapse} />}
                     </>

@@ -5,22 +5,22 @@ import {
     UserActivatedPill,
     UserExpireStrategyPill,
     UserExpirationValue
-} from "@marzneshin/modules/users";
-import { useAdminsQuery } from "@marzneshin/modules/admins";
-import i18n from "@marzneshin/features/i18n";
+} from "@nyawit/modules/users";
+import { useAdminsQuery } from "@nyawit/modules/admins";
+import i18n from "@nyawit/features/i18n";
 import {
     CopyToClipboardButton,
     buttonVariants,
     NoPropogationButton,
-} from "@marzneshin/common/components";
+} from "@nyawit/common/components";
 import { LinkIcon } from "lucide-react";
-import { getSubscriptionLink } from "@marzneshin/common/utils";
+import { getSubscriptionLink } from "@nyawit/common/utils";
 import {
     DataTableColumnHeader,
     DataTableColumnHeaderFilterOption,
     DataTableActionsCell,
     type ColumnActions, type ColumnDefWithSudoRole
-} from "@marzneshin/libs/entity-table";
+} from "@nyawit/libs/entity-table";
 import { type Column } from "@tanstack/react-table";
 
 export const columns = (actions: ColumnActions<UserType>): ColumnDefWithSudoRole<UserType>[] => [

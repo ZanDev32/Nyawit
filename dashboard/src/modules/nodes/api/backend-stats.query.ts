@@ -1,6 +1,6 @@
-import type { NodeType } from "@marzneshin/modules/nodes";
+import type { NodeType } from "@nyawit/modules/nodes";
 import { useQuery } from "@tanstack/react-query";
-import { fetch } from "@marzneshin/common/utils";
+import { fetch } from "@nyawit/common/utils";
 
 type NodeBackendStatsQueryKey = [string, number, string, string];
 

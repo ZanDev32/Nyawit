@@ -1,4 +1,4 @@
-import { SidebarObject } from '@marzneshin/common/components';
+import { SidebarObject } from '@nyawit/common/components';
 import { Box, Home, Activity, Info, ShieldCheck, Server, ServerCog, Settings, Split, UsersIcon } from 'lucide-react';
 
 export const sidebarItems: SidebarObject = {

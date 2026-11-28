@@ -4,11 +4,11 @@ import {
     DropdownMenuItem,
     DropdownMenuSubTrigger,
     DropdownMenuPortal
-} from "@marzneshin/common/components";
+} from "@nyawit/common/components";
 import { Languages } from "lucide-react";
 import { FC } from "react";
 import { useTranslation } from "react-i18next";
-import { cn } from "@marzneshin/common/utils";
+import { cn } from "@nyawit/common/utils";
 
 const LanguageItem = ({ language, title }: { language: string, title: string }) => {
     const { i18n } = useTranslation();

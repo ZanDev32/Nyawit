@@ -3,18 +3,18 @@ import {
     type AdminType,
     AdminEnabledPill,
     AdminPermissionPill,
-} from "@marzneshin/modules/admins";
+} from "@nyawit/modules/admins";
 import {
     DataTableActionsCell,
     DataTableColumnHeader
-} from "@marzneshin/libs/entity-table"
-import i18n from "@marzneshin/features/i18n";
+} from "@nyawit/libs/entity-table"
+import i18n from "@nyawit/features/i18n";
 import {
     NoPropogationButton,
-} from "@marzneshin/common/components";
+} from "@nyawit/common/components";
 import {
     type ColumnActions
-} from "@marzneshin/libs/entity-table";
+} from "@nyawit/libs/entity-table";
 
 export const columns = (actions: ColumnActions<AdminType>): ColumnDef<AdminType, any>[] => [
     {

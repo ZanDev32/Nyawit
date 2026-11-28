@@ -1,7 +1,7 @@
 import {
     SectionWidget
-} from "@marzneshin/common/components";
-import { SubscriptionRulesForm } from "@marzneshin/modules/settings/subscription";
+} from "@nyawit/common/components";
+import { SubscriptionRulesForm } from "@nyawit/modules/settings/subscription";
 import { useTranslation } from "react-i18next";
 
 export const SubscriptionSettingsWidget = () => {

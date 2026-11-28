@@ -1,4 +1,4 @@
-import { HostWithProfileSchemaType } from "@marzneshin/modules/hosts";
+import { HostWithProfileSchemaType } from "@nyawit/modules/hosts";
 
 export interface HostRequestDto {
     inboundId: number

@@ -2,7 +2,7 @@ from app.db import crud, GetDB
 from app.models.node import NodeStatus
 
 
-class MarzNodeDB:
+class NyawitNodeDB:
     def list_users(self):
         with GetDB() as db:
             relations = crud.get_node_users(db, self.id)

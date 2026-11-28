@@ -1,7 +1,7 @@
 """Split-tunnel presets for the sing-box subscription template.
 
 Each region preset (China, Iran, Russia) holds domains and rule-sets that
-bypass the proxy. Settings live under ``/var/lib/marzneshin`` and the generated
+bypass the proxy. Settings live under ``/var/lib/nyawit`` and the generated
 template is written to the custom templates directory.
 """
 
@@ -11,7 +11,7 @@ import os
 
 logger = logging.getLogger(__name__)
 
-DIR = "/var/lib/marzneshin"
+DIR = "/var/lib/nyawit"
 SETTINGS = os.path.join(DIR, "split.json")
 OUT = os.path.join(DIR, "templates", "sing-box.json")
 BASE = os.path.join(

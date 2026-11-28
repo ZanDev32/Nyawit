@@ -1,6 +1,6 @@
-import { AlertCard, Loading, Page } from "@marzneshin/common/components";
-import { SudoRoute } from "@marzneshin/libs/sudo-routes";
-import { NodesTable } from "@marzneshin/modules/nodes";
+import { AlertCard, Loading, Page } from "@nyawit/common/components";
+import { SudoRoute } from "@nyawit/libs/sudo-routes";
+import { NodesTable } from "@nyawit/modules/nodes";
 import { Link, Outlet, createLazyFileRoute } from "@tanstack/react-router";
 import { Suspense, type FC } from "react";
 import { useTranslation } from "react-i18next";

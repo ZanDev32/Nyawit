@@ -1,5 +1,5 @@
-import { Page } from '@marzneshin/common/components'
-import { AboutPage as AboutDashboard } from '@marzneshin/modules/about'
+import { Page } from '@nyawit/common/components'
+import { AboutPage as AboutDashboard } from '@nyawit/modules/about'
 import { createLazyFileRoute } from '@tanstack/react-router'
 import { type FC } from 'react'
 import { useTranslation } from 'react-i18next'

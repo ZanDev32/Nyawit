@@ -1,6 +1,6 @@
 import * as React from "react"
 
-import { cn } from "@marzneshin/common/utils"
+import { cn } from "@nyawit/common/utils"
 
 const Card = React.forwardRef<
     HTMLDivElement,

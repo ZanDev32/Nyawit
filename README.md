@@ -1,11 +1,11 @@
-<h1 align="center">NyawitVPN</h1>
+<h1 align="center">Nyawit</h1>
 
 <p align="center">
     Proxy management panel with exit routing, benchmarked failover and
     client split presets for China, Iran and Russia.
 </p>
 
-NyawitVPN manages [NyawitNode](https://github.com/ZanDev32/nyawitnode) nodes
+Nyawit manages [NyawitNode](https://github.com/ZanDev32/nyawitnode) nodes
 (Xray, sing-box and Hysteria backends) and serves subscriptions for V2Ray,
 Clash/Meta and sing-box clients.
 
@@ -35,7 +35,7 @@ Clash/Meta and sing-box clients.
 
 | Component | Role |
 |---|---|
-| `marzneshin` (this repo) | API, dashboard and subscription server |
+| `Nyawit` (this repo) | API, dashboard and subscription server |
 | [NyawitNode](https://github.com/ZanDev32/nyawitnode) | Node daemon running the proxy backends |
 | Xray / sing-box / Hysteria | Protocol backends on the node |
 
@@ -49,7 +49,7 @@ AGPL-3.0. See [LICENSE](./LICENSE).
 
 ## Credits
 
-NyawitVPN and NyawitNode are forks of
+Nyawit and NyawitNode are forks of
 [Marzneshin](https://github.com/marzneshin/marzneshin) and
 [marznode](https://github.com/marzneshin/marznode) by Mardin and Dawsh.
 Upstream design, documentation and licensing credit belongs to them.

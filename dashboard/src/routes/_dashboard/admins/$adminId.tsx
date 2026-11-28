@@ -3,16 +3,16 @@ import {
     Outlet,
 } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { queryClient } from "@marzneshin/common/utils";
+import { queryClient } from "@nyawit/common/utils";
 import {
     RouterAdminContext,
     adminQueryOptions,
-} from "@marzneshin/modules/admins";
+} from "@nyawit/modules/admins";
 import { Suspense, useMemo } from "react";
 import {
     AlertDialog,
     AlertDialogContent,
-} from "@marzneshin/common/components";
+} from "@nyawit/common/components";
 
 const AdminProvider = () => {
     const { username } = Route.useLoaderData()

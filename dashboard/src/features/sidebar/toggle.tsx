@@ -1,4 +1,4 @@
-import { Button } from "@marzneshin/common/components";
+import { Button } from "@nyawit/common/components";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { FC } from "react";
 import { useTranslation } from "react-i18next";

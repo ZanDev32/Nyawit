@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Scrape, benchmark, and test proxy exits used by marzneshin nodes.
+"""Scrape, benchmark, and test proxy exits used by Nyawit nodes.
 
 Subcommands
 -----------
@@ -614,7 +614,7 @@ def cmd_test(args):
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Scrape, benchmark, and test proxy exits for marzneshin nodes."
+        description="Scrape, benchmark, and test proxy exits for Nyawit nodes."
     )
     sub = parser.add_subparsers(dest="command", required=True)
 

@@ -7,9 +7,9 @@ import {
     CommandInput,
     CommandList,
     ScrollArea,
-} from "@marzneshin/common/components";
+} from "@nyawit/common/components";
 import { SearchBox } from "./search-box";
-import { useAuth } from "@marzneshin/modules/auth";
+import { useAuth } from "@nyawit/modules/auth";
 import { CommandItems } from "./command-items";
 import { commandItems } from "./commands";
 

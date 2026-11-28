@@ -1,5 +1,5 @@
-import { Page, Loading } from '@marzneshin/common/components'
-import { UsersNoServiceAlert, UsersTable } from '@marzneshin/modules/users'
+import { Page, Loading } from '@nyawit/common/components'
+import { UsersNoServiceAlert, UsersTable } from '@nyawit/modules/users'
 import { createLazyFileRoute, Outlet } from '@tanstack/react-router'
 import { type FC, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'

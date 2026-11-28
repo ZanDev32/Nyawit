@@ -1,5 +1,5 @@
 services:
-  marzneshin:
+  nyawit:
     build:
       context: .
       dockerfile: Dockerfile
@@ -8,21 +8,21 @@ services:
     ports:
       - "8000:8000"
     environment:
-      CUSTOM_TEMPLATES_DIRECTORY: /var/lib/marzneshin/templates
+      CUSTOM_TEMPLATES_DIRECTORY: /var/lib/nyawit/templates
       XRAY_SUBSCRIPTION_TEMPLATE: /app/app/templates/xray.json
-      SINGBOX_SUBSCRIPTION_TEMPLATE: /var/lib/marzneshin/templates/sing-box.json
+      SINGBOX_SUBSCRIPTION_TEMPLATE: /var/lib/nyawit/templates/sing-box.json
       HY2_HOP_PORTS: "20000-20009"
       HY2_HOP_INTERVAL: "30s"
     volumes:
-      - /var/lib/marzneshin:/var/lib/marzneshin
+      - /var/lib/nyawit:/var/lib/nyawit
 
   byparr:
     image: ghcr.io/thephaseless/byparr:latest
     restart: always
     environment:
-      PROXY_SERVER: socks5://marzneshin:20000
+      PROXY_SERVER: socks5://nyawit:20000
     depends_on:
-      - marzneshin
+      - nyawit
 
   nyawitnode:
     build:

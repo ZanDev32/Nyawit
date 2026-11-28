@@ -1,4 +1,4 @@
-import { BadgeVariantKeys } from "@marzneshin/common/components";
+import { BadgeVariantKeys } from "@nyawit/common/components";
 import { LucideIcon } from "lucide-react";
 
 export interface StatusType {

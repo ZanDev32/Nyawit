@@ -9,7 +9,7 @@ import {
     ChartTooltipContent,
     ChartLegend,
     ChartLegendContent,
-} from "@marzneshin/common/components";
+} from "@nyawit/common/components";
 import { Label, Pie, PieChart } from "recharts"
 
 const chartConfig = {

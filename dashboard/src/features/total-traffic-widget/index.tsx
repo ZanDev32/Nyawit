@@ -7,7 +7,7 @@ import {
     ChartTooltip,
     ChartTooltipContent,
     SectionWidget,
-} from "@marzneshin/common/components";
+} from "@nyawit/common/components";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { format as formatByte } from "@chbphone55/pretty-bytes";
 import { UsageGraphSkeleton } from "./components";
@@ -17,7 +17,7 @@ import {
     SelectDateView,
     dateXAxisTicks,
     useTransformDateUsageData,
-} from "@marzneshin/libs/stats-charts";
+} from "@nyawit/libs/stats-charts";
 
 const chartConfig = {
     traffic: {

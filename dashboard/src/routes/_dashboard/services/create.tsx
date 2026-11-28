@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { MutationDialog } from "@marzneshin/modules/services";
+import { MutationDialog } from "@nyawit/modules/services";
 
 const ServiceCreate = () => {
     const navigate = useNavigate({ from: "/services/create" });

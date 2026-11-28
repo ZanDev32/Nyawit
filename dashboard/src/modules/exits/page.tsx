@@ -37,8 +37,8 @@ import {
     SheetTitle,
     Switch,
     Textarea,
-} from '@marzneshin/common/components'
-import { cn } from '@marzneshin/common/utils'
+} from '@nyawit/common/components'
+import { cn } from '@nyawit/common/utils'
 import { downloadExitReport } from './api'
 import {
     useExitRoutingQuery,

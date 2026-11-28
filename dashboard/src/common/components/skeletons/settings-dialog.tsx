@@ -1,4 +1,4 @@
-import { Skeleton } from "@marzneshin/common/components";
+import { Skeleton } from "@nyawit/common/components";
 
 export const SettingsInfoSkeleton = () => {
     return (

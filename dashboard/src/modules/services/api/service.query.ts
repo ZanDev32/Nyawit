@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { fetch } from "@marzneshin/common/utils";
+import { fetch } from "@nyawit/common/utils";
 import type { ServiceType } from "../types";
 
 export async function fetchService({

@@ -8,7 +8,7 @@ import {
     Button,
     ScrollArea,
     VStack,
-} from "@marzneshin/common/components";
+} from "@nyawit/common/components";
 import { useTranslation } from "react-i18next";
 import {
     useAdminsCreationMutation,
@@ -16,9 +16,9 @@ import {
     AdminEditSchema,
     AdminCreateSchema,
     AdminType,
-} from "@marzneshin/modules/admins";
-import { ServicesField } from "@marzneshin/modules/services";
-import { UsernameField } from "@marzneshin/modules/users";
+} from "@nyawit/modules/admins";
+import { ServicesField } from "@nyawit/modules/services";
+import { UsernameField } from "@nyawit/modules/users";
 import {
     PasswordField,
     EnabledField,
@@ -27,7 +27,7 @@ import {
     SudoPrivilageField,
     AllServicesAccessField,
 } from "./fields";
-import { useMutationDialog, MutationDialogProps } from "@marzneshin/common/hooks";
+import { useMutationDialog, MutationDialogProps } from "@nyawit/common/hooks";
 
 export const AdminsMutationDialog: FC<MutationDialogProps<AdminType>> = ({
     onClose,

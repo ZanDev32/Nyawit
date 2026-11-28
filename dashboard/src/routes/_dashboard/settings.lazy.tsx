@@ -1,9 +1,9 @@
-import { Page } from '@marzneshin/common/components'
-import { CertificateWidget } from '@marzneshin/modules/settings'
-import { SubscriptionSettingsWidget } from '@marzneshin/modules/settings/subscription'
+import { Page } from '@nyawit/common/components'
+import { CertificateWidget } from '@nyawit/modules/settings'
+import { SubscriptionSettingsWidget } from '@nyawit/modules/settings/subscription'
 import { createLazyFileRoute } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { SudoRoute } from '@marzneshin/libs/sudo-routes'
+import { SudoRoute } from '@nyawit/libs/sudo-routes'
 
 export const Settings = () => {
   const { t } = useTranslation()

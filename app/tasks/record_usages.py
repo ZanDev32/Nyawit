@@ -7,7 +7,7 @@ from sqlalchemy import and_, select, insert, update, bindparam
 from app import nyawitnode
 from app.db import GetDB
 from app.db.models import NodeUsage, NodeUserUsage, User
-from app.nyawitnode import MarzNodeBase
+from app.nyawitnode import NyawitNodeBase
 from app.tasks.data_usage_percent_reached import data_usage_percent_reached
 
 
@@ -114,7 +114,7 @@ def record_node_stats(node_id: int, usage: int):
 
 
 async def get_users_stats(
-    node_id: int, node: MarzNodeBase
+    node_id: int, node: NyawitNodeBase
 ) -> tuple[int, list[dict]]:
     try:
         params = list()

@@ -3,17 +3,17 @@
 from typing import Dict
 
 from . import operations
-from .base import MarzNodeBase
-from .grpcio import MarzNodeGRPCIO
-from .grpclib import MarzNodeGRPCLIB
+from .base import NyawitNodeBase
+from .grpcio import NyawitNodeGRPCIO
+from .grpclib import NyawitNodeGRPCLIB
 
-nodes: Dict[int, MarzNodeBase] = {}
+nodes: Dict[int, NyawitNodeBase] = {}
 
 
 __all__ = [
     "nodes",
     "operations",
-    "MarzNodeGRPCIO",
-    "MarzNodeGRPCLIB",
-    "MarzNodeBase",
+    "NyawitNodeGRPCIO",
+    "NyawitNodeGRPCLIB",
+    "NyawitNodeBase",
 ]

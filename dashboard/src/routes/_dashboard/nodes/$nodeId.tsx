@@ -7,13 +7,13 @@ import {
 import {
     fetchNode,
     RouterNodeContext
-} from "@marzneshin/modules/nodes";
+} from "@nyawit/modules/nodes";
 import { Suspense } from "react";
 import {
     AlertDialog,
     AlertDialogContent,
     Loading,
-} from "@marzneshin/common/components";
+} from "@nyawit/common/components";
 
 const NodeProvider = () => {
     const { node } = Route.useLoaderData()

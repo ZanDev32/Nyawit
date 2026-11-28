@@ -3,7 +3,7 @@ requires = ["hatchling", "hatch-vcs"]
 build-backend = "hatchling.build"
 
 [project]
-name = "marznode"
+name = "nyawitnode"
 dynamic = ["version"]
 dependencies = [
     "anyio >= 4.2.0",
@@ -24,7 +24,7 @@ maintainers = [
 ]
 description = "yet another controller for vpn servers"
 readme = "README.md"
-keywords = ["marzneshin", "xray", "xray-core", "vpn", "proxy"]
+keywords = ["nyawit", "xray", "xray-core", "vpn", "proxy"]
 
 [project.urls]
 Homepage = "https://github.com/khodedawsh/marznode"

@@ -2,7 +2,7 @@ import {
     Alert,
     AlertDescription,
     AlertTitle,
-} from "@marzneshin/common/components";
+} from "@nyawit/common/components";
 import { Info } from 'lucide-react';
 import { useTranslation } from "react-i18next";
 

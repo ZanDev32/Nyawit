@@ -5,7 +5,7 @@ import {
 import {
     HostsMutationDialog,
     useRouterHostContext,
-} from "@marzneshin/modules/hosts";
+} from "@nyawit/modules/hosts";
 
 const HostEdit = () => {
     const value = useRouterHostContext()

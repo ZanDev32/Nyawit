@@ -121,7 +121,7 @@ TASKS_RESET_USER_DATA_USAGE = config(
 )
 
 EXIT_BENCH_REPORT = config(
-    "EXIT_BENCH_REPORT", default="/var/lib/marzneshin/exit-bench/latest.json"
+    "EXIT_BENCH_REPORT", default="/var/lib/nyawit/exit-bench/latest.json"
 )
 
 # Hysteria2 UDP port hopping: the node publishes this host-port range onto its

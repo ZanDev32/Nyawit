@@ -4,8 +4,8 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from '@marzneshin/common/components'
-import { CertificateButton } from '@marzneshin/modules/settings'
+} from '@nyawit/common/components'
+import { CertificateButton } from '@nyawit/modules/settings'
 import { useTranslation } from 'react-i18next'
 
 export const CertificateWidget = () => {

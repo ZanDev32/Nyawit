@@ -1,4 +1,4 @@
-# AGENTS.md — `ZanDev32/marzneshin`
+# AGENTS.md — `ZanDev32/Nyawit`
 
 Panel + node backend for `nyawitvpn.tech`. Read before changing anything that
 runs on the VPN host.
@@ -14,7 +14,7 @@ git push origin master     # the only supported way to ship a change
 ```
 
 **Never** make a change by writing into a running container or into a bind-mounted
-state directory on the host (`/var/lib/marznode`, `/var/lib/nyawitnode`,
+state directory on the host (`/var/lib/nyawitnode`,
 `/etc/dokploy/compose/...`). Those writes are invisible to git, die on rebuild, and
 leave no history — put the change here instead.
 
@@ -32,7 +32,7 @@ entries, `~/tools/bin` symlinks, runtime logs, and the knowledge base at `~/.vps
 | `deploy/` | deployment helpers |
 
 The node container runs the `nyawitvpn/nyawitnode` image, built from the separate
-`marznode` repo. Changing node-backend behaviour therefore requires that repo too;
+NyawitNode repo. Changing node-backend behaviour therefore requires that repo too;
 `nyawitnode/` here is only a working copy.
 
 ## Restart semantics (matters for review)
@@ -46,7 +46,7 @@ not a protocol problem.
 After any deploy that touches the node, run on the host:
 
 ```
-~/projects/NyawitVPN/marzneshin/tools/vpn-health
+~/projects/Nyawit/Nyawit/tools/vpn-health
 ```
 
 Nine local checks, ~2 s, including a real subscription → REALITY → egress round

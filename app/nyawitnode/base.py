@@ -1,7 +1,7 @@
 from abc import ABC
 
 
-class MarzNodeBase(ABC):
+class NyawitNodeBase(ABC):
     async def stop(self):
         """stops all operations"""
 

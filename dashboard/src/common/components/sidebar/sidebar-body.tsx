@@ -1,4 +1,4 @@
-import { cn } from "@marzneshin/common/utils"
+import { cn } from "@nyawit/common/utils"
 import { FC, PropsWithChildren } from "react"
 
 export interface SidebarBodyProps

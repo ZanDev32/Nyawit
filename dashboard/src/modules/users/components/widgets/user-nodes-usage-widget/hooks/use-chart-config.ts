@@ -1,8 +1,8 @@
 import {
     ChartConfig,
-} from "@marzneshin/common/components";
-import { UserNodeUsagesResponse } from "@marzneshin/modules/users";
-import { interpolateColors } from "@marzneshin/common/utils";
+} from "@nyawit/common/components";
+import { UserNodeUsagesResponse } from "@nyawit/modules/users";
+import { interpolateColors } from "@nyawit/common/utils";
 import { interpolateRdBu } from "d3";
 
 export const useChartConfig = (nodesUsage: UserNodeUsagesResponse) => {

@@ -5,8 +5,8 @@ import {
   CardHeader,
   CardTitle,
   HeaderLogo,
-} from '@marzneshin/common/components'
-import { LoginForm, useAuth } from '@marzneshin/modules/auth'
+} from '@nyawit/common/components'
+import { LoginForm, useAuth } from '@nyawit/modules/auth'
 import { createFileRoute } from '@tanstack/react-router'
 import { FC } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -21,7 +21,7 @@ const LoginPage: FC = () => {
       <CardHeader className="items-center text-center">
         <HeaderLogo />
         <div className="space-y-1">
-          <CardTitle className="font-header text-2xl">NyawitVPN</CardTitle>
+          <CardTitle className="font-header text-2xl">Nyawit</CardTitle>
           <CardDescription>
             {t('page.login.subtitle', 'Network operations console')}
           </CardDescription>

@@ -1,11 +1,11 @@
-import type { NodeType } from "@marzneshin/modules/nodes";
+import type { NodeType } from "@nyawit/modules/nodes";
 import { useQuery } from "@tanstack/react-query";
-import { fetch } from "@marzneshin/common/utils";
+import { fetch } from "@nyawit/common/utils";
 import type {
     EntityQueryKeyType,
     UseEntityQueryProps,
     FetchEntityReturn
-} from "@marzneshin/libs/entity-table";
+} from "@nyawit/libs/entity-table";
 
 export async function fetchNodes({
     queryKey,

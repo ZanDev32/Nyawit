@@ -1,5 +1,5 @@
 import asyncio
-from app.marzneshin import main
+from app.nyawit import main
 
 
 if __name__ == "__main__":

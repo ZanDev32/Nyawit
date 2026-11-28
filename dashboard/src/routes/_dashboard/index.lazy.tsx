@@ -1,8 +1,8 @@
 import { createLazyFileRoute } from "@tanstack/react-router";
-import { Card, CardContent, Page, Skeleton } from "@marzneshin/common/components";
-import { UsersStatsWidget, UsersStatsDefault, useUsersStatsQuery } from "@marzneshin/modules/users";
-import { TotalTrafficsDefault, TotalTrafficsWidget, useTotalTrafficQuery } from "@marzneshin/features/total-traffic-widget";
-import { useFromNowInterval, type ChartDateInterval } from "@marzneshin/libs/stats-charts";
+import { Card, CardContent, Page, Skeleton } from "@nyawit/common/components";
+import { UsersStatsWidget, UsersStatsDefault, useUsersStatsQuery } from "@nyawit/modules/users";
+import { TotalTrafficsDefault, TotalTrafficsWidget, useTotalTrafficQuery } from "@nyawit/features/total-traffic-widget";
+import { useFromNowInterval, type ChartDateInterval } from "@nyawit/libs/stats-charts";
 import { format as formatByte } from "@chbphone55/pretty-bytes";
 import { Activity, Gauge, UserCheck, UsersIcon, type LucideIcon } from "lucide-react";
 import { useState, type FC, type ReactNode } from "react";

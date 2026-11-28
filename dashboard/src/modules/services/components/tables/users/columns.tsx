@@ -1,13 +1,13 @@
 import { ColumnDef } from "@tanstack/react-table"
-import { DataTableColumnHeader } from "@marzneshin/libs/entity-table"
-import i18n from "@marzneshin/features/i18n"
+import { DataTableColumnHeader } from "@nyawit/libs/entity-table"
+import i18n from "@nyawit/features/i18n"
 import {
     UserType,
     UserActivatedPill,
     UserUsedTraffic,
     UserExpirationValue,
     userTrafficSortingFn,
-} from "@marzneshin/modules/users"
+} from "@nyawit/modules/users"
 
 export const columns: ColumnDef<UserType>[] = [
     {

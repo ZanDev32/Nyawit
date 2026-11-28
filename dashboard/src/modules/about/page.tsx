@@ -8,8 +8,8 @@ import {
   CardHeader,
   CardTitle,
   HeaderLogo,
-} from '@marzneshin/common/components'
-import { VersionIndicator } from '@marzneshin/features/version-indicator'
+} from '@nyawit/common/components'
+import { VersionIndicator } from '@nyawit/features/version-indicator'
 
 const externalLinkClass =
   'rounded-sm font-medium text-foreground underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
@@ -25,7 +25,7 @@ export const AboutPage: FC = () => {
             <HeaderLogo />
             <div className="min-w-0 flex-1 space-y-2">
               <div className="flex flex-wrap items-center gap-2">
-                <CardTitle className="text-xl">NyawitVPN</CardTitle>
+                <CardTitle className="text-xl">Nyawit</CardTitle>
                 <span className="sr-only">
                   {t('page.about.version', 'Version')}
                 </span>
@@ -58,7 +58,7 @@ export const AboutPage: FC = () => {
           <p>
             <Trans
               i18nKey="page.about.credits.attribution"
-              defaults="NyawitVPN runs on <nyawitNode>NyawitNode</nyawitNode> (a fork of marznode) and is built on <marzneshin>Marzneshin</marzneshin> and marznode by Mardin and Dawsh. Upstream design, documentation and licensing credit belongs to them."
+              defaults="Nyawit runs on <nyawitNode>NyawitNode</nyawitNode> (a fork of marznode) and is built on <marzneshin>Marzneshin</marzneshin> and marznode by Mardin and Dawsh. Upstream design, documentation and licensing credit belongs to them."
               components={{
                 nyawitNode: (
                   <a
@@ -82,12 +82,12 @@ export const AboutPage: FC = () => {
           <p>
             <Trans
               i18nKey="page.about.credits.repository"
-              defaults="Repository: <repository>ZanDev32/NyawitVPN</repository>"
+              defaults="Repository: <repository>ZanDev32/Nyawit</repository>"
               components={{
                 repository: (
                   <a
                     className={externalLinkClass}
-                    href="https://github.com/ZanDev32/NyawitVPN"
+                    href="https://github.com/ZanDev32/Nyawit"
                     target="_blank"
                     rel="noreferrer"
                   />

@@ -3,9 +3,9 @@ import {
     Button,
     FormLabel,
     ScrollArea,
-} from "@marzneshin/common/components";
+} from "@nyawit/common/components";
 import { useFieldArray, useFormContext } from "react-hook-form";
-import { DynamicField } from "@marzneshin/libs/dynamic-field";
+import { DynamicField } from "@nyawit/libs/dynamic-field";
 import { useTranslation } from "react-i18next";
 import { ListPlus, Trash } from "lucide-react";
 
