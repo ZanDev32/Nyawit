@@ -7,8 +7,10 @@ Rules implemented here:
   exits;
 * a full scrape + benchmark runs every ``interval_hours`` (default 3);
 * active exits are probed every ``health_minutes`` (default 5); a failing
-  service is switched to its best backup immediately, the broken exit is
-  dropped from the pool, and a new scrape/benchmark starts in the background;
+  service is switched to its best backup immediately and a new
+  scrape/benchmark starts in the background;
+* bot-protected services (ChatGPT, Claude, Copilot) are verified through
+  Byparr, and a challenged exit is replaced by the first backup that passes;
 * the active exit for a service is the node covering the most services.
 
 Routing is pushed to NyawitNode over gRPC (``RestartBackend``), so no host mount
@@ -54,7 +56,9 @@ XRAY = bench.XRAY
 CONFIG_FORMAT_JSON = 1
 CONFIG_FORMAT_YAML = 2
 PROBE_PORT = 20000
-BOT_SERVICES = {"claude", "copilot"}
+BOT_SERVICES = {"chatgpt", "claude", "copilot"}
+# backups probed on a health failure before giving up on a bot service
+BOT_FAILOVER_PROBES = 4
 # local socks listener the hysteria2 backend dials through for exit routing
 HY2_SOCKS_TAG = "hy2-socks"
 HY2_SOCKS_PORT = 1082
@@ -518,9 +522,11 @@ def reconcile(pool: list[dict], settings: dict) -> dict:
         sid = svc["id"]
         healthy = [n for n in pool if _service_ok(n, sid)]
         if sid in BOT_SERVICES:
-            # Only Byparr can turn a bot-protected check into a real 200.
+            # Only Byparr can turn a bot-protected check into a real 200, so a
+            # verified browser verdict outranks a plain bench status.
             healthy.sort(
                 key=lambda n: (
+                    (n.get("bot") or {}).get(sid) != 200,
                     (n.get("checks") or {}).get(sid) != 200,
                     _rank(n),
                 )
@@ -937,48 +943,80 @@ def _probe_bot_url(url: str) -> int | None:
     return payload.get("status")
 
 
-def probe_bot_node(node: dict, routing: dict) -> None:
-    """Browser-probe bot-protected services through this node's exit.
+def _probe_bot_service(
+    node: dict, sid: str, routing: dict, sync: bool = True
+) -> int | None:
+    """Browser-probe one bot-protected service through this node's exit.
 
     ``curl`` only ever sees Cloudflare's challenge, so this is the only
-    trustworthy verdict for ``claude``/``copilot``; it is stored in
-    ``node["bot"]`` and wins over the bench status in ``_service_ok``.
+    trustworthy verdict for the AI services; it is stored in ``node["bot"]``
+    and wins over the bench status in ``_service_ok``.
     """
     targets = {t.get("name"): t.get("url") for t in _read(bench.TARGETS, [])}
-    sync_probe_proxy(routing, node["label"])
-    for sid in BOT_SERVICES:
-        url = targets.get(sid)
-        if not url:
-            continue
+    url = targets.get(sid)
+    if not url:
+        return None
+    if sync:
+        sync_probe_proxy(routing, node["label"])
+    status = _probe_bot_url(url)
+    if status != 200:
         status = _probe_bot_url(url)
-        if status != 200:
-            status = _probe_bot_url(url)
-        node.setdefault("bot", {})[sid] = status
-        node.setdefault("checks", {})[sid] = status
-        node["seen"] = now_iso()
-        logger.info("byparr probe %s via %s -> %s", sid, node["label"], status)
+    node.setdefault("bot", {})[sid] = status
+    node.setdefault("checks", {})[sid] = status
+    node["seen"] = now_iso()
     node["coverage"] = sum(
         1 for k, v in (node.get("checks") or {}).items() if _ok(k, v)
     )
+    logger.info("byparr probe %s via %s -> %s", sid, node["label"], status)
+    return status
+
+
+def probe_bot_node(node: dict, routing: dict) -> None:
+    """Browser-probe every bot-protected service through this node's exit."""
+    sync_probe_proxy(routing, node["label"])
+    for sid in BOT_SERVICES:
+        _probe_bot_service(node, sid, routing, sync=False)
+
+
+async def _find_working_bot_exit(
+    sid: str,
+    state: dict,
+    by_label: dict[str, dict],
+    routing: dict,
+    attempts: int,
+) -> str | None:
+    """Probe the active bot exit, then backups, and return the first 200."""
+    active = state.get("active")
+    order = [active] if active in by_label else []
+    order += [
+        b
+        for b in state.get("backups") or []
+        if b in by_label and b != active
+    ]
+    for label in order[:attempts]:
+        status = await asyncio.to_thread(
+            _probe_bot_service, by_label[label], sid, routing
+        )
+        if status == 200:
+            return label
+    return None
 
 
 async def probe_bot_services(
     pool: list[dict], routing: dict, label: str | None = None
 ) -> None:
-    """Validate bot-protected services once per refresh via Byparr."""
+    """Validate bot services via Byparr, moving each to a working exit."""
     by_label = {n["label"]: n for n in pool}
-    node = by_label.get(label) if label else None
-    if node is None:
+    if label:
+        node = by_label.get(label)
+        if node is not None:
+            await asyncio.to_thread(probe_bot_node, node, routing)
+    else:
         for sid in BOT_SERVICES:
-            active = ((routing.get("services") or {}).get(sid) or {}).get("active")
-            if active in by_label:
-                node = by_label[active]
-                break
-    if node is None and pool:
-        node = max(pool, key=lambda n: n.get("coverage", 0))
-    if node is None:
-        return
-    await asyncio.to_thread(probe_bot_node, node, routing)
+            state = (routing.get("services") or {}).get(sid) or {}
+            await _find_working_bot_exit(
+                sid, state, by_label, routing, len(by_label)
+            )
     _write(NODES, pool)
 
 
@@ -1071,8 +1109,31 @@ async def health_check() -> None:
         )
         results = {r.get("label"): r for r in report.get("results", [])}
         changed = False
+        probed = False
         for sid, label in list(active.items()):
+            state = routing["services"].get(sid) or {}
             if sid in BOT_SERVICES:
+                probed = True
+                chosen = await _find_working_bot_exit(
+                    sid, state, by_label, routing, 1 + BOT_FAILOVER_PROBES
+                )
+                if chosen == label:
+                    continue
+                logger.warning(
+                    "service %s failed on %s; failover -> %s",
+                    sid,
+                    label,
+                    chosen,
+                )
+                if chosen:
+                    state["active"] = chosen
+                    state["backups"] = [
+                        b for b in state.get("backups") or [] if b != chosen
+                    ]
+                else:
+                    state["active"] = None
+                routing["services"][sid] = state
+                changed = True
                 continue
             item = results.get(label) or {}
             status = (item.get("checks") or {}).get(sid)
@@ -1090,25 +1151,26 @@ async def health_check() -> None:
                 ),
                 {},
             )
-            if _ok(sid, (retry_item.get("checks") or {}).get(sid)):
+            retry_status = (retry_item.get("checks") or {}).get(sid)
+            if _ok(sid, retry_status):
                 continue
-            state = routing["services"].get(sid) or {}
             backup = next(
                 (
                     b
                     for b in state.get("backups") or []
-                    if b in by_label
-                    and _ok(sid, (by_label[b].get("checks") or {}).get(sid))
+                    if b in by_label and _service_ok(by_label[b], sid)
                 ),
                 None,
             )
             logger.warning(
                 "service %s failed on %s; failover -> %s", sid, label, backup
             )
-            # only drop the node when a working replacement exists; otherwise
-            # a single bot-protected service would erode the whole pool
-            if label in by_label and backup:
-                pool = [n for n in pool if n["label"] != label]
+            # record the fresh failure so reconcile cannot pick it again, but
+            # keep the node in the shared pool for every other service
+            if label in by_label:
+                by_label[label].setdefault("checks", {})[sid] = (
+                    retry_status if retry_status is not None else status
+                )
             if backup:
                 state["active"] = backup
                 state["backups"] = [
@@ -1118,8 +1180,9 @@ async def health_check() -> None:
                 state["active"] = None
             routing["services"][sid] = state
             changed = True
-        if changed:
+        if probed or changed:
             _write(NODES, pool)
+        if changed:
             routing = reconcile(pool, settings)
             routing["last_health"] = now_iso()
             _write(ROUTING, routing)
@@ -1304,6 +1367,7 @@ def set_active(service_id: str, label: str) -> dict | None:
         routing.setdefault("services", {})[sid] = {
             "active": label,
             "backups": backups,
+            "mode": state.get("mode") or default_mode(sid),
         }
     routing["updated"] = now_iso()
     _write(ROUTING, routing)
