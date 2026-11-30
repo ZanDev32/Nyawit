@@ -533,8 +533,12 @@ def reconcile(pool: list[dict], settings: dict) -> dict:
             )
         else:
             healthy.sort(key=_rank)
-        active = healthy[0] if healthy else None
-        backups = healthy[1:]
+        current = previous.get(sid) or {}
+        active = next(
+            (n for n in healthy if n["label"] == current.get("active")),
+            None,
+        ) or (healthy[0] if healthy else None)
+        backups = [n for n in healthy if n is not active]
         services[sid] = {
             "active": active["label"] if active else None,
             "backups": [n["label"] for n in backups[:backups_n]],

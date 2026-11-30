@@ -46,9 +46,11 @@ carry a `checks` map plus `latency_s` (median of successful requests).
 - full scrape + benchmark every `interval_hours` (default **3 h**);
 - active-exit health probe every `health_minutes` (default **5 min**);
 - up to `backups_per_service` (default **8**) verified backups per service;
-- a failing service is moved to its best backup and a scrape/refresh starts;
-  the failing node stays in the shared pool for the other services;
-- ranking is **fastest first, then the most covered services**;
+- a healthy active exit is kept; a failing service is moved to its best backup
+  and a scrape/refresh starts; the failing node stays in the shared pool for
+  the other services;
+- ranking is **fastest first, then the most covered services**, used to order
+  backups and pick an exit when none is active;
 - ChatGPT / Claude / Grok count only HTTP 200; ChatGPT, Claude and Copilot are
   validated with Byparr (Cloudflare solve) on every health pass, and a
   challenged active exit is replaced by the first backup that returns 200.
