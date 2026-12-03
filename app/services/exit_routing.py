@@ -70,7 +70,7 @@ MAX_POOL = 48
 MAX_CANDIDATES = 24
 
 # Services where a 403 means the service is unusable: only 200 counts.
-STRICT_200 = {"chatgpt", "claude", "grok"}
+STRICT_200 = {"chatgpt", "claude", "grok", "google-ai"}
 
 # Services that need an overseas exit by default; the rest use the machine exit.
 OVERSEAS = {"chatgpt", "claude", "grok", "copilot", "play"}
@@ -145,6 +145,7 @@ SERVICES = [
             "antigravity.google",
             "makersuite.google.com",
             "stitch.withgoogle.com",
+            "stitch.google.com",
         ],
     },
     {
