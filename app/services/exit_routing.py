@@ -99,6 +99,9 @@ def _service_ok(node: dict, service: str) -> bool:
     if verdict is not None:
         return verdict == 200
     status = (node.get("checks") or {}).get(service)
+    if status is None and service == "google-ai":
+        # pre-rename bench reports keyed this verdict under "gemini"
+        status = (node.get("checks") or {}).get("gemini")
     if service in BOT_SERVICES and status == 403:
         return True
     return _ok(service, status)
@@ -129,8 +132,9 @@ SERVICES = [
         ],
     },
     {
-        "id": "gemini",
-        "name": "Gemini",
+        "id": "google-ai",
+        "name": "Google AI",
+        "url": "https://gemini.google.com/",
         "domains": [
             "gemini.google.com",
             "aistudio.google.com",
@@ -140,6 +144,7 @@ SERVICES = [
             "cloudaicompanion.googleapis.com",
             "antigravity.google",
             "makersuite.google.com",
+            "stitch.withgoogle.com",
         ],
     },
     {
@@ -290,7 +295,7 @@ def load_nodes() -> list[dict]:
 
 
 def load_routing() -> dict:
-    return _read(
+    routing = _read(
         ROUTING,
         {
             "updated": None,
@@ -299,6 +304,15 @@ def load_routing() -> dict:
             "config_hash": None,
         },
     )
+    # The Gemini service was folded into "google-ai"; carry its active/backup
+    # exits over so a pinned AI exit does not silently hop on the rename.
+    services = routing.setdefault("services", {})
+    legacy = services.get("gemini")
+    if legacy is not None and "google-ai" not in services:
+        services["google-ai"] = legacy
+        del services["gemini"]
+        _write(ROUTING, routing)
+    return routing
 
 
 def node_server(node: dict) -> str:
@@ -1097,6 +1111,7 @@ async def health_check() -> None:
         settings = bench.load_settings()
         pool = load_nodes()
         routing = load_routing()
+        ensure_targets()
         by_label = {n["label"]: n for n in pool}
         active = {}
         for sid, state in routing.get("services", {}).items():

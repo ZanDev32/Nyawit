@@ -46,7 +46,7 @@ SS_LINK_RE = re.compile(r"ss://[^\s\"'<>]+")
 DEFAULT_TARGETS = [
     {"name": "chatgpt", "url": "https://chatgpt.com/", "required": True},
     {"name": "claude", "url": "https://claude.ai/", "required": False},
-    {"name": "gemini", "url": "https://gemini.google.com/", "required": True},
+    {"name": "google-ai", "url": "https://gemini.google.com/", "required": True},
     {"name": "grok", "url": "https://grok.com/", "required": True},
     {"name": "perplexity", "url": "https://www.perplexity.ai/", "required": False},
     {"name": "copilot", "url": "https://copilot.microsoft.com/", "required": False},

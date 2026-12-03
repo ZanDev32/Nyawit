@@ -57,7 +57,7 @@ import { ExitWorldMap } from './world-map'
 const SERVICE_ICONS: Record<string, string> = {
     chatgpt: chatgptIcon,
     claude: claudeIcon,
-    gemini: geminiIcon,
+    'google-ai': geminiIcon,
     grok: grokIcon,
     perplexity: perplexityIcon,
     copilot: copilotIcon,
