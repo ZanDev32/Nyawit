@@ -415,24 +415,36 @@ def bench_candidate(candidate, xray, timeout, targets, browser=False):
         if not wait_port(port):
             result["verdict"] = "UNREACHABLE"
             return result
-        info = curl_json(port, "https://ipinfo.io/json", timeout)
-        if not info:
-            # ipinfo rate-limits; ipquery answers the same question
-            info = curl_json(port, "https://api.ipquery.io/?format=json", timeout)
+        if candidate.get("ip"):
+            # egress already measured on a previous run; skip the lookup so a
+            # parallel bench does not trip ipinfo/ipquery rate limits
+            result["ip"] = candidate["ip"]
+            result["country"] = candidate.get("egress_country") or None
+        else:
+            info = curl_json(port, "https://ipinfo.io/json", timeout)
+            if not info:
+                info = curl_json(
+                    port, "https://api.ipify.org?format=json", timeout
+                )
+            if not info:
+                # ipquery answers ip+country but rate-limits harder
+                info = curl_json(
+                    port, "https://api.ipquery.io/?format=json", timeout
+                )
+                if info:
+                    info = {
+                        "ip": info.get("ip"),
+                        "country": (info.get("location") or {}).get(
+                            "country_code"
+                        ),
+                        "city": (info.get("location") or {}).get("city"),
+                    }
             if info:
-                info = {
-                    "ip": info.get("ip"),
-                    "country": (info.get("location") or {}).get(
-                        "country_code"
-                    ),
-                    "city": (info.get("location") or {}).get("city"),
-                }
-        if info:
-            result["country"] = "%s/%s" % (
-                info.get("country", "?"),
-                info.get("city", "?"),
-            )
-            result["ip"] = info.get("ip")
+                result["country"] = "%s/%s" % (
+                    info.get("country", "?"),
+                    info.get("city", "?"),
+                )
+                result["ip"] = info.get("ip")
         ok = True
         times = []
         for target in targets:

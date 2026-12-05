@@ -559,13 +559,11 @@ def _rank(node: dict) -> tuple:
 
 
 def _service_cc(node: dict) -> str:
+    """Country of the *egress* IP; the server address often differs."""
     purity = node.get("purity") or {}
     if purity.get("country"):
         return purity["country"]
-    if node.get("egress_country"):
-        return node["egress_country"]
-    geo = node.get("geo") or {}
-    return geo.get("country") or str(node.get("country") or "").split("/")[0]
+    return node.get("egress_country") or ""
 
 
 def _purity_key(node: dict) -> int:
@@ -994,7 +992,6 @@ def _enrich_geo(pool: list[dict]) -> None:
                 "city": row.get("city"),
                 "country": row.get("countryCode"),
             }
-            node["country"] = row.get("countryCode") or node.get("country")
 
 
 def _enrich_purity(pool: list[dict]) -> None:
