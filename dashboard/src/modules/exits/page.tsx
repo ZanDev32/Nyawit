@@ -1,4 +1,4 @@
-import { Download, Globe, Play, Plus, RefreshCw, Settings2 } from 'lucide-react'
+import { Download, Globe, Loader2, Play, Plus, RefreshCw, Settings2 } from 'lucide-react'
 import { useMemo, useState, type FC } from 'react'
 import { useTranslation } from 'react-i18next'
 import chatgptIcon from './icons/chatgpt.svg?raw'
@@ -100,6 +100,8 @@ const toNumber = (value: string, fallback: number) => {
 type NodeRowProps = {
     node: ExitNode
     active?: boolean
+    pending?: boolean
+    disabled?: boolean
     refreshing: boolean
     onRefresh: (label: string) => void
     onSelect?: (label: string) => void
@@ -108,29 +110,34 @@ type NodeRowProps = {
 const NodeRow: FC<NodeRowProps> = ({
     node,
     active,
+    pending,
+    disabled,
     refreshing,
     onRefresh,
     onSelect,
 }) => {
     const { t } = useTranslation()
+    const interactive = Boolean(onSelect) && !disabled && !pending
 
     return (
         <div
-            role={onSelect ? 'button' : undefined}
-            tabIndex={onSelect ? 0 : undefined}
-            onClick={onSelect ? () => onSelect(node.label) : undefined}
+            role={interactive ? 'button' : undefined}
+            tabIndex={interactive ? 0 : undefined}
+            onClick={interactive ? () => onSelect?.(node.label) : undefined}
             onKeyDown={
-                onSelect
+                interactive
                     ? (event) => {
                           if (event.key === 'Enter' || event.key === ' ') {
                               event.preventDefault()
-                              onSelect(node.label)
+                              onSelect?.(node.label)
                           }
                       }
                     : undefined
             }
+            aria-busy={pending || undefined}
+            aria-disabled={disabled || pending || undefined}
             title={
-                onSelect
+                interactive
                     ? t(
                           'exit-routing.nodes.select',
                           'Click to route this service through this node',
@@ -140,7 +147,9 @@ const NodeRow: FC<NodeRowProps> = ({
             className={cn(
                 'flex min-h-16 items-center gap-2 rounded-lg border p-3 transition-colors',
                 active && 'border-primary bg-accent',
-                onSelect &&
+                pending && 'border-primary/60 bg-accent',
+                disabled && 'opacity-60',
+                interactive &&
                     'cursor-pointer hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
             )}
         >
@@ -166,6 +175,15 @@ const NodeRow: FC<NodeRowProps> = ({
                             {t('exit-routing.nodes.active', 'Active')}
                         </Badge>
                     )}
+                    {pending && (
+                        <span
+                            role="status"
+                            className="inline-flex items-center gap-1 text-xs text-muted-foreground"
+                        >
+                            <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                            {t('exit-routing.nodes.switching', 'Switching...')}
+                        </span>
+                    )}
                 </div>
                 <p dir="ltr" className="truncate font-mono text-xs text-muted-foreground">
                     {node.server}
@@ -187,7 +205,7 @@ const NodeRow: FC<NodeRowProps> = ({
                     aria-label={t('exit-routing.nodes.refresh', 'Refresh {{node}}', {
                         node: node.label,
                     })}
-                    disabled={refreshing}
+                    disabled={refreshing || pending || disabled}
                     onClick={(event) => {
                         event.stopPropagation()
                         onRefresh(node.label)
@@ -229,6 +247,19 @@ export const ExitsPage: FC = () => {
         [data, selectedId],
     )
 
+    const pendingSwitch = setActive.isPending ? setActive.variables : undefined
+    const pendingForSelected =
+        pendingSwitch && selected?.id === pendingSwitch.serviceId
+            ? pendingSwitch
+            : undefined
+    const pendingNode = pendingForSelected
+        ? selected?.active?.label === pendingForSelected.label
+            ? selected.active
+            : (selected?.backups.find(
+                  (node) => node.label === pendingForSelected.label,
+              ) ?? null)
+        : null
+
     const openSettings = () => {
         const current = settings ?? EMPTY_SETTINGS
         setDraft(current)
@@ -257,9 +288,9 @@ export const ExitsPage: FC = () => {
 
     const refresh = (label: string) => refreshNode.mutate(label)
     const selectNode = (label: string) => {
-        if (selected && selected.mode !== 'current') {
-            setActive.mutate({ serviceId: selected.id, label })
-        }
+        if (!selected || selected.mode === 'current' || setActive.isPending) return
+        if (selected.active?.label === label) return
+        setActive.mutate({ serviceId: selected.id, label })
     }
 
     const setServiceMode = (overseas: boolean) => {
@@ -411,26 +442,42 @@ export const ExitsPage: FC = () => {
                                                                       'Overseas exit',
                                                                   )}
                                                         </span>
-                                                        <span className="inline-flex items-center gap-1.5">
+                                                        {pendingSwitch?.serviceId === service.id ? (
                                                             <span
-                                                                aria-hidden="true"
-                                                                className={cn(
-                                                                    'size-2 rounded-full',
-                                                                    service.active
-                                                                        ? 'bg-primary'
-                                                                        : 'bg-destructive',
+                                                                role="status"
+                                                                className="inline-flex items-center gap-1.5 text-primary"
+                                                            >
+                                                                <Loader2
+                                                                    className="size-3 animate-spin"
+                                                                    aria-hidden="true"
+                                                                />
+                                                                {t(
+                                                                    'exit-routing.services.applying',
+                                                                    'Applying...',
                                                                 )}
-                                                            />
-                                                            {service.active
-                                                                ? t(
-                                                                      'exit-routing.services.connected',
-                                                                      'Exit assigned',
-                                                                  )
-                                                                : t(
-                                                                      'exit-routing.services.disconnected',
-                                                                      'No active exit',
-                                                                  )}
-                                                        </span>
+                                                            </span>
+                                                        ) : (
+                                                            <span className="inline-flex items-center gap-1.5">
+                                                                <span
+                                                                    aria-hidden="true"
+                                                                    className={cn(
+                                                                        'size-2 rounded-full',
+                                                                        service.active
+                                                                            ? 'bg-primary'
+                                                                            : 'bg-destructive',
+                                                                    )}
+                                                                />
+                                                                {service.active
+                                                                    ? t(
+                                                                          'exit-routing.services.connected',
+                                                                          'Exit assigned',
+                                                                      )
+                                                                    : t(
+                                                                          'exit-routing.services.disconnected',
+                                                                          'No active exit',
+                                                                      )}
+                                                            </span>
+                                                        )}
                                                     </span>
                                                 </button>
                                             )
@@ -496,6 +543,10 @@ export const ExitsPage: FC = () => {
                                                 <Switch
                                                     id="service-mode"
                                                     checked={selected.mode !== 'current'}
+                                                    disabled={
+                                                        setActive.isPending ||
+                                                        setMode.isPending
+                                                    }
                                                     onCheckedChange={setServiceMode}
                                                 />
                                             </div>
@@ -527,10 +578,38 @@ export const ExitsPage: FC = () => {
                                                     'Click a node to route this service through it.',
                                                 )}
                                     </p>
+                                    {pendingNode ? (
+                                        <p
+                                            role="status"
+                                            aria-live="polite"
+                                            className="flex items-start gap-2 rounded-md border border-primary/40 bg-primary/5 p-2 text-xs text-muted-foreground"
+                                        >
+                                            <Loader2
+                                                className="mt-0.5 size-3.5 shrink-0 animate-spin text-primary"
+                                                aria-hidden="true"
+                                            />
+                                            <span>
+                                                {t(
+                                                    'exit-routing.routing.applying',
+                                                    'Applying the route through {{node}}. The backend restarts, so this can take a few seconds.',
+                                                    {
+                                                        node:
+                                                            pendingNode.name ||
+                                                            pendingNode.label,
+                                                    },
+                                                )}
+                                            </span>
+                                        </p>
+                                    ) : null}
                                     {selected?.active ? (
                                         <NodeRow
                                             node={selected.active}
                                             active
+                                            pending={
+                                                pendingForSelected?.label ===
+                                                selected.active.label
+                                            }
+                                            disabled={setActive.isPending}
                                             refreshing={
                                                 refreshNode.isPending &&
                                                 refreshNode.variables === selected.active.label
@@ -559,6 +638,10 @@ export const ExitsPage: FC = () => {
                                         <NodeRow
                                             key={node.label}
                                             node={node}
+                                            pending={
+                                                pendingForSelected?.label === node.label
+                                            }
+                                            disabled={setActive.isPending}
                                             refreshing={
                                                 refreshNode.isPending &&
                                                 refreshNode.variables === node.label

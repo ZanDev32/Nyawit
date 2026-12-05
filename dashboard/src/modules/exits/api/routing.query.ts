@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { fetch } from '@nyawit/common/utils'
+import i18n from '@nyawit/features/i18n'
+import { toast } from 'sonner'
 
 export type ExitNode = {
     label: string
@@ -108,8 +110,18 @@ export const useSetServiceActiveMutation = () => {
                 `/exits/services/${encodeURIComponent(serviceId)}/active`,
                 { method: 'PUT', body: { label } },
             ),
-        onSuccess: () =>
-            queryClient.invalidateQueries({ queryKey: [ExitRoutingQueryKey] }),
+        onSuccess: (report) =>
+            queryClient.setQueryData([ExitRoutingQueryKey], report),
+        onError: (error: Error) => {
+            toast.error(
+                i18n.t(
+                    'exit-routing.error.switch',
+                    'Could not switch the exit node',
+                ),
+                { description: error.message },
+            )
+            queryClient.invalidateQueries({ queryKey: [ExitRoutingQueryKey] })
+        },
     })
 }
 

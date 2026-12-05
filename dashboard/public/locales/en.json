@@ -568,6 +568,7 @@
       "online": "Online",
       "offline": "Offline",
       "active": "Active",
+      "switching": "Switching...",
       "refresh": "Refresh {{node}}"
     },
     "description": "Test service reachability and assign healthy exits to each service.",
@@ -585,12 +586,14 @@
       "lastFull": "Last full run: {{date}}"
     },
     "error": {
-      "load": "Failed to load exit routing data."
+      "load": "Failed to load exit routing data.",
+      "switch": "Could not switch the exit node"
     },
     "services": {
       "title": "Services",
       "connected": "Exit assigned",
       "disconnected": "No active exit",
+      "applying": "Applying...",
       "emptyTitle": "No services yet",
       "emptyDescription": "Add a service to start testing its exits."
     },
@@ -603,6 +606,7 @@
       "selectService": "Select a service to manage its routing.",
       "currentDescription": "Routing through the current machine exit.",
       "overseasDescription": "Click a node to route this service through it.",
+      "applying": "Applying the route through {{node}}. The backend restarts, so this can take a few seconds.",
       "noActive": "No exit currently passes this service.",
       "backups": "Backups"
     },
