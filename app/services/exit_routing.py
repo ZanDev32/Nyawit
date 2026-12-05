@@ -25,6 +25,7 @@ import logging
 import os
 import random
 import re
+import signal
 import socket
 import subprocess
 import sys
@@ -454,8 +455,25 @@ def _run_bench(entries: list[dict], report_dir: str, timeout: int) -> dict:
     if targets:
         command += ["--targets", targets]
     started = time.time()
-    result = subprocess.run(
-        command, capture_output=True, text=True, timeout=1800
+    bench_proc = subprocess.Popen(
+        command,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        start_new_session=True,
+    )
+    try:
+        stdout, stderr = bench_proc.communicate(timeout=1800)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(bench_proc.pid, signal.SIGKILL)
+        except OSError:
+            bench_proc.kill()
+        bench_proc.communicate()
+        logger.warning("exit bench exceeded 1800s; killed its process group")
+        return {"results": []}
+    result = subprocess.CompletedProcess(
+        command, bench_proc.returncode, stdout, stderr
     )
     report = _read(os.path.join(report_dir, "latest.json"), {"results": []})
     generated = report.get("generated")

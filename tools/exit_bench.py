@@ -34,8 +34,10 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.parse
+from concurrent.futures import ThreadPoolExecutor
 
 DEFAULT_UA = (
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
@@ -271,11 +273,15 @@ def run(cmd, timeout):
         return None
 
 
+_PORT_LOCK = threading.Lock()
+
+
 def free_port() -> int:
-    sock = socket.socket()
-    sock.bind(("127.0.0.1", 0))
-    port = sock.getsockname()[1]
-    sock.close()
+    with _PORT_LOCK:
+        sock = socket.socket()
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+        sock.close()
     return port
 
 
@@ -554,14 +560,20 @@ def cmd_bench(args):
         sys.exit(f"error: xray binary not found: {args.xray}")
 
     targets = load_targets(args.targets)
-    results = []
-    for candidate in candidates:
+    workers = max(1, min(int(getattr(args, "workers", 8) or 8), len(candidates)))
+
+    def run_one(candidate):
         print(
             f"benchmarking {candidate['label']} "
             f"({server_key(candidate['outbound'])}) ...",
             file=sys.stderr,
         )
-        results.append(bench_candidate(candidate, args.xray, args.timeout, targets, args.browser))
+        return bench_candidate(
+            candidate, args.xray, args.timeout, targets, args.browser
+        )
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        results = list(pool.map(run_one, candidates))
 
     payload, markdown = render(results, targets)
     print(markdown)
@@ -639,6 +651,9 @@ def main():
     bench.add_argument("--max-proposed", type=int, default=5)
     bench.add_argument("--xray", default="xray", help="xray binary (default: xray)")
     bench.add_argument("--timeout", type=int, default=10, help="per-request seconds")
+    bench.add_argument(
+        "--workers", type=int, default=8, help="exits benchmarked in parallel"
+    )
     bench.add_argument(
         "--browser",
         action="store_true",
