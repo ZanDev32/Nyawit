@@ -38,9 +38,11 @@ import {
     Switch,
     Textarea,
 } from '@nyawit/common/components'
-import { cn } from '@nyawit/common/utils'
+import { cn, fetch, queryClient } from '@nyawit/common/utils'
+import { toast } from 'sonner'
 import { downloadExitReport } from './api'
 import {
+    ExitRoutingQueryKey,
     useExitRoutingQuery,
     useExitSettingsQuery,
     useAddExitServiceMutation,
@@ -50,9 +52,34 @@ import {
     useRunExitRoutingMutation,
     useUpdateExitSettingsMutation,
     type ExitNode,
+    type ExitRoutingReport,
     type ExitSettings,
 } from './api/routing.query'
 import { ExitWorldMap } from './world-map'
+
+// Restarting the node backend drops the admin's own VPN connection, so the
+// switch response may never arrive. Poll until the panel is reachable again
+// and report what the server actually persisted.
+const confirmActiveSwitch = async (serviceId: string, label: string) => {
+    const deadline = Date.now() + 60_000
+    let staleSince: number | null = null
+    while (Date.now() < deadline) {
+        try {
+            const report = await fetch<ExitRoutingReport>('/exits/routing', {
+                signal: AbortSignal.timeout(5_000),
+            })
+            queryClient.setQueryData([ExitRoutingQueryKey], report)
+            const service = report.services.find((item) => item.id === serviceId)
+            if (service?.active?.label === label) return true
+            staleSince ??= Date.now()
+            if (Date.now() - staleSince > 10_000) return false
+        } catch {
+            // Still disconnected while the backend restarts; keep waiting.
+        }
+        await new Promise((resolve) => setTimeout(resolve, 2_000))
+    }
+    return false
+}
 
 const SERVICE_ICONS: Record<string, string> = {
     chatgpt: chatgptIcon,
@@ -232,6 +259,10 @@ export const ExitsPage: FC = () => {
     const setMode = useSetServiceModeMutation()
 
     const [selectedId, setSelectedId] = useState<string | null>(null)
+    const [switching, setSwitching] = useState<{
+        serviceId: string
+        label: string
+    } | null>(null)
     const [settingsOpen, setSettingsOpen] = useState(false)
     const [addOpen, setAddOpen] = useState(false)
     const [newService, setNewService] = useState({ name: '', url: '', domains: '', icon: '' })
@@ -247,7 +278,8 @@ export const ExitsPage: FC = () => {
         [data, selectedId],
     )
 
-    const pendingSwitch = setActive.isPending ? setActive.variables : undefined
+    const pendingSwitch = switching ?? undefined
+    const switchBusy = Boolean(switching) || setActive.isPending
     const pendingForSelected =
         pendingSwitch && selected?.id === pendingSwitch.serviceId
             ? pendingSwitch
@@ -288,9 +320,57 @@ export const ExitsPage: FC = () => {
 
     const refresh = (label: string) => refreshNode.mutate(label)
     const selectNode = (label: string) => {
-        if (!selected || selected.mode === 'current' || setActive.isPending) return
+        if (!selected || selected.mode === 'current' || switchBusy) return
         if (selected.active?.label === label) return
-        setActive.mutate({ serviceId: selected.id, label })
+        const { id: serviceId } = selected
+        setSwitching({ serviceId, label })
+        setActive.mutate(
+            { serviceId, label },
+            {
+                onSuccess: () => setSwitching(null),
+                onError: async (error: Error) => {
+                    // HTTP errors answered; a missing response means the node
+                    // restart tore down this admin's own connection.
+                    if ((error as Error & { response?: unknown }).response) {
+                        setSwitching(null)
+                        toast.error(
+                            t(
+                                'exit-routing.error.switch',
+                                'Could not switch the exit node',
+                            ),
+                            { description: error.message },
+                        )
+                        return
+                    }
+                    const applied = await confirmActiveSwitch(serviceId, label)
+                    setSwitching(null)
+                    if (applied) {
+                        toast.success(
+                            t('exit-routing.success.switch', 'Exit switched'),
+                            {
+                                description: t(
+                                    'exit-routing.success.switchDescription',
+                                    'The connection dropped while the backend restarted, and the route is live again.',
+                                ),
+                            },
+                        )
+                    } else {
+                        toast.error(
+                            t(
+                                'exit-routing.error.unconfirmed',
+                                'Could not confirm the exit switch',
+                            ),
+                            {
+                                description: t(
+                                    'exit-routing.error.unconfirmedDescription',
+                                    'Reload the page to check the current exit.',
+                                ),
+                            },
+                        )
+                    }
+                },
+            },
+        )
     }
 
     const setServiceMode = (overseas: boolean) => {
@@ -544,7 +624,7 @@ export const ExitsPage: FC = () => {
                                                     id="service-mode"
                                                     checked={selected.mode !== 'current'}
                                                     disabled={
-                                                        setActive.isPending ||
+                                                        switchBusy ||
                                                         setMode.isPending
                                                     }
                                                     onCheckedChange={setServiceMode}
@@ -609,7 +689,7 @@ export const ExitsPage: FC = () => {
                                                 pendingForSelected?.label ===
                                                 selected.active.label
                                             }
-                                            disabled={setActive.isPending}
+                                            disabled={switchBusy}
                                             refreshing={
                                                 refreshNode.isPending &&
                                                 refreshNode.variables === selected.active.label
@@ -641,7 +721,7 @@ export const ExitsPage: FC = () => {
                                             pending={
                                                 pendingForSelected?.label === node.label
                                             }
-                                            disabled={setActive.isPending}
+                                            disabled={switchBusy}
                                             refreshing={
                                                 refreshNode.isPending &&
                                                 refreshNode.variables === node.label

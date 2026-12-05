@@ -587,7 +587,13 @@
     },
     "error": {
       "load": "Failed to load exit routing data.",
-      "switch": "Could not switch the exit node"
+      "switch": "Could not switch the exit node",
+      "unconfirmed": "Could not confirm the exit switch",
+      "unconfirmedDescription": "Reload the page to check the current exit."
+    },
+    "success": {
+      "switch": "Exit switched",
+      "switchDescription": "The connection dropped while the backend restarted, and the route is live again."
     },
     "services": {
       "title": "Services",
