@@ -416,6 +416,17 @@ def bench_candidate(candidate, xray, timeout, targets, browser=False):
             result["verdict"] = "UNREACHABLE"
             return result
         info = curl_json(port, "https://ipinfo.io/json", timeout)
+        if not info:
+            # ipinfo rate-limits; ipquery answers the same question
+            info = curl_json(port, "https://api.ipquery.io/?format=json", timeout)
+            if info:
+                info = {
+                    "ip": info.get("ip"),
+                    "country": (info.get("location") or {}).get(
+                        "country_code"
+                    ),
+                    "city": (info.get("location") or {}).get("city"),
+                }
         if info:
             result["country"] = "%s/%s" % (
                 info.get("country", "?"),

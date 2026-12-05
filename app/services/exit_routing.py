@@ -510,6 +510,8 @@ def _apply_report(pool: list[dict], results: list[dict]) -> list[dict]:
         if isinstance(latency, (int, float)) and len(checks) >= 3:
             node["speed"] = round(float(latency), 2)
         node["country"] = item.get("country") or node.get("country")
+        if item.get("ip"):
+            node["egress_country"] = str(item.get("country") or "").split("/")[0]
         node["ip"] = item.get("ip") or node.get("ip")
         node["seen"] = now_iso()
     return pool
@@ -557,23 +559,38 @@ def _rank(node: dict) -> tuple:
 
 
 def _service_cc(node: dict) -> str:
+    purity = node.get("purity") or {}
+    if purity.get("country"):
+        return purity["country"]
+    if node.get("egress_country"):
+        return node["egress_country"]
     geo = node.get("geo") or {}
     return geo.get("country") or str(node.get("country") or "").split("/")[0]
 
 
+def _purity_key(node: dict) -> int:
+    """0 clean, 1 unknown, 2 datacentre, 3 flagged proxy."""
+    purity = node.get("purity") or {}
+    if not purity:
+        return 1
+    if purity.get("proxy"):
+        return 3
+    if purity.get("datacenter"):
+        return 2
+    return 0
+
+
 def _gated_rank(node: dict, sid: str) -> tuple:
     """Google Labs services refuse unsupported countries and proxy/datacentre IPs."""
-    purity = node.get("purity") or {}
     return (
         _service_cc(node) not in LABS_COUNTRIES,
-        bool(purity.get("datacenter")),
-        bool(purity.get("proxy")),
+        _purity_key(node),
         _rank(node),
     )
 
 
 def _gated_blocked(node: dict, sid: str) -> bool:
-    return any(_gated_rank(node, sid)[:3])
+    return _gated_rank(node, sid)[0] or _purity_key(node) >= 2
 
 
 def reconcile(pool: list[dict], settings: dict) -> dict:
@@ -1000,6 +1017,7 @@ def _enrich_purity(pool: list[dict]) -> None:
         risk = row.get("risk") or {}
         node["purity"] = {
             "ip": ip,
+            "country": (row.get("location") or {}).get("country_code"),
             "datacenter": bool(risk.get("is_datacenter")),
             "proxy": bool(risk.get("is_proxy") or risk.get("is_vpn")),
             "ts": now,
