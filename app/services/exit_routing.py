@@ -72,6 +72,16 @@ MAX_CANDIDATES = 24
 # Services where a 403 means the service is unusable: only 200 counts.
 STRICT_200 = {"chatgpt", "claude", "grok", "google-ai"}
 
+# Google Labs services (Stitch) are refused for IPs outside these countries and
+# for data-centre / proxy addresses. Mirrors the Search Labs country list.
+LABS_COUNTRIES = {
+    "US", "CA", "JP", "KR", "SG", "IN", "BR", "MX", "AR", "CL", "CO", "PE",
+    "ZA", "AU", "NZ", "PH", "TH", "VN", "ID", "MY", "TW",
+}
+GATED_SERVICES = {"google-ai"}
+PURITY_URL = "https://api.ipquery.io/{ip}?format=json"
+PURITY_TTL = 7 * 86400
+
 # Services that need an overseas exit by default; the rest use the machine exit.
 OVERSEAS = {"chatgpt", "claude", "grok", "copilot", "play"}
 
@@ -482,6 +492,7 @@ def _apply_report(pool: list[dict], results: list[dict]) -> list[dict]:
         if isinstance(latency, (int, float)) and len(checks) >= 3:
             node["speed"] = round(float(latency), 2)
         node["country"] = item.get("country") or node.get("country")
+        node["ip"] = item.get("ip") or node.get("ip")
         node["seen"] = now_iso()
     return pool
 
@@ -527,6 +538,26 @@ def _rank(node: dict) -> tuple:
     )
 
 
+def _service_cc(node: dict) -> str:
+    geo = node.get("geo") or {}
+    return geo.get("country") or str(node.get("country") or "").split("/")[0]
+
+
+def _gated_rank(node: dict, sid: str) -> tuple:
+    """Google Labs services refuse unsupported countries and proxy/datacentre IPs."""
+    purity = node.get("purity") or {}
+    return (
+        _service_cc(node) not in LABS_COUNTRIES,
+        bool(purity.get("datacenter")),
+        bool(purity.get("proxy")),
+        _rank(node),
+    )
+
+
+def _gated_blocked(node: dict, sid: str) -> bool:
+    return any(_gated_rank(node, sid)[:3])
+
+
 def reconcile(pool: list[dict], settings: dict) -> dict:
     """Per-service active/backup assignment: fastest exit first, then coverage."""
     backups_n = max(1, int(settings.get("backups_per_service", 8)))
@@ -547,12 +578,33 @@ def reconcile(pool: list[dict], settings: dict) -> dict:
                 )
             )
         else:
-            healthy.sort(key=_rank)
+            healthy.sort(
+                key=lambda n: _gated_rank(n, sid)
+                if sid in GATED_SERVICES
+                else _rank(n)
+            )
         current = previous.get(sid) or {}
         active = next(
             (n for n in healthy if n["label"] == current.get("active")),
             None,
-        ) or (healthy[0] if healthy else None)
+        )
+        if (
+            active is not None
+            and sid in GATED_SERVICES
+            and healthy
+            and _gated_rank(healthy[0], sid) < _gated_rank(active, sid)
+        ):
+            # a cleaner exit is available; do not cling to the blocked one
+            active = None
+        active = active or (healthy[0] if healthy else None)
+        if active is not None and sid in GATED_SERVICES:
+            if _gated_blocked(active, sid):
+                logger.info(
+                    "service %s: no clean exit in a Google Labs country; "
+                    "using %s",
+                    sid,
+                    active["label"],
+                )
         backups = [n for n in healthy if n is not active]
         services[sid] = {
             "active": active["label"] if active else None,
@@ -910,6 +962,32 @@ def _enrich_geo(pool: list[dict]) -> None:
             node["country"] = row.get("countryCode") or node.get("country")
 
 
+def _enrich_purity(pool: list[dict]) -> None:
+    """Flag data-centre / proxy egress IPs; Google Labs services refuse them."""
+    now = time.time()
+    for node in pool:
+        ip = node.get("ip")
+        purity = node.get("purity") or {}
+        if not ip:
+            continue
+        if purity.get("ip") == ip and now - purity.get("ts", 0) < PURITY_TTL:
+            continue
+        try:
+            row = json.loads(
+                urllib.request.urlopen(PURITY_URL.format(ip=ip), timeout=8).read()
+            )
+        except Exception as exc:
+            logger.info("purity lookup failed for %s: %s", ip, exc)
+            continue
+        risk = row.get("risk") or {}
+        node["purity"] = {
+            "ip": ip,
+            "datacenter": bool(risk.get("is_datacenter")),
+            "proxy": bool(risk.get("is_proxy") or risk.get("is_vpn")),
+            "ts": now,
+        }
+
+
 def vps_location() -> dict:
     cached = _read(VPS_GEO, {})
     if cached and time.time() - cached.get("ts", 0) < 86400:
@@ -1077,6 +1155,7 @@ async def full_refresh(reason: str = "schedule") -> dict:
                 {"generated": report.get("generated"), "results": results},
             )
             _enrich_geo(pool)
+            _enrich_purity(pool)
             _write(NODES, pool)
             await probe_bot_services(pool, load_routing())
             routing = reconcile(pool, settings)

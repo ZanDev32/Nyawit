@@ -415,6 +415,7 @@ def bench_candidate(candidate, xray, timeout, targets, browser=False):
                 info.get("country", "?"),
                 info.get("city", "?"),
             )
+            result["ip"] = info.get("ip")
         ok = True
         times = []
         for target in targets:
