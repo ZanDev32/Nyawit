@@ -771,8 +771,15 @@ async def _push_hysteria_routing(routing: dict) -> bool:
     """Give hysteria2 the same per-service exit routing as xray.
 
     Hysteria has no routing of its own; its ACL can only pick an outbound per
-    domain, so exit-routed domains are dialed through the local xray socks
+    destination, so exit-routed domains are dialed through the local xray socks
     listener and everything else stays direct.
+
+    The ACL matches the address the client dialed. A client that resolves
+    claude.ai/chatgpt.com itself dials an IP, the ``suffix:`` rules miss, and
+    the request falls through to ``direct(all)`` -- Xray masks this with
+    inbound sniffing, Hysteria needs ``sniff`` enabled to do the same. It
+    buffers up to ``timeout`` on IP-dialed connections, so it is limited to the
+    web ports these rules can ever match.
     """
     if not nyawitnode.nodes:
         return False
@@ -802,6 +809,18 @@ async def _push_hysteria_routing(routing: dict) -> bool:
             )
             config = yaml.safe_load(raw) or {}
             config["acl"] = acl
+            # Turn IP-dialed requests back into domain requests so the ACL
+            # above matches them too (see the docstring).
+            sniff = dict(config.get("sniff") or {})
+            sniff.update(
+                {
+                    "enable": True,
+                    "timeout": "2s",
+                    "tcpPorts": "80,443",
+                    "udpPorts": "443",
+                }
+            )
+            config["sniff"] = sniff
             # outbounds is a top-level server key, not part of acl
             outbounds = [
                 o

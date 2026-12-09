@@ -101,6 +101,10 @@ and pushed to both backends:
 - Xray gets `outbounds` plus `routing.rules`.
 - Hysteria2 gets an `acl` whose `exit` outbound dials the `hy2-socks` inbound on
   `127.0.0.1:1082`, so Hy2 traffic re-enters Xray and hits the same rules.
+  Hysteria's `sniff` is enabled for TCP 80/443 and UDP 443: its ACL can only
+  match the address the client dialed, so a client that resolves the domain
+  itself and dials the IP would otherwise miss every `suffix:` rule and go
+  direct. Xray does the same through inbound sniffing.
 
 Never hand-edit the Hy2 ACL: it is generated from the same rule set, and a manual
 edit is overwritten on the next push while the two protocols silently drift.
