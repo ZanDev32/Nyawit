@@ -58,6 +58,14 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         exit_routing.sync_probe_proxy(exit_routing.load_routing())
     except Exception as exc:
         logger.warning("cannot start byparr probe proxy: %s", exc)
+    try:
+        # xray is skipped when its config hash matches, but hysteria2 has its
+        # own generated config and must pick up ACL/sniffing changes on deploy
+        await exit_routing.apply_routing(
+            exit_routing.load_nodes(), exit_routing.load_routing()
+        )
+    except Exception as exc:
+        logger.warning("cannot apply exit routing: %s", exc)
     yield
     scheduler.shutdown()
 

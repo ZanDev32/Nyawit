@@ -64,6 +64,14 @@ BOT_FAILOVER_PROBES = 4
 HY2_SOCKS_TAG = "hy2-socks"
 HY2_SOCKS_PORT = 1082
 HY2_OUTBOUND = "exit"
+# Hysteria's ACL only sees the address the client dialed, so IP-dialed
+# requests are sniffed back into domains on the web ports the ACL can match
+HY2_SNIFF = {
+    "enable": True,
+    "timeout": "2s",
+    "tcpPorts": "80,443",
+    "udpPorts": "443",
+}
 BOT_PROBE_TIMEOUT = 200
 PROBE_CONFIG = os.path.join(DIR, "probe-xray.json")
 _PROBE_PROC = None
@@ -801,6 +809,17 @@ async def _push_hysteria_routing(routing: dict) -> bool:
         ]
         + ["direct(all)"],
     }
+    exit_outbound = {
+        "name": HY2_OUTBOUND,
+        "type": "socks5",
+        "socks5": {"addr": f"127.0.0.1:{HY2_SOCKS_PORT}"},
+    }
+    snapshot = {"acl": acl, "sniff": HY2_SNIFF, "outbound": exit_outbound}
+    digest = hashlib.sha256(
+        json.dumps(snapshot, sort_keys=True).encode()
+    ).hexdigest()
+    if digest == routing.get("hy2_hash"):
+        return True
     ok = False
     for node in list(nyawitnode.nodes.values()):
         try:
@@ -811,29 +830,14 @@ async def _push_hysteria_routing(routing: dict) -> bool:
             config["acl"] = acl
             # Turn IP-dialed requests back into domain requests so the ACL
             # above matches them too (see the docstring).
-            sniff = dict(config.get("sniff") or {})
-            sniff.update(
-                {
-                    "enable": True,
-                    "timeout": "2s",
-                    "tcpPorts": "80,443",
-                    "udpPorts": "443",
-                }
-            )
-            config["sniff"] = sniff
+            config["sniff"] = {**(config.get("sniff") or {}), **HY2_SNIFF}
             # outbounds is a top-level server key, not part of acl
             outbounds = [
                 o
                 for o in config.get("outbounds") or []
                 if o.get("name") != HY2_OUTBOUND
             ]
-            outbounds.append(
-                {
-                    "name": HY2_OUTBOUND,
-                    "type": "socks5",
-                    "socks5": {"addr": f"127.0.0.1:{HY2_SOCKS_PORT}"},
-                }
-            )
+            outbounds.append(exit_outbound)
             config["outbounds"] = outbounds
             await asyncio.wait_for(
                 node.restart_backend(
@@ -847,6 +851,8 @@ async def _push_hysteria_routing(routing: dict) -> bool:
             logger.info("hysteria acl applied: %d domains", len(domains))
         except Exception as exc:
             logger.warning("hysteria acl push failed: %s", exc)
+    if ok:
+        routing["hy2_hash"] = digest
     return ok
 
 
@@ -952,6 +958,10 @@ async def apply_routing(pool: list[dict], routing: dict) -> bool:
         json.dumps(patched, sort_keys=True).encode()
     ).hexdigest()
     if digest == routing.get("config_hash"):
+        # xray is unchanged, but hysteria2 keeps its own generated config and
+        # would otherwise never pick up an ACL/sniffing change
+        if await _push_hysteria_routing(routing):
+            _write(ROUTING, routing)
         return True
     backup = os.path.join(DIR, f"config-{int(time.time())}.json")
     try:
