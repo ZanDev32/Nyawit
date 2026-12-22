@@ -6,6 +6,7 @@ export type ExitNode = {
     name: string
     server: string
     country: string
+    google_country?: string | null
     city: string | null
     lat: number | null
     lon: number | null
@@ -21,6 +22,8 @@ export type ExitService = {
     domains: string[]
     icon: string
     mode: 'oversee' | 'current'
+    required_google_country?: string | null
+    unsatisfiable?: boolean
     active: ExitNode | null
     backups: ExitNode[]
 }

@@ -219,6 +219,9 @@ const NodeRow: FC<NodeRowProps> = ({
             <div className="flex shrink-0 items-center gap-2">
                 <span className="hidden text-xs text-muted-foreground xl:inline">
                     {node.country}
+                    {node.google_country && node.google_country !== node.country
+                        ? ` · Google ${node.google_country}`
+                        : ''}
                     {node.city ? ` · ${node.city}` : ''}
                     {typeof node.speed === 'number' ? ` · ${node.speed.toFixed(2)}s` : ''}
                 </span>
@@ -552,10 +555,20 @@ export const ExitsPage: FC = () => {
                                                                           'exit-routing.services.connected',
                                                                           'Exit assigned',
                                                                       )
-                                                                    : t(
-                                                                          'exit-routing.services.disconnected',
-                                                                          'No active exit',
-                                                                      )}
+                                                                    : service.unsatisfiable
+                                                                      ? t(
+                                                                            'exit-routing.services.unsatisfiable',
+                                                                            'No exit Google geolocates as {{country}} — direct',
+                                                                            {
+                                                                                country:
+                                                                                    service.required_google_country ??
+                                                                                    '?',
+                                                                            },
+                                                                        )
+                                                                      : t(
+                                                                            'exit-routing.services.disconnected',
+                                                                            'No active exit',
+                                                                        )}
                                                             </span>
                                                         )}
                                                     </span>
