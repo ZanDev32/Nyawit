@@ -722,6 +722,18 @@ def build_config(config: dict, pool: list[dict], routing: dict) -> dict:
                 "outboundTag": node_tag(label),
             }
         )
+    # QUIC has no reliable domain match when sniffing misses (a ClientHello can
+    # span several datagrams), so it would fall through to direct and expose
+    # the VPS IP. Reject UDP/443 after the exit rules so clients retry over
+    # TCP, which the domain rules above do catch.
+    rules.append(
+        {
+            "type": "field",
+            "network": "udp",
+            "port": "443",
+            "outboundTag": "block",
+        }
+    )
     # keep ordinary Google browsing/downloads off the (slower) exit
     rules.append(
         {
@@ -762,6 +774,8 @@ def build_config(config: dict, pool: list[dict], routing: dict) -> dict:
             "sniffing": {"enabled": True, "destOverride": ["http", "tls", "quic"]},
         }
     ]
+    if not any(o.get("tag") == "block" for o in outbounds):
+        outbounds.append({"tag": "block", "protocol": "blackhole"})
     config["outbounds"] = outbounds
     seen = set()
     merged = []
@@ -807,7 +821,9 @@ async def _push_hysteria_routing(routing: dict) -> bool:
         "inline": [
             f"{HY2_OUTBOUND}(suffix:{domain})" for domain in domains
         ]
-        + ["direct(all)"],
+        # same as the Xray rule: unmatched QUIC would go direct and leak the
+        # VPS IP; reject it so clients retry over TCP
+        + ["reject(all, udp/443)", "direct(all)"],
     }
     exit_outbound = {
         "name": HY2_OUTBOUND,

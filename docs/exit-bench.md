@@ -60,6 +60,11 @@ no host mount. Each service has a mode: `oversee` (exit node) or `current`
 (machine exit). Defaults: chatgpt, claude, grok, copilot, play → `oversee`;
 the rest → `current`.
 
+QUIC (UDP/443) is rejected after the exit domain rules on both Xray and the
+Hysteria2 ACL: a ClientHello split across datagrams can miss the sniffer and
+would otherwise fall through to `direct`, exposing the VPS IP to the service.
+Clients fall back to TCP, which the domain rules do match.
+
 ## API
 
 All routes require a sudo-admin bearer token. Interactive docs:
