@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import importlib.util
 import statistics
 import datetime
 import json
@@ -38,6 +39,24 @@ import threading
 import time
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
+
+
+def _load_google_geo():
+    path = os.path.join(
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+        "app",
+        "services",
+        "google_geo.py",
+    )
+    spec = importlib.util.spec_from_file_location("google_geo", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+google_geo = _load_google_geo()
+
+GEO_TARGETS = {"google_lang": "lang", "play_region": "play_region"}
 
 DEFAULT_UA = (
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
@@ -445,14 +464,26 @@ def bench_candidate(candidate, xray, timeout, targets, browser=False):
                     info.get("city", "?"),
                 )
                 result["ip"] = info.get("ip")
+        try:
+            geo = google_geo.probe_port(port, timeout, force=True)
+        except Exception:
+            geo = {}
+        if geo and (geo.get("country") or geo.get("lang") or geo.get("play_region")):
+            result["google_geo"] = geo
         ok = True
         times = []
         for target in targets:
-            if browser and target["name"] in BOT_PROTECTED:
+            name = target["name"]
+            if name in GEO_TARGETS:
+                field = GEO_TARGETS[name]
+                status = 200 if (result.get("google_geo") or {}).get(field) else None
+                result["checks"][name] = status
+                continue
+            if browser and name in BOT_PROTECTED:
                 status, seconds = browser_http(port, target["url"], timeout), None
             else:
                 status, seconds = curl_http(port, target["url"], timeout)
-            result["checks"][target["name"]] = status
+            result["checks"][name] = status
             if status is not None and 200 <= status < 400 and seconds:
                 times.append(seconds)
             if target.get("required") and status != 200:

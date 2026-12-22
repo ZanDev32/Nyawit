@@ -210,6 +210,12 @@ SERVICES = [
         "id": "play",
         "name": "Google Play",
         "url": "https://play.google.com/store",
+        # Google Play decides the storefront from Google's own geo of the
+        # egress IP, not ipinfo. Only exits whose Google view matches are
+        # eligible; with none, play stays direct instead of landing on a
+        # country where Play does not operate (e.g. the SG exit Google reads
+        # as IR).
+        "required_google_country": "SG",
         "domains": [
             "play.google.com",
             "play.googleapis.com",
@@ -395,6 +401,16 @@ def ensure_targets() -> None:
             targets.append({"name": svc["id"], "url": url, "required": False})
             known.add(svc["id"])
             changed = True
+    # Google's own geo view of every exit (parsed in tools/exit_bench.py into
+    # result["google_geo"]); targets make the scheduler refresh it.
+    for name, url in (
+        ("google_lang", "https://www.google.com/"),
+        ("play_region", "https://play.google.com/store/apps"),
+    ):
+        if name not in known:
+            targets.append({"name": name, "url": url, "required": False})
+            known.add(name)
+            changed = True
     if changed:
         _write(bench.TARGETS, targets)
 
@@ -531,6 +547,8 @@ def _apply_report(pool: list[dict], results: list[dict]) -> list[dict]:
         if item.get("ip"):
             node["egress_country"] = str(item.get("country") or "").split("/")[0]
         node["ip"] = item.get("ip") or node.get("ip")
+        if item.get("google_geo"):
+            node["google_geo"] = item["google_geo"]
         node["seen"] = now_iso()
     return pool
 
@@ -546,6 +564,11 @@ def _merge_candidates(
         if score:
             passed[item.get("label")] = (score, checks)
     by_label = {n["label"] for n in pool}
+    geo_by_label = {
+        item.get("label"): item.get("google_geo")
+        for item in results
+        if item.get("label") and item.get("google_geo")
+    }
     for cand in candidates:
         label = cand.get("label")
         if not label or label in by_label or label not in passed:
@@ -560,6 +583,8 @@ def _merge_candidates(
             "coverage": score,
             "seen": now_iso(),
         }
+        if geo_by_label.get(label):
+            node["google_geo"] = geo_by_label[label]
         pool.append(node)
     pool = [n for n in pool if n.get("coverage", 0) > 0]
     pool.sort(key=lambda n: n.get("coverage", 0), reverse=True)
@@ -582,6 +607,22 @@ def _service_cc(node: dict) -> str:
     if purity.get("country"):
         return purity["country"]
     return node.get("egress_country") or ""
+
+
+def _required_google_country(svc: dict) -> str:
+    return str(svc.get("required_google_country") or "").upper()
+
+
+def _google_country(node: dict | None) -> str:
+    """ISO country Google associates with the exit (google_geo probe)."""
+    if not node:
+        return ""
+    geo = node.get("google_geo") or {}
+    return str(geo.get("country") or "").upper()
+
+
+def _qualifies(node: dict, required: str) -> bool:
+    return bool(required) and _google_country(node) == required
 
 
 def _purity_key(node: dict) -> int:
@@ -617,7 +658,17 @@ def reconcile(pool: list[dict], settings: dict) -> dict:
     services = {}
     for svc in load_services():
         sid = svc["id"]
+        required = _required_google_country(svc)
+        mode = (previous.get(sid) or {}).get("mode") or default_mode(sid)
         healthy = [n for n in pool if _service_ok(n, sid)]
+        if required:
+            # Google Play decides the storefront from Google's geo of the
+            # egress IP. A mismatched exit (e.g. the SG-labelled exit Google
+            # reads as IR) must never be selected; with no qualifying exit
+            # the service stays direct.
+            healthy = [n for n in healthy if _qualifies(n, required)]
+            if mode != "oversee":
+                healthy = []
         if sid in BOT_SERVICES:
             # Only Byparr can turn a bot-protected check into a real 200, so a
             # verified browser verdict outranks a plain bench status.
@@ -657,11 +708,27 @@ def reconcile(pool: list[dict], settings: dict) -> dict:
                     active["label"],
                 )
         backups = [n for n in healthy if n is not active]
+        if required and active is None:
+            logger.warning(
+                "service %s: no exit Google geolocates as %s; leaving direct",
+                sid,
+                required,
+            )
+            services[sid] = {
+                "active": None,
+                "backups": [],
+                "mode": mode,
+                "unsatisfiable": True,
+                "required_google_country": required,
+            }
+            continue
         services[sid] = {
             "active": active["label"] if active else None,
             "backups": [n["label"] for n in backups[:backups_n]],
-            "mode": (previous.get(sid) or {}).get("mode") or default_mode(sid),
+            "mode": mode,
         }
+        if required:
+            services[sid]["required_google_country"] = required
     routing["services"] = services
     routing["updated"] = now_iso()
     _write(ROUTING, routing)
@@ -695,6 +762,9 @@ def build_config(config: dict, pool: list[dict], routing: dict) -> dict:
         sid = svc["id"]
         state = routing["services"].get(sid) or {}
         mode = get_mode(routing, sid)
+        required = _required_google_country(svc)
+        if required and mode != "oversee":
+            continue
         labels = (
             [current_label]
             if mode == "current"
@@ -702,6 +772,8 @@ def build_config(config: dict, pool: list[dict], routing: dict) -> dict:
         )
         for label in labels:
             if label and label in by_label and label not in used:
+                if required and not _qualifies(by_label[label], required):
+                    continue
                 used[label] = by_label[label]
     order = sorted(
         used, key=lambda l: by_label[l].get("coverage", 0), reverse=True
@@ -722,7 +794,22 @@ def build_config(config: dict, pool: list[dict], routing: dict) -> dict:
         sid = svc["id"]
         state = routing["services"].get(sid) or {}
         mode = get_mode(routing, sid)
-        label = current_label if mode == "current" else state.get("active")
+        required = _required_google_country(svc)
+        if required:
+            if mode != "oversee":
+                # machine exit cannot satisfy the required Google country
+                continue
+            label = state.get("active")
+            if not label:
+                continue
+            if not _qualifies(by_label.get(label), required):
+                raise ValueError(
+                    f"service {sid} requires Google country {required}; "
+                    f"exit {label} is "
+                    f"{_google_country(by_label.get(label)) or 'unknown'}"
+                )
+        else:
+            label = current_label if mode == "current" else state.get("active")
         if not label or label not in used:
             continue
         rules.append(
@@ -965,7 +1052,42 @@ def sync_probe_proxy(routing: dict, label: str | None = None) -> None:
         logger.warning("cannot start byparr probe proxy: %s", exc)
 
 
+def _enforce_required_countries(pool: list[dict], routing: dict) -> bool:
+    """Drop actives that violate a service's required Google country.
+
+    Runs before build_config so a stale routing.json (or a manual edit) can
+    never push a play domain onto an exit Google geolocates elsewhere.
+    """
+    by_label = {n["label"]: n for n in pool}
+    changed = False
+    for svc in load_services():
+        required = _required_google_country(svc)
+        if not required:
+            continue
+        sid = svc["id"]
+        state = routing.setdefault("services", {}).setdefault(sid, {})
+        label = state.get("active")
+        if label and not _qualifies(by_label.get(label), required):
+            logger.warning(
+                "service %s: exit %s is Google %s, required %s; leaving direct",
+                sid,
+                label,
+                _google_country(by_label.get(label)) or "unknown",
+                required,
+            )
+            state["active"] = None
+            state["backups"] = []
+            state["unsatisfiable"] = True
+            state["required_google_country"] = required
+            changed = True
+        elif label:
+            state["required_google_country"] = required
+            state.pop("unsatisfiable", None)
+    return changed
+
+
 async def apply_routing(pool: list[dict], routing: dict) -> bool:
+    _enforce_required_countries(pool, routing)
     node = next(iter(nyawitnode.nodes.values()), None)
     if node is None:
         return False
@@ -1295,6 +1417,11 @@ async def health_check() -> None:
             _run_bench, list(nodes.values()), health_dir, 5
         )
         results = {r.get("label"): r for r in report.get("results", [])}
+        geo_changed = False
+        for label, item in results.items():
+            if item.get("google_geo") and label in by_label:
+                by_label[label]["google_geo"] = item["google_geo"]
+                geo_changed = True
         changed = False
         probed = False
         for sid, label in list(active.items()):
@@ -1367,7 +1494,7 @@ async def health_check() -> None:
                 state["active"] = None
             routing["services"][sid] = state
             changed = True
-        if probed or changed:
+        if probed or changed or geo_changed:
             _write(NODES, pool)
         if changed:
             routing = reconcile(pool, settings)
@@ -1474,6 +1601,7 @@ def routing_payload() -> dict:
             or node.get("country")
             or node.get("cc")
             or "?",
+            "google_country": _google_country(node) or None,
             "city": geo.get("city"),
             "lat": geo.get("lat"),
             "lon": geo.get("lon"),
@@ -1497,6 +1625,10 @@ def routing_payload() -> dict:
                 "domains": svc["domains"],
                 "icon": svc.get("icon", ""),
                 "mode": get_mode(routing, svc["id"]),
+                "required_google_country": svc.get(
+                    "required_google_country"
+                ),
+                "unsatisfiable": bool(state.get("unsatisfiable")),
                 "active": node_info(active, svc["id"]) if active else None,
                 "backups": [node_info(n, svc["id"]) for n in backups],
             }
@@ -1510,6 +1642,7 @@ def routing_payload() -> dict:
             or n.get("country")
             or n.get("cc")
             or "?",
+            "google_country": _google_country(n) or None,
             "city": (n.get("geo") or {}).get("city"),
             "lat": (n.get("geo") or {}).get("lat"),
             "lon": (n.get("geo") or {}).get("lon"),
@@ -1544,6 +1677,10 @@ def set_active(service_id: str, label: str) -> dict | None:
     targets = ids if service_id == "all" else [service_id]
     routing = load_routing()
     for sid in targets:
+        svc = next((s for s in load_services() if s["id"] == sid), {})
+        required = _required_google_country(svc)
+        if required and not _qualifies(by_label[label], required):
+            return None
         state = routing.get("services", {}).get(sid) or {}
         previous = state.get("active")
         backups = [
@@ -1551,11 +1688,14 @@ def set_active(service_id: str, label: str) -> dict | None:
         ]
         if previous and previous != label:
             backups.insert(0, previous)
-        routing.setdefault("services", {})[sid] = {
+        entry = {
             "active": label,
             "backups": backups,
             "mode": state.get("mode") or default_mode(sid),
         }
+        if required:
+            entry["required_google_country"] = required
+        routing.setdefault("services", {})[sid] = entry
     routing["updated"] = now_iso()
     _write(ROUTING, routing)
     return routing

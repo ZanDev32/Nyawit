@@ -45,6 +45,7 @@ class ExitNodeInfo(BaseModel):
     name: str = ""
     server: str = ""
     country: str = "?"
+    google_country: str | None = None
     city: str | None = None
     lat: float | None = None
     lon: float | None = None
@@ -60,6 +61,8 @@ class ExitServiceInfo(BaseModel):
     domains: list[str] = Field(default_factory=list)
     icon: str = ""
     mode: str = "oversee"
+    required_google_country: str | None = None
+    unsatisfiable: bool = False
     active: ExitNodeInfo | None = None
     backups: list[ExitNodeInfo] = Field(default_factory=list)
 

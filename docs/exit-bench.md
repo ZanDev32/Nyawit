@@ -65,6 +65,16 @@ Hysteria2 ACL: a ClientHello split across datagrams can miss the sniffer and
 would otherwise fall through to `direct`, exposing the VPS IP to the service.
 Clients fall back to TCP, which the domain rules do match.
 
+A service can require a specific Google-observed country
+(`required_google_country`, currently `play: SG`). The bench probes each exit's
+Google view (`app/services/google_geo.py`: `google.com` html `lang` and the
+`play.google.com` footer region) and stores it as `google_geo`. `reconcile`
+only considers exits whose `google_geo.country` matches, `set_active` refuses
+a mismatched pick, and `build_config` raises if a play domain would be sent to
+an exit Google geolocates elsewhere. With no qualifying exit the service is
+marked `unsatisfiable` in `routing.json` and its domains stay direct; the
+SG-labelled exit Google reads as IR is refused.
+
 ## API
 
 All routes require a sudo-admin bearer token. Interactive docs:
