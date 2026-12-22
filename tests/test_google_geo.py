@@ -52,12 +52,12 @@ class PlayInvariantTests(unittest.TestCase):
     def test_mismatched_play_exit_is_refused(self):
         routing = {
             "services": {
-                "play": {"active": "sg", "backups": [], "mode": "oversee"}
+                "play": {"active": "id", "backups": [], "mode": "oversee"}
             }
         }
         with self.assertRaises(ValueError):
             exit_routing.build_config(
-                self._config(), [self._node("sg", "IR")], routing
+                self._config(), [self._node("id", "IR")], routing
             )
 
     def test_unsatisfiable_play_stays_direct(self):
@@ -72,7 +72,7 @@ class PlayInvariantTests(unittest.TestCase):
             }
         }
         cfg = exit_routing.build_config(
-            self._config(), [self._node("sg", "IR")], routing
+            self._config(), [self._node("id", "IR")], routing
         )
         self.assertFalse(
             any(
@@ -84,11 +84,11 @@ class PlayInvariantTests(unittest.TestCase):
     def test_matching_play_exit_is_used(self):
         routing = {
             "services": {
-                "play": {"active": "sg", "backups": [], "mode": "oversee"}
+                "play": {"active": "id", "backups": [], "mode": "oversee"}
             }
         }
         cfg = exit_routing.build_config(
-            self._config(), [self._node("sg", "SG")], routing
+            self._config(), [self._node("id", "ID")], routing
         )
         self.assertTrue(
             any(

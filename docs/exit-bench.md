@@ -66,7 +66,7 @@ would otherwise fall through to `direct`, exposing the VPS IP to the service.
 Clients fall back to TCP, which the domain rules do match.
 
 A service can require a specific Google-observed country
-(`required_google_country`, currently `play: SG`). The bench probes each exit's
+(`required_google_country`, currently `play: ID`). The bench probes each exit's
 Google view (`app/services/google_geo.py`: `google.com` html `lang` and the
 `play.google.com` footer region) and stores it as `google_geo`. `reconcile`
 only considers exits whose `google_geo.country` matches, `set_active` refuses

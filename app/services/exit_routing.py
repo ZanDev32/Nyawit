@@ -215,7 +215,7 @@ SERVICES = [
         # eligible; with none, play stays direct instead of landing on a
         # country where Play does not operate (e.g. the SG exit Google reads
         # as IR).
-        "required_google_country": "SG",
+        "required_google_country": "ID",
         "domains": [
             "play.google.com",
             "play.googleapis.com",
