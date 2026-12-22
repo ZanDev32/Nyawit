@@ -86,8 +86,10 @@ class NyawitNodeGRPCLIB(NyawitNodeBase, NyawitNodeDB):
                 if not self.synced:
                     try:
                         await self._sync()
-                    except:
-                        pass
+                    except Exception as exc:
+                        logger.warning(
+                            "node %i sync failed: %s", self.id, exc
+                        )
                     else:
                         self._streaming_task = asyncio.create_task(
                             self._stream_user_updates()
@@ -123,8 +125,20 @@ class NyawitNodeGRPCLIB(NyawitNodeBase, NyawitNodeDB):
     async def update_user(self, user, inbounds: set[str] | None = None):
         if inbounds is None:
             inbounds = set()
-
-        await self._updates_queue.put({"user": user, "inbounds": inbounds})
+        item = {"user": user, "inbounds": inbounds}
+        try:
+            self._updates_queue.put_nowait(item)
+        except asyncio.QueueFull:
+            if self._streaming_task is None or self._streaming_task.done():
+                # No SyncUsers consumer (the node is still syncing); the next
+                # _sync repopulates every user, so do not block panel startup.
+                logger.warning(
+                    "node %i: user update for %s dropped (sync pending)",
+                    self.id,
+                    getattr(user, "username", "?"),
+                )
+                return
+            await self._updates_queue.put(item)
 
     async def _repopulate_users(self, users_data: list[dict]) -> None:
         updates = [
