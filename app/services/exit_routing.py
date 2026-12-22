@@ -75,7 +75,7 @@ HY2_SNIFF = {
 BOT_PROBE_TIMEOUT = 200
 PROBE_CONFIG = os.path.join(DIR, "probe-xray.json")
 _PROBE_PROC = None
-MAX_POOL = 48
+MAX_POOL = 64
 MAX_CANDIDATES = 24
 
 # Services where a 403 means the service is unusable: only 200 counts.
