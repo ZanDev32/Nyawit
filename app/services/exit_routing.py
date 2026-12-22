@@ -237,6 +237,16 @@ SERVICES = [
             "gvt3.com",
             "play-lh.googleusercontent.com",
             "play-apps-features.googleusercontent.com",
+            # payment/checkout and Play proactive endpoints: under google.com
+            # / googleapis.com they would otherwise hit the generic direct
+            # rules (HK VPS), breaking the Indonesia egress during purchases.
+            "proactivebackend-pa.googleapis.com",
+            "pay.google.com",
+            "pay.googleapis.com",
+            "payments.google.com",
+            "payments.googleapis.com",
+            "wallet.google.com",
+            "checkout.google.com",
         ],
     },
 ]
