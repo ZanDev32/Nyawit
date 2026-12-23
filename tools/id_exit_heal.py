@@ -14,6 +14,7 @@ the pool and promotes it through the panel API.
 from __future__ import annotations
 
 import concurrent.futures
+import fcntl
 import importlib.util
 import json
 import os
@@ -244,12 +245,43 @@ def promote(label):
 
 
 def main():
+    lock = open("/tmp/id_exit_heal.lock", "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        print("another heal run is active")
+        return 0
     nodes = read_json(NODES, [])
     routing = read_json(ROUTING, {})
     by_label = {n.get("label"): n for n in nodes if n.get("label")}
     if active_ok(routing, by_label):
         print("ok: active play exit is clean and healthy")
         return 0
+    state = routing.setdefault("services", {}).setdefault(SERVICE, {})
+    # try an existing clean backup first (faster than a full proxy scan)
+    for label in list(state.get("backups") or []):
+        node = by_label.get(label)
+        if not node or label == DIRTY_LABEL:
+            continue
+        purity = node.get("purity") or {}
+        if (purity.get("country") or "").upper() != REQUIRED_CC:
+            continue
+        if purity.get("datacenter") or purity.get("proxy"):
+            continue
+        if verify_outbound(node["outbound"]) is None:
+            continue
+        previous = state.get("active")
+        backups = [b for b in state.get("backups") or [] if b not in (label, previous)]
+        if previous and previous != label:
+            backups.append(previous)
+        state["active"] = label
+        state["backups"] = backups[:8]
+        state["required_google_country"] = REQUIRED_CC
+        state.pop("unsatisfiable", None)
+        write_json(ROUTING, routing)
+        ok = promote(label)
+        print(f"promoted clean backup {label} ({'applied' if ok else 'apply failed'})")
+        return 0 if ok else 1
     print("active play exit unhealthy/dirty; searching Indonesian proxies")
     found = find_clean(set(by_label))
     if not found:
