@@ -173,7 +173,21 @@ def active_ok(routing, nodes_by_label):
         return False
     if purity.get("datacenter") or purity.get("proxy"):
         return False
-    return verify_outbound(node["outbound"]) is not None
+    # The node was verified against Google geo + an independent geo DB when
+    # promoted; only check that the Play endpoints still answer, with a
+    # generous timeout so slow proxies do not cause exit flapping.
+    port = proc = path = None
+    try:
+        port, proc, path = eb.start_xray(node["outbound"], XRAY)
+        if not eb.wait_port(port, 6):
+            return False
+        statuses = [eb.curl_http(port, url, 12)[0] for url in PLAY_URLS]
+        return all(s in (200, 302, 404) for s in statuses)
+    except Exception:
+        return False
+    finally:
+        if proc is not None:
+            eb.stop_xray(proc, path)
 
 
 def candidates_from_lists(existing):
@@ -257,10 +271,26 @@ def main():
     nodes = read_json(NODES, [])
     routing = read_json(ROUTING, {})
     by_label = {n.get("label"): n for n in nodes if n.get("label")}
+    state = routing.setdefault("services", {}).setdefault(SERVICE, {})
     if active_ok(routing, by_label):
+        if state.get("heal_fails"):
+            state["heal_fails"] = 0
+            write_json(ROUTING, routing)
         print("ok: active play exit is clean and healthy")
         return 0
-    state = routing.setdefault("services", {}).setdefault(SERVICE, {})
+    fails = int(state.get("heal_fails") or 0) + 1
+    active_label = state.get("active")
+    if (
+        fails < 2
+        and active_label != DIRTY_LABEL
+        and active_label in by_label
+        and ((by_label[active_label].get("purity") or {}).get("country") or "").upper()
+        == REQUIRED_CC
+    ):
+        state["heal_fails"] = fails
+        write_json(ROUTING, routing)
+        print("active play exit failed once; keeping it for one more check")
+        return 0
     # try an existing clean backup first (faster than a full proxy scan)
     for label in list(state.get("backups") or []):
         node = by_label.get(label)
@@ -279,6 +309,7 @@ def main():
             backups.append(previous)
         state["active"] = label
         state["backups"] = backups[:8]
+        state["heal_fails"] = 0
         state["required_google_country"] = REQUIRED_CC
         state.pop("unsatisfiable", None)
         write_json(ROUTING, routing)
@@ -333,6 +364,7 @@ def main():
         backups.append(DIRTY_LABEL)
     state["active"] = labels[0]
     state["backups"] = backups[:8]
+    state["heal_fails"] = 0
     state["required_google_country"] = REQUIRED_CC
     state.pop("unsatisfiable", None)
     write_json(ROUTING, routing)
