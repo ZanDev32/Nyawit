@@ -705,6 +705,7 @@ def reconcile(pool: list[dict], settings: dict) -> dict:
     routing = load_routing()
     previous = routing.get("services", {})
     services = {}
+    by_label = {n["label"]: n for n in pool}
     for svc in load_services():
         sid = svc["id"]
         required = _required_google_country(svc)
@@ -790,6 +791,20 @@ def reconcile(pool: list[dict], settings: dict) -> dict:
         }
         if required:
             services[sid]["required_google_country"] = required
+    # Shared Google account/One hosts live on the google-ai rule; keep it on
+    # the same exit as play when that exit is usable for Gemini, so the Play /
+    # Google One purchase session does not split across two countries.
+    play_active = (services.get("play") or {}).get("active")
+    ga = services.get("google-ai")
+    if play_active and ga and play_active in by_label:
+        node = by_label[play_active]
+        if _service_ok(node, "google-ai") and not _gated_blocked(node, "google-ai"):
+            if ga.get("active") != play_active:
+                ga["active"] = play_active
+                ga["backups"] = [
+                    b for b in (ga.get("backups") or []) if b != play_active
+                ][:backups_n]
+            services["google-ai"] = ga
     routing["services"] = services
     routing["updated"] = now_iso()
     _write(ROUTING, routing)

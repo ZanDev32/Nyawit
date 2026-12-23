@@ -129,6 +129,9 @@ def verify_outbound(outbound):
         statuses = [eb.curl_http(port, url, 10)[0] for url in PLAY_URLS]
         if not all(s in (200, 302, 404) for s in statuses):
             return None
+        gem = eb.curl_http(port, "https://gemini.google.com/", 12)[0]
+        if gem != 200:
+            return None
         geo = google_geo.probe_port(port, 12, force=True)
         if geo.get("country") != REQUIRED_CC:
             return None
@@ -232,7 +235,7 @@ def find_clean(existing, limit=2):
     return found[:limit]
 
 
-def promote(label):
+def promote(label, service=SERVICE):
     try:
         from app.utils.auth import create_admin_token
     except Exception as exc:
@@ -245,7 +248,7 @@ def promote(label):
         return False
     data = json.dumps({"label": label}).encode()
     req = urllib.request.Request(
-        f"{API}/api/exits/services/{SERVICE}/active",
+        f"{API}/api/exits/services/{service}/active",
         data=data,
         method="PUT",
         headers={
@@ -314,6 +317,8 @@ def main():
         state.pop("unsatisfiable", None)
         write_json(ROUTING, routing)
         ok = promote(label)
+        if ok:
+            promote(label, "google-ai")
         print(f"promoted clean backup {label} ({'applied' if ok else 'apply failed'})")
         return 0 if ok else 1
     print("active play exit unhealthy/dirty; searching Indonesian proxies")
@@ -348,7 +353,12 @@ def main():
                     "ts": now,
                 },
                 "google_geo": info["geo"],
-                "checks": {"play": 302, "google_lang": 200, "play_region": 200},
+                "checks": {
+                    "play": 302,
+                    "google_lang": 200,
+                    "play_region": 200,
+                    "google-ai": 200,
+                },
                 "coverage": 3,
                 "seen": time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime()),
             }
@@ -369,6 +379,8 @@ def main():
     state.pop("unsatisfiable", None)
     write_json(ROUTING, routing)
     ok = promote(labels[0])
+    if ok:
+        promote(labels[0], "google-ai")
     print(f"promoted {labels[0]} ({'applied' if ok else 'apply failed'}); backups={state['backups']}")
     return 0 if ok else 1
 
