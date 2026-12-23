@@ -112,7 +112,7 @@ def curl(proxy, url, timeout=6):
 
 
 def proxy_works(proxy):
-    return curl(proxy, PLAY_URLS[0], 4) in ("200", "302", "404")
+    return curl(proxy, PLAY_URLS[0], 5) in ("200", "302", "404")
 
 
 def verify_outbound(outbound):
@@ -122,15 +122,27 @@ def verify_outbound(outbound):
         port, proc, path = eb.start_xray(outbound, XRAY)
         if not eb.wait_port(port, 5):
             return None
-        statuses = [eb.curl_http(port, url, 6)[0] for url in PLAY_URLS]
+        statuses = [eb.curl_http(port, url, 10)[0] for url in PLAY_URLS]
         if not all(s in (200, 302, 404) for s in statuses):
             return None
-        geo = google_geo.probe_port(port, 8, force=True)
+        geo = google_geo.probe_port(port, 12, force=True)
         if geo.get("country") != REQUIRED_CC:
             return None
         # cross-check with an independent geo DB through the same exit
-        info = eb.curl_json(port, "https://ipwho.is/", 6) or {}
-        if info.get("country_code") != REQUIRED_CC:
+        info = eb.curl_json(port, "https://ipwho.is/", 10) or {}
+        cc = info.get("country_code")
+        if cc != REQUIRED_CC:
+            other = eb.curl_json(
+                port, "https://api.ipquery.io/?format=json", 10
+            ) or {}
+            cc = (other.get("location") or {}).get("country_code")
+            info = {
+                "ip": other.get("ip") or info.get("ip") or "",
+                "city": (other.get("location") or {}).get("city") or "",
+                "latitude": (other.get("location") or {}).get("latitude"),
+                "longitude": (other.get("location") or {}).get("longitude"),
+            }
+        if cc != REQUIRED_CC:
             return None
         return {
             "ip": info.get("ip") or "",
