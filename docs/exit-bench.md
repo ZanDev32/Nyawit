@@ -75,6 +75,13 @@ an exit Google geolocates elsewhere. With no qualifying exit the service is
 marked `unsatisfiable` in `routing.json` and its domains stay direct; the
 SG-labelled exit Google reads as IR is refused.
 
+Free Indonesian HTTP/SOCKS proxies die often. `tools/id_exit_heal.py` runs
+inside the panel container (host cron) and, when the active `play` exit is
+dead or is a datacentre exit whose ordinary geo disagrees with `ID`, scans the
+Indonesian proxy lists, verifies candidates against the Play endpoints and
+Google's geo, adds them to the pool and promotes the best through the panel
+API.
+
 ## API
 
 All routes require a sudo-admin bearer token. Interactive docs:
