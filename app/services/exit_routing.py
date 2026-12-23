@@ -660,6 +660,21 @@ def _gated_blocked(node: dict, sid: str) -> bool:
     return _gated_rank(node, sid)[0] or _purity_key(node) >= 2
 
 
+def _google_rank(node: dict, required: str) -> tuple:
+    """Prefer exits whose ordinary geo agrees with Google's and are not datacentres.
+
+    Required-country services (Play) must not fall back to a hosting exit whose
+    ipinfo/ipquery country disagrees with Google (the old SG-labelled exit is
+    Google-ID but ipinfo SG / ipquery RO datacentre, which trips Play's
+    purchase geo check).
+    """
+    return (
+        _service_cc(node).upper() != required.upper(),
+        _purity_key(node),
+        _rank(node),
+    )
+
+
 def reconcile(pool: list[dict], settings: dict) -> dict:
     """Per-service active/backup assignment: fastest exit first, then coverage."""
     backups_n = max(1, int(settings.get("backups_per_service", 8)))
@@ -689,6 +704,8 @@ def reconcile(pool: list[dict], settings: dict) -> dict:
                     _rank(n),
                 )
             )
+        elif required:
+            healthy.sort(key=lambda n: _google_rank(n, required))
         else:
             healthy.sort(
                 key=lambda n: _gated_rank(n, sid)
@@ -707,6 +724,16 @@ def reconcile(pool: list[dict], settings: dict) -> dict:
             and _gated_rank(healthy[0], sid) < _gated_rank(active, sid)
         ):
             # a cleaner exit is available; do not cling to the blocked one
+            active = None
+        if (
+            active is not None
+            and required
+            and healthy
+            and _google_rank(healthy[0], required)
+            < _google_rank(active, required)
+        ):
+            # a cleaner exit (non-datacentre, matching ordinary geo) is
+            # available; do not cling to the hosting exit
             active = None
         active = active or (healthy[0] if healthy else None)
         if active is not None and sid in GATED_SERVICES:
