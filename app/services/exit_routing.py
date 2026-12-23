@@ -165,6 +165,34 @@ SERVICES = [
             "makersuite.google.com",
             "stitch.withgoogle.com",
             "stitch.google.com",
+            # Gemini web session companions: the page loads the One Google
+            # Bar, account, avatar, analytics and API endpoints from these
+            # hosts. Without them the session is split between the google-ai
+            # exit and the HK VPS (direct rules), and Google answers with the
+            # "unusual traffic" page showing the VPS IP.
+            "www.google.com",
+            "accounts.google.com",
+            "ogs.google.com",
+            "myaccount.google.com",
+            "support.google.com",
+            "one.google.com",
+            "workspace.google.com",
+            "docs.google.com",
+            "drive.google.com",
+            "clients6.google.com",
+            "notebooklm.google.com",
+            "enterprise.gemini.google.com",
+            "healthapp.google.com",
+            "www.google.ca",
+            "www.gstatic.com",
+            "ssl.gstatic.com",
+            "fonts.gstatic.com",
+            "gemini.gstatic.com",
+            "content.googleapis.com",
+            "lh3.googleusercontent.com",
+            "ai.google.dev",
+            "gemini.app.google",
+            "www.googletagmanager.com",
         ],
     },
     {
