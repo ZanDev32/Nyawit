@@ -112,8 +112,7 @@ def curl(proxy, url, timeout=6):
 
 
 def proxy_works(proxy):
-    codes = [curl(proxy, url) for url in PLAY_URLS[:2]]
-    return all(c in ("200", "302", "404") for c in codes)
+    return curl(proxy, PLAY_URLS[0], 4) in ("200", "302", "404")
 
 
 def verify_outbound(outbound):
@@ -177,26 +176,30 @@ def candidates_from_lists(existing):
     return fresh
 
 
-def find_clean(existing, limit=8):
+def find_clean(existing, limit=2):
     fresh = candidates_from_lists(existing)
     if not fresh:
         return []
     # cheap direct prefilter first
     working = []
-    with concurrent.futures.ThreadPoolExecutor(30) as ex:
+    with concurrent.futures.ThreadPoolExecutor(60) as ex:
         for item, ok in zip(fresh, ex.map(lambda x: proxy_works(x[0]), fresh)):
             if ok:
                 working.append(item)
     if not working:
         return []
     found = []
-    with concurrent.futures.ThreadPoolExecutor(6) as ex:
-        for item, info in zip(working, ex.map(lambda x: verify_outbound(x[1]), working)):
-            if info is not None:
-                found.append((item, info))
-                if len(found) >= limit:
-                    break
-    return found
+    for start in range(0, len(working), 8):
+        batch = working[start : start + 8]
+        with concurrent.futures.ThreadPoolExecutor(8) as ex:
+            for item, info in zip(
+                batch, ex.map(lambda x: verify_outbound(x[1]), batch)
+            ):
+                if info is not None:
+                    found.append((item, info))
+        if len(found) >= limit:
+            break
+    return found[:limit]
 
 
 def promote(label):
