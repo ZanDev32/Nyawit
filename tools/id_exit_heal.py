@@ -51,6 +51,9 @@ def _load(name, path):
 
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+APP_ROOT = os.path.dirname(HERE)
+if APP_ROOT not in sys.path:
+    sys.path.insert(0, APP_ROOT)
 eb = _load("exit_bench", os.path.join(HERE, "exit_bench.py"))
 try:
     google_geo = _load(
