@@ -148,6 +148,13 @@ client_type_mime_type = {
     "links": "text/plain",
 }
 
+# Client aliases resolved to a concrete subscription format.  Mihomet is an
+# Android mihomo (Clash.Meta) client that sends ``Mihomet/<version>``.
+client_type_config_format = {
+    "mihomet": "clash-meta",
+    "v2ray": "links",
+}
+
 
 @router.get("/{username}/{key}/{client_type}")
 def user_subscription_with_client_type(
@@ -155,11 +162,12 @@ def user_subscription_with_client_type(
     db_user: SubUserDep,
     request: Request,
     client_type: str = Path(
-        regex="^(sing-box|clash-meta|clash|xray|v2ray|links|wireguard)$"
+        regex="^(sing-box|clash-meta|clash|mihomet|xray|v2ray|links|wireguard)$"
     ),
 ):
     """
-    Subscription by client type; v2ray, xray, sing-box, clash and clash-meta formats supported
+    Subscription by client type; v2ray, xray, sing-box, clash, clash-meta and
+    mihomet (Clash.Meta) formats supported
     """
 
     user: UserResponse = UserResponse.model_validate(db_user)
@@ -180,9 +188,11 @@ def user_subscription_with_client_type(
         ),
     }
 
+    config_format = client_type_config_format.get(client_type, client_type)
+
     conf = generate_subscription(
         user=db_user,
-        config_format="links" if client_type == "v2ray" else client_type,
+        config_format=config_format,
         as_base64=client_type == "v2ray",
         use_placeholder=not user.is_active
         and subscription_settings.placeholder_if_disabled,
@@ -191,6 +201,6 @@ def user_subscription_with_client_type(
     )
     return Response(
         content=conf,
-        media_type=client_type_mime_type[client_type],
+        media_type=client_type_mime_type[config_format],
         headers=response_headers,
     )
