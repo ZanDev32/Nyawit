@@ -13,6 +13,7 @@ from app.models.exits import (
     ExitServiceCreate,
     ExitServiceInfo,
     ExitSetActiveRequest,
+    ExitSetCountryRequest,
     ExitSetModeRequest,
     ExitTestRequest,
     ExitTestResult,
@@ -190,6 +191,29 @@ async def set_exit_service_mode(
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY, "invalid service or mode"
         )
+    await exit_routing.apply_routing(exit_routing.load_nodes(), routing)
+    return ExitRoutingReport.model_validate(
+        await asyncio.to_thread(exit_routing.routing_payload)
+    )
+
+
+@router.put(
+    "/services/{service_id}/country",
+    response_model=ExitRoutingReport,
+    name="exits_set_service_country",
+    summary="Set the exit country for a service",
+)
+async def set_exit_service_country(
+    admin: SudoAdminDep, service_id: str, payload: ExitSetCountryRequest
+):
+    try:
+        routing = exit_routing.set_country(service_id, payload.country)
+    except ValueError as exc:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)
+        ) from exc
+    if routing is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "service not found")
     await exit_routing.apply_routing(exit_routing.load_nodes(), routing)
     return ExitRoutingReport.model_validate(
         await asyncio.to_thread(exit_routing.routing_payload)

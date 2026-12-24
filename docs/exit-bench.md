@@ -41,7 +41,8 @@ carry a `checks` map plus `latency_s` (median of successful requests).
 
 ## Autonomous routing (panel)
 
-`app/services/exit_routing.py`:
+`app/services/exit_routing.py` (public facade over `exit_state.py`,
+`exit_policy.py`, `exit_config.py` and `exit_ops.py`):
 
 - full scrape + benchmark every `interval_hours` (default **3 h**);
 - active-exit health probe every `health_minutes` (default **5 min**);
@@ -65,15 +66,22 @@ Hysteria2 ACL: a ClientHello split across datagrams can miss the sniffer and
 would otherwise fall through to `direct`, exposing the VPS IP to the service.
 Clients fall back to TCP, which the domain rules do match.
 
-A service can require a specific Google-observed country
-(`required_google_country`, currently `play: ID`). The bench probes each exit's
-Google view (`app/services/google_geo.py`: `google.com` html `lang` and the
-`play.google.com` footer region) and stores it as `google_geo`. `reconcile`
-only considers exits whose `google_geo.country` matches, `set_active` refuses
-a mismatched pick, and `build_config` raises if a play domain would be sent to
-an exit Google geolocates elsewhere. With no qualifying exit the service is
+Each service can select its exit country (`country`, ISO 3166-1 alpha-2, or
+`null` for any country) through `PUT /api/exits/services/{id}/country` or the
+Exits dashboard. The effective country of an exit is `google_geo.country` when
+the bench probed Google's view (`app/services/google_geo.py`: `google.com` html
+`lang` and the `play.google.com` footer region), else `geo.country`. `play`
+defaults to `ID` (`required_google_country`) when no override is stored.
+`reconcile` only considers exits whose effective country matches, `set_active`
+refuses a mismatched pick, and `build_config` raises if a service domain would
+be sent to an exit outside its country. With no qualifying exit the service is
 marked `unsatisfiable` in `routing.json` and its domains stay direct; the
 SG-labelled exit Google reads as IR is refused.
+
+Custom proxy lists are managed as `settings.sources` (one `http(s)://` URL per
+line, validated and deduplicated). `tools/exit_bench.py scrape` fetches those
+lists, parses `ss://` entries and merges them into the candidate pool on the
+next refresh.
 
 Free Indonesian HTTP/SOCKS proxies die often. `tools/id_exit_heal.py` runs
 inside the panel container (host cron) and, when the active `play` exit is
@@ -98,6 +106,7 @@ All routes require a sudo-admin bearer token. Interactive docs:
 | POST | `/api/exits/services` | add a routed service |
 | PUT | `/api/exits/services/{id}/active` | set active exit for a service |
 | PUT | `/api/exits/services/{id}/mode` | `oversee` / `current` |
+| PUT | `/api/exits/services/{id}/country` | set or clear exit country |
 | POST | `/api/exits/nodes/{label}/refresh` | re-test one node |
 | POST | `/api/exits/test` | test a URL through the active exit |
 | GET | `/api/split/settings` | client split preset |

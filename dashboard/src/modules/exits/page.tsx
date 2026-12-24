@@ -1,5 +1,5 @@
 import { Download, Globe, Loader2, Play, Plus, RefreshCw, Settings2 } from 'lucide-react'
-import { useMemo, useState, type FC } from 'react'
+import { useEffect, useMemo, useState, type FC } from 'react'
 import { useTranslation } from 'react-i18next'
 import chatgptIcon from './icons/chatgpt.svg?raw'
 import claudeIcon from './icons/claude.svg?raw'
@@ -48,6 +48,7 @@ import {
     useAddExitServiceMutation,
     useRefreshExitNodeMutation,
     useSetServiceActiveMutation,
+    useSetServiceCountryMutation,
     useSetServiceModeMutation,
     useRunExitRoutingMutation,
     useUpdateExitSettingsMutation,
@@ -260,6 +261,7 @@ export const ExitsPage: FC = () => {
     const setActive = useSetServiceActiveMutation()
     const addService = useAddExitServiceMutation()
     const setMode = useSetServiceModeMutation()
+    const setCountry = useSetServiceCountryMutation()
 
     const [selectedId, setSelectedId] = useState<string | null>(null)
     const [switching, setSwitching] = useState<{
@@ -271,6 +273,7 @@ export const ExitsPage: FC = () => {
     const [newService, setNewService] = useState({ name: '', url: '', domains: '', icon: '' })
     const [draft, setDraft] = useState<ExitSettings>(EMPTY_SETTINGS)
     const [sourcesText, setSourcesText] = useState('')
+    const [countryDraft, setCountryDraft] = useState('')
     const [downloading, setDownloading] = useState(false)
 
     const selected = useMemo(
@@ -280,6 +283,32 @@ export const ExitsPage: FC = () => {
             null,
         [data, selectedId],
     )
+
+    useEffect(() => {
+        setCountryDraft(selected?.country ?? '')
+    }, [selected?.id, selected?.country])
+
+    const saveCountry = () => {
+        if (!selected) return
+        const value = countryDraft.trim().toUpperCase()
+        if (value === (selected.country ?? '')) return
+        setCountry.mutate(
+            { serviceId: selected.id, country: value || null },
+            {
+                onSuccess: () =>
+                    toast.success(
+                        t('exit-routing.success.country', 'Country updated'),
+                    ),
+                onError: () =>
+                    toast.error(
+                        t(
+                            'exit-routing.error.country',
+                            'Could not update country',
+                        ),
+                    ),
+            },
+        )
+    }
 
     const pendingSwitch = switching ?? undefined
     const switchBusy = Boolean(switching) || setActive.isPending
@@ -303,15 +332,39 @@ export const ExitsPage: FC = () => {
     }
 
     const saveSettings = () => {
-        updateSettings.mutate(
-            {
-                ...draft,
-                sources: sourcesText
+        const sources = Array.from(
+            new Set(
+                sourcesText
                     .split('\n')
                     .map((line) => line.trim())
                     .filter(Boolean),
+            ),
+        )
+        const invalid = sources.find(
+            (url) =>
+                !url.startsWith('http://') && !url.startsWith('https://'),
+        )
+        if (invalid) {
+            toast.error(
+                t(
+                    'exit-routing.error.sources',
+                    'Sources must start with http:// or https://',
+                ),
+            )
+            return
+        }
+        updateSettings.mutate(
+            { ...draft, sources },
+            {
+                onSuccess: () => setSettingsOpen(false),
+                onError: () =>
+                    toast.error(
+                        t(
+                            'exit-routing.error.settings',
+                            'Could not save settings',
+                        ),
+                    ),
             },
-            { onSuccess: () => setSettingsOpen(false) },
         )
     }
 
@@ -618,30 +671,77 @@ export const ExitsPage: FC = () => {
                                                 )}
                                         </CardTitle>
                                         {selected ? (
-                                            <div className="flex items-center gap-2">
-                                                <Label
-                                                    htmlFor="service-mode"
-                                                    className="text-xs text-muted-foreground"
-                                                >
-                                                    {selected.mode === 'current'
-                                                        ? t(
-                                                              'exit-routing.mode.current',
-                                                              'Machine exit',
-                                                          )
-                                                        : t(
-                                                              'exit-routing.mode.overseas',
-                                                              'Overseas exit',
-                                                          )}
-                                                </Label>
-                                                <Switch
-                                                    id="service-mode"
-                                                    checked={selected.mode !== 'current'}
-                                                    disabled={
-                                                        switchBusy ||
-                                                        setMode.isPending
-                                                    }
-                                                    onCheckedChange={setServiceMode}
-                                                />
+                                            <div className="flex flex-wrap items-center gap-3">
+                                                <div className="flex items-center gap-2">
+                                                    <Label
+                                                        htmlFor="service-mode"
+                                                        className="text-xs text-muted-foreground"
+                                                    >
+                                                        {selected.mode === 'current'
+                                                            ? t(
+                                                                  'exit-routing.mode.current',
+                                                                  'Machine exit',
+                                                              )
+                                                            : t(
+                                                                  'exit-routing.mode.overseas',
+                                                                  'Overseas exit',
+                                                              )}
+                                                    </Label>
+                                                    <Switch
+                                                        id="service-mode"
+                                                        checked={selected.mode !== 'current'}
+                                                        disabled={
+                                                            switchBusy ||
+                                                            setMode.isPending
+                                                        }
+                                                        onCheckedChange={setServiceMode}
+                                                    />
+                                                </div>
+                                                <div className="flex items-center gap-1.5">
+                                                    <Label
+                                                        htmlFor="service-country"
+                                                        className="text-xs text-muted-foreground"
+                                                    >
+                                                        {t(
+                                                            'exit-routing.routing.country',
+                                                            'Country',
+                                                        )}
+                                                    </Label>
+                                                    <Input
+                                                        id="service-country"
+                                                        dir="ltr"
+                                                        className="h-8 w-16 font-mono uppercase"
+                                                        maxLength={2}
+                                                        placeholder={t(
+                                                            'exit-routing.routing.countryPlaceholder',
+                                                            'Any',
+                                                        )}
+                                                        value={countryDraft}
+                                                        disabled={setCountry.isPending}
+                                                        onChange={(event) =>
+                                                            setCountryDraft(
+                                                                event.target.value,
+                                                            )
+                                                        }
+                                                        onKeyDown={(event) => {
+                                                            if (event.key === 'Enter') {
+                                                                event.preventDefault()
+                                                                saveCountry()
+                                                            }
+                                                        }}
+                                                    />
+                                                    <Button
+                                                        size="sm"
+                                                        variant="outline"
+                                                        disabled={setCountry.isPending}
+                                                        onClick={saveCountry}
+                                                    >
+                                                        {t(
+                                                            'exit-routing.actions.applyCountry',
+                                                            'Set',
+                                                        )}
+                                                    </Button>
+                                                </div>
                                             </div>
                                         ) : null}
                                     </div>

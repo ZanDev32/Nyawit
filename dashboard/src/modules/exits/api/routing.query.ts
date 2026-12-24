@@ -22,6 +22,7 @@ export type ExitService = {
     domains: string[]
     icon: string
     mode: 'oversee' | 'current'
+    country?: string | null
     required_google_country?: string | null
     unsatisfiable?: boolean
     active: ExitNode | null
@@ -138,5 +139,25 @@ export const useSetServiceModeMutation = () => {
             ),
         onSuccess: () =>
             queryClient.invalidateQueries({ queryKey: [ExitRoutingQueryKey] }),
+    })
+}
+
+
+export const useSetServiceCountryMutation = () => {
+    const queryClient = useQueryClient()
+    return useMutation({
+        mutationFn: ({
+            serviceId,
+            country,
+        }: {
+            serviceId: string
+            country: string | null
+        }) =>
+            fetch<ExitRoutingReport>(
+                `/exits/services/${encodeURIComponent(serviceId)}/country`,
+                { method: 'PUT', body: { country } },
+            ),
+        onSuccess: (report) =>
+            queryClient.setQueryData([ExitRoutingQueryKey], report),
     })
 }

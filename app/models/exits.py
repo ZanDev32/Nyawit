@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class ExitBenchResult(BaseModel):
@@ -26,6 +26,22 @@ class ExitBenchSettings(BaseModel):
     sources: list[str] = Field(default_factory=list)
     max_proposed: int = Field(default=24, ge=0, le=60)
     backups_per_service: int = Field(default=8, ge=1, le=16)
+
+    @field_validator("sources")
+    @classmethod
+    def clean_sources(cls, value: list[str]) -> list[str]:
+        seen: set[str] = set()
+        cleaned: list[str] = []
+        for raw in value:
+            url = (raw or "").strip()
+            if not url:
+                continue
+            if not url.startswith(("http://", "https://")):
+                raise ValueError(f"source must be an http(s) URL: {url}")
+            if url not in seen:
+                seen.add(url)
+                cleaned.append(url)
+        return cleaned
 
 
 class ExitTestRequest(BaseModel):
@@ -61,6 +77,7 @@ class ExitServiceInfo(BaseModel):
     domains: list[str] = Field(default_factory=list)
     icon: str = ""
     mode: str = "oversee"
+    country: str | None = None
     required_google_country: str | None = None
     unsatisfiable: bool = False
     active: ExitNodeInfo | None = None
@@ -88,3 +105,7 @@ class ExitServiceCreate(BaseModel):
 
 class ExitSetModeRequest(BaseModel):
     mode: str
+
+
+class ExitSetCountryRequest(BaseModel):
+    country: str | None = None
