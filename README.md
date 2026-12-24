@@ -32,7 +32,6 @@ Clash/Meta and sing-box clients.
 
 - [Exit routing and benchmarks](docs/exit-bench.md)
 - [Client split tunnel](docs/split-tunnel.md)
-- [Kubernetes deployment](deploy/kubernetes/README.md)
 - Interactive API docs: `/docs`, schema at `/openapi.json`
 
 ## Stack
@@ -45,8 +44,7 @@ Clash/Meta and sing-box clients.
 
 Docker Compose files are in `docker-compose.yml`; the panel image builds the
 dashboard and bundles Xray. NyawitNode is built from `nyawitnode/` with
-sing-box 1.14 and the v2ray stats API. Kubernetes manifests live in
-[`deploy/kubernetes`](deploy/kubernetes/README.md).
+sing-box 1.14 and the v2ray stats API.
 
 ## License
 
