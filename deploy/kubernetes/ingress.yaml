@@ -1,0 +1,29 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: marzneshin
+  namespace: nyawitvpn
+  labels:
+    app.kubernetes.io/name: marzneshin
+    app.kubernetes.io/part-of: nyawitvpn
+  annotations:
+    # Uncomment when cert-manager manages the TLS certificate.
+    # cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/proxy-body-size: "16m"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: panel.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: marzneshin
+                port:
+                  name: http
+  tls:
+    - hosts:
+        - panel.example.com
+      secretName: marzneshin-tls

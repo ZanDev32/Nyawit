@@ -1,0 +1,146 @@
+# Optional: run a NyawitNode alongside the panel. Most deployments keep nodes on
+# separate hosts and only apply this file on clusters that terminate proxy
+# traffic. Set INSECURE to "False" and mount the panel client certificate to
+# enable TLS.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: nyawitnode-data
+  namespace: nyawitvpn
+  labels:
+    app.kubernetes.io/name: nyawitnode
+    app.kubernetes.io/part-of: nyawitvpn
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nyawitnode
+  namespace: nyawitvpn
+  labels:
+    app.kubernetes.io/name: nyawitnode
+    app.kubernetes.io/part-of: nyawitvpn
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: nyawitnode
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: nyawitnode
+        app.kubernetes.io/part-of: nyawitvpn
+    spec:
+      containers:
+        - name: nyawitnode
+          image: nyawitvpn/nyawitnode:singbox-1.14.4
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: grpc
+              containerPort: 53042
+            - name: vless
+              containerPort: 443
+            - name: vless-udp
+              containerPort: 443
+              protocol: UDP
+            - name: socks
+              containerPort: 1080
+            - name: socks-udp
+              containerPort: 1080
+              protocol: UDP
+          env:
+            - name: SERVICE_ADDRESS
+              value: "0.0.0.0"
+            - name: SERVICE_PORT
+              value: "53042"
+            - name: INSECURE
+              value: "True"
+            - name: XRAY_EXECUTABLE_PATH
+              value: /usr/local/bin/xray
+            - name: XRAY_ASSETS_PATH
+              value: /usr/local/lib/xray
+            - name: XRAY_CONFIG_PATH
+              value: /var/lib/nyawitnode/xray_config.json
+            - name: SINGBOX_ENABLED
+              value: "True"
+            - name: SINGBOX_EXECUTABLE_PATH
+              value: /usr/local/bin/sing-box
+            - name: SINGBOX_CONFIG_PATH
+              value: /var/lib/nyawitnode/sing-box_config.json
+            - name: HYSTERIA_ENABLED
+              value: "True"
+            - name: HYSTERIA_EXECUTABLE_PATH
+              value: /usr/local/bin/hysteria
+            - name: HYSTERIA_CONFIG_PATH
+              value: /var/lib/nyawitnode/hysteria_config.yaml
+            - name: SSL_KEY_FILE
+              value: /var/lib/nyawitnode/server.key
+            - name: SSL_CERT_FILE
+              value: /var/lib/nyawitnode/server.crt
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/nyawitnode
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: nyawitnode-data
+---
+# gRPC endpoint the panel connects to (add the node with address
+# nyawitnode-grpc and port 53042 using the grpcio backend).
+apiVersion: v1
+kind: Service
+metadata:
+  name: nyawitnode-grpc
+  namespace: nyawitvpn
+  labels:
+    app.kubernetes.io/name: nyawitnode
+    app.kubernetes.io/part-of: nyawitvpn
+spec:
+  selector:
+    app.kubernetes.io/name: nyawitnode
+  ports:
+    - name: grpc
+      port: 53042
+      targetPort: grpc
+---
+# Proxy traffic for subscribers.
+apiVersion: v1
+kind: Service
+metadata:
+  name: nyawitnode
+  namespace: nyawitvpn
+  labels:
+    app.kubernetes.io/name: nyawitnode
+    app.kubernetes.io/part-of: nyawitvpn
+spec:
+  type: LoadBalancer
+  selector:
+    app.kubernetes.io/name: nyawitnode
+  ports:
+    - name: vless
+      port: 443
+      targetPort: vless
+    - name: vless-udp
+      port: 443
+      targetPort: vless-udp
+      protocol: UDP
+    - name: socks
+      port: 1080
+      targetPort: socks
+    - name: socks-udp
+      port: 1080
+      targetPort: socks-udp
+      protocol: UDP

@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: nyawitvpn
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - secret.yaml
+  - postgres.yaml
+  - marzneshin.yaml
+  - byparr.yaml
+  - ingress.yaml
+# Uncomment to run a proxy node in this cluster as well.
+#  - nyawitnode.yaml
