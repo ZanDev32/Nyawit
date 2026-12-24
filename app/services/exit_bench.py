@@ -34,6 +34,38 @@ DEFAULT_SETTINGS = {
 _LOCK = threading.Lock()
 
 
+def clean_source(url: str) -> str:
+    value = (url or "").strip()
+    if not value:
+        return ""
+    if not value.startswith(("http://", "https://")):
+        raise ValueError(f"source must be an http(s) URL: {value}")
+    return value
+
+
+def clean_sources(raw) -> list[str]:
+    seen: set[str] = set()
+    out: list[str] = []
+    for item in raw or []:
+        url = clean_source(str(item))
+        if url and url not in seen:
+            seen.add(url)
+            out.append(url)
+    return out
+
+
+def _lenient_sources(raw) -> list[str]:
+    out: list[str] = []
+    for item in raw or []:
+        try:
+            url = clean_source(str(item))
+        except ValueError:
+            continue
+        if url and url not in out:
+            out.append(url)
+    return out
+
+
 def _ensure_dir():
     os.makedirs(DIR, exist_ok=True)
 
@@ -67,12 +99,14 @@ def load_settings():
                 ]
         except OSError:
             settings["sources"] = []
+    settings["sources"] = _lenient_sources(settings.get("sources"))
     return settings
 
 
 def save_settings(settings):
     write_json(SETTINGS, settings)
-    sources = [url for url in settings.get("sources", []) if url]
+    sources = clean_sources(settings.get("sources", []))
+    settings["sources"] = sources
     with open(SOURCES, "w", encoding="utf-8") as handle:
         handle.write("\n".join(sources) + ("\n" if sources else ""))
     return settings

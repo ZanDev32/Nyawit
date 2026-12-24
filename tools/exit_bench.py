@@ -556,6 +556,9 @@ def cmd_scrape(args):
         sys.exit(f"error: sources file not found: {args.sources}")
     if not urls:
         sys.exit(f"error: no URLs in {args.sources}")
+    bad = [url for url in urls if not url.startswith(("http://", "https://"))]
+    if bad:
+        sys.exit(f"error: sources must be http(s) URLs: {bad[0]}")
 
     existing = []
     if args.merge and os.path.exists(args.output):
