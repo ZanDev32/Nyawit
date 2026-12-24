@@ -48,6 +48,22 @@ for spec in "0.0.0.0:443 tcp" "0.0.0.0:1080 tcp" "0.0.0.0:443 udp"; do
 done
 [ -z "$miss" ] && ok "listeners" "443 tcp+udp, 1080 tcp" || bad "listeners" "missing:$miss"
 
+# --- 2b. kernel tuning ------------------------------------------------------
+if docker ps --format '{{.Names}}' | grep -qx "$NODE"; then
+  tune=$(docker exec "$NODE" sh -c 'printf "%s %s %s" \
+    "$(cat /proc/sys/net/ipv4/tcp_congestion_control 2>/dev/null)" \
+    "$(cat /proc/sys/net/ipv4/tcp_fastopen 2>/dev/null)" \
+    "$(cat /proc/sys/net/core/rmem_max 2>/dev/null)"' 2>/dev/null)
+  qdisc=$(cat /proc/sys/net/core/default_qdisc 2>/dev/null || echo unknown)
+  set -- $tune
+  if [ "${1:-}" = bbr ] && { [ "${2:-}" = 3 ] || [ "${2:-}" = 1 ]; } \
+     && [ "${3:-0}" -ge 2500000 ] 2>/dev/null && [ "$qdisc" = fq ]; then
+    ok "kernel tuning" "bbr, fq, rmem_max=${3:-0}"
+  else
+    warn "kernel tuning" "expected bbr/fq/rmem_max>=2500000, got cc=${1:-?} fastopen=${2:-?} rmem=${3:-?} qdisc=$qdisc"
+  fi
+fi
+
 # --- 3. REALITY fallback (unauthenticated probe must land on the dest site) --
 sni=$(python3 - "$CFG" <<'PY'
 import json,sys

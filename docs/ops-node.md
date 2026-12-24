@@ -20,6 +20,21 @@ an in-memory object built at boot from that file, so **edits to the file take
 effect only after a node restart**; the panel also fetches the live config over
 gRPC, patches `routing`, pushes it back and re-saves it.
 
+## Transport and kernel baseline
+
+The node runs two transports: Xray VLESS+REALITY on 443/tcp with
+`xtls-rprx-vision` and Chrome uTLS, and Hysteria 2 on 443/udp with ports
+20000-20009 for hopping. When a host row leaves ALPN empty,
+`app/utils/share.py` defaults it to `h2` for REALITY so the ClientHello matches
+the h2 dest site. A host row can still override it.
+
+Compose sets `tcp_fastopen=3`, `tcp_congestion_control=bbr` and
+`somaxconn=4096` for the node container. `fq` and the UDP buffer sizes are
+host-wide: they cannot be set through container sysctls on this Docker/runc
+version (runc rejects `net.core.default_qdisc` and `net.core.rmem_max`), so keep
+them in the host sysctl config. `tools/vpn-health` warns if the container is not
+on bbr/fastopen or if the host qdisc is not `fq`.
+
 ## Restarts drop every VLESS user
 
 The Xray inbound carries zero static `clients` — accounts are added through the

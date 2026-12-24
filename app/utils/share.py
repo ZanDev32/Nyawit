@@ -387,6 +387,12 @@ def create_config(
         else None
     )
 
+    host_alpn = getattr(host.alpn, "value", host.alpn)
+    alpn = host_alpn if host_alpn and host_alpn != "none" else None
+    # REALITY mimics a real TLS 1.3/h2 site; blank ALPN flags the handshake.
+    if alpn is None and inbound.get("tls") == "reality":
+        alpn = "h2"
+
     data = V2Data(
         host.inbound.protocol.value if host.inbound else host.host_protocol,
         host.remark.format_map(format_variables),
@@ -397,7 +403,7 @@ def create_config(
         host=req_host,
         tls=host_tls or inbound.get("tls"),
         header_type=host.header_type or inbound.get("header_type"),
-        alpn=host.alpn if host.alpn != "none" else None,
+        alpn=alpn,
         path=(
             host.path.format_map(format_variables)
             if host.path
