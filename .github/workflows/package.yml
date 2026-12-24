@@ -47,25 +47,19 @@ jobs:
           fetch-depth: 0
           ref: ${{ github.event.inputs.git-ref }}
 
-      - uses: pnpm/action-setup@v4
-        name: Install pnpm
+      - uses: oven-sh/setup-bun@v2
+        name: Install bun
         with:
-          version: 9
-          run_install: false
-
-      - name: Use Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20.x'
+          bun-version: latest
 
       - name: Install dependencies
-        run: pnpm install
+        run: bun install --frozen-lockfile
         working-directory: ./dashboard/
 
       - name: Build Dashboard
         env:
           VITE_LATEST_APP_VERSION: ${{ github.ref_name }}
-        run: npm run build --if-present -- --outDir 'dist' --assetsDir 'static'
+        run: bun run build -- --outDir 'dist' --assetsDir 'static'
         working-directory: ./dashboard/
 
       - name: Set up QEMU

@@ -21,29 +21,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: pnpm/action-setup@v3
-        name: Install pnpm
+      - uses: oven-sh/setup-bun@v2
+        name: Install bun
         with:
-          version: 8
-          run_install: false
-      - name: Get pnpm store directory
-        shell: bash
-        run: |
-          echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_ENV
-
-      - uses: actions/cache@v3
-        name: Setup pnpm cache
-        with:
-          path: ${{ env.STORE_PATH }}
-          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-pnpm-store-
+          bun-version: latest
 
       - name: 📥 Install deps
-        run: pnpm install
+        run: bun install --frozen-lockfile
 
       - name: Lint Dashboard
-        run: pnpm lint
+        run: bun run lint
 
   build:
     needs: [ lint ]
@@ -58,26 +45,13 @@ jobs:
         with:
           fetch-depth: '0'
 
-      - uses: pnpm/action-setup@v3
-        name: Install pnpm
+      - uses: oven-sh/setup-bun@v2
+        name: Install bun
         with:
-          version: 9
-          run_install: true
-      - name: Get pnpm store directory
-        shell: bash
-        run: |
-          echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_ENV
-
-      - uses: actions/cache@v3
-        name: Setup pnpm cache
-        with:
-          path: ${{ env.STORE_PATH }}
-          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-pnpm-store-
+          bun-version: latest
 
       - name: 📥 Install deps
-        run: pnpm install
+        run: bun install --frozen-lockfile
 
       - name: Set Git version for PRs
         if: github.event_name == 'pull_request'
@@ -95,7 +69,7 @@ jobs:
           echo "VITE_LATEST_APP_VERSION=${LATEST_TAG}" >> $GITHUB_ENV
 
       - name: Build Dashboard
-        run: pnpm build --base '/dashboard/'
+        run: bun run build -- --base '/dashboard/'
 
       - name: Upload a Build Artifact
         uses: actions/upload-artifact@v4.2.0
@@ -114,26 +88,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: pnpm/action-setup@v3
-        name: Install pnpm
+      - uses: oven-sh/setup-bun@v2
+        name: Install bun
         with:
-          version: 8
-          run_install: false
-      - name: Get pnpm store directory
-        shell: bash
-        run: |
-          echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_ENV
-
-      - uses: actions/cache@v3
-        name: Setup pnpm cache
-        with:
-          path: ${{ env.STORE_PATH }}
-          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-pnpm-store-
+          bun-version: latest
 
       - name: 📥 Install deps
-        run: pnpm install
+        run: bun install --frozen-lockfile
 
-      - name: Build Dashboard
-        run: pnpm test
+      - name: Run Dashboard tests
+        run: bun run test -- --run

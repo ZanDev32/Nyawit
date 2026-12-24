@@ -1,12 +1,10 @@
-FROM node:20-slim AS frontend-build
+FROM oven/bun:1 AS frontend-build
 
 WORKDIR /app
 
 COPY . .
 
 RUN apt-get update && apt-get install make git -y
-
-RUN npm install -g pnpm
 
 RUN make dashboard-deps && make dashboard-build
 
