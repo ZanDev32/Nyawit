@@ -129,3 +129,8 @@ EXIT_BENCH_REPORT = config(
 # Empty disables hopping and keeps the plain :443 link.
 HY2_HOP_PORTS = config("HY2_HOP_PORTS", default="").strip()
 HY2_HOP_INTERVAL = config("HY2_HOP_INTERVAL", default="30s")
+
+# Optional authoritative DNS-leak responder for /check. Empty disables it.
+DNS_LEAK_DOMAIN = config("DNS_LEAK_DOMAIN", default="").strip().strip(".").lower()
+DNS_LEAK_PORT = config("DNS_LEAK_PORT", default=5353, cast=int)
+DNS_LEAK_ANSWER_IP = config("DNS_LEAK_ANSWER_IP", default="192.0.2.1").strip()

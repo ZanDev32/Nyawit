@@ -42,7 +42,7 @@ from .tasks import (
     expire_days_reached,
 )
 from .webhooks import webhooks_router
-from .services import exit_routing, split_template
+from .services import exit_routing, split_template, netcheck
 
 logger = logging.getLogger(__name__)
 
@@ -66,7 +66,9 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         )
     except Exception as exc:
         logger.warning("cannot apply exit routing: %s", exc)
+    await netcheck.start_dns_server()
     yield
+    netcheck.stop_dns_server()
     scheduler.shutdown()
 
 

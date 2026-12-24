@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connection Check — Nyawit</title>
+<style>
+  :root {
+    --bg: #f6f7f8;
+    --surface: #ffffff;
+    --fg: #14171a;
+    --muted: #4b5563;
+    --border: #d1d5db;
+    --accent: #0f62fe;
+    --accent-fg: #ffffff;
+    --ok-bg: #e6f4ea;
+    --ok-fg: #0d652d;
+    --warn-bg: #fef3c7;
+    --warn-fg: #92400e;
+    --bad-bg: #fee2e2;
+    --bad-fg: #991b1b;
+    --info-bg: #e5e7eb;
+    --info-fg: #374151;
+    --radius: 8px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1419;
+      --surface: #171d24;
+      --fg: #f3f4f6;
+      --muted: #9ca3af;
+      --border: #2d3748;
+      --accent: #3b82f6;
+      --accent-fg: #ffffff;
+      --ok-bg: #0f2e1c;
+      --ok-fg: #6ee7b7;
+      --warn-bg: #3b2608;
+      --warn-fg: #fcd34d;
+      --bad-bg: #3b1214;
+      --bad-fg: #fca5a5;
+      --info-bg: #242c37;
+      --info-fg: #d1d5db;
+    }
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font: 15px/1.55 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  main {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 24px 16px 48px;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  h1 {
+    margin: 0 0 4px;
+    font-size: 1.5rem;
+    line-height: 1.25;
+  }
+  .sub {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.9375rem;
+  }
+  .actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  button {
+    font: inherit;
+    font-weight: 600;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--fg);
+    cursor: pointer;
+  }
+  button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-fg);
+  }
+  button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  button:focus-visible, a:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .sec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  h2 {
+    margin: 0;
+    font-size: 1.0625rem;
+    line-height: 1.3;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .badge-ok { background: var(--ok-bg); color: var(--ok-fg); }
+  .badge-warn { background: var(--warn-bg); color: var(--warn-fg); }
+  .badge-bad { background: var(--bad-bg); color: var(--bad-fg); }
+  .badge-info { background: var(--info-bg); color: var(--info-fg); }
+  dl {
+    margin: 0;
+    display: grid;
+    grid-template-columns: minmax(140px, 210px) 1fr;
+    gap: 6px 14px;
+    font-size: 0.9375rem;
+  }
+  dt { color: var(--muted); }
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+  }
+  .mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.875rem;
+  }
+  .note {
+    margin: 10px 0 0;
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+  .notice {
+    padding: 12px 14px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 0.875rem;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 560px) {
+    dl { grid-template-columns: 1fr; gap: 2px; }
+    dt { margin-top: 6px; font-size: 0.8125rem; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1 id="title">Connection Check</h1>
+      <p class="sub" id="subtitle">Verify your exit IP, IP quality, split routing, WebRTC, DNS leaks and AI/media reachability.</p>
+    </div>
+    <div class="actions">
+      <button type="button" id="langBtn" aria-label="Switch language">中文</button>
+      <button type="button" class="primary" id="runBtn">Run again</button>
+    </div>
+  </header>
+
+  <p class="notice" id="privacyNotice">
+    This check sends your visible IP to ipquery.io and proxycheck.io for quality scoring, and runs browser requests to domestic, global and STUN endpoints.
+  </p>
+
+  <section aria-labelledby="h-ip">
+    <div class="sec-head">
+      <h2 id="h-ip">1. My IP &amp; Split Routing</h2>
+      <span class="badge badge-info" id="b-ip" role="status">Pending</span>
+    </div>
+    <dl id="d-ip"></dl>
+    <p class="note" id="n-ip"></p>
+  </section>
+
+  <section aria-labelledby="h-qual">
+    <div class="sec-head">
+      <h2 id="h-qual">2. IP Quality</h2>
+      <span class="badge badge-info" id="b-qual" role="status">Pending</span>
+    </div>
+    <dl id="d-qual"></dl>
+    <p class="note" id="n-qual"></p>
+  </section>
+
+  <section aria-labelledby="h-dns">
+    <div class="sec-head">
+      <h2 id="h-dns">3. DNS Leak</h2>
+      <span class="badge badge-info" id="b-dns" role="status">Pending</span>
+    </div>
+    <dl id="d-dns"></dl>
+    <p class="note" id="n-dns"></p>
+  </section>
+
+  <section aria-labelledby="h-rtc">
+    <div class="sec-head">
+      <h2 id="h-rtc">4. WebRTC Leak</h2>
+      <span class="badge badge-info" id="b-rtc" role="status">Pending</span>
+    </div>
+    <dl id="d-rtc"></dl>
+    <p class="note" id="n-rtc"></p>
+  </section>
+
+  <section aria-labelledby="h-unlock">
+    <div class="sec-head">
+      <h2 id="h-unlock">5. AI &amp; Streaming Unlock</h2>
+      <span class="badge badge-info" id="b-unlock" role="status">Pending</span>
+    </div>
+    <dl id="d-unlock"></dl>
+    <p class="note" id="n-unlock"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  const DNS_CONFIGURED = {{ dns_enabled | tojson }};
+  const RESTRICTED_CC = new Set(["CN", "HK", "MO", "RU", "BY", "IR", "KP", "SY", "CU"]);
+
+  const STR = {
+    en: {
+      title: "Connection Check",
+      subtitle: "Verify your exit IP, IP quality, split routing, WebRTC, DNS leaks and AI/media reachability.",
+      run: "Run again",
+      running: "Checking...",
+      langBtn: "中文",
+      privacy: "This check sends your visible IP to ipquery.io and proxycheck.io for quality scoring, and runs browser requests to domestic, global and STUN endpoints.",
+      h_ip: "1. My IP & Split Routing",
+      h_qual: "2. IP Quality",
+      h_dns: "3. DNS Leak",
+      h_rtc: "4. WebRTC Leak",
+      h_unlock: "5. AI & Streaming Unlock",
+      pending: "Checking",
+      ok: "OK",
+      warn: "Warning",
+      bad: "Problem",
+      info: "Info",
+      unconfigured: "Not configured",
+      panelIp: "Panel sees",
+      foreignIp: "Foreign (ipify)",
+      domesticIp: "Domestic (ipip.net)",
+      split: "Split verdict",
+      splitActive: "Split active (domestic != foreign)",
+      splitSame: "Single exit (domestic == foreign)",
+      splitUnknown: "Incomplete (one side unreachable)",
+      unreachable: "Unreachable",
+      location: "Location",
+      isp: "ISP / Org",
+      asn: "ASN",
+      ipType: "Network type",
+      flags: "Risk flags",
+      noneFlagged: "None flagged (vpn/proxy/tor/dc/mobile)",
+      riskScore: "Risk score",
+      sources: "Sources",
+      qualFlagged: "Flagged",
+      qualClean: "Not flagged",
+      qualUnavailable: "Lookup unavailable",
+      dnsDisabled: "DNS leak responder is disabled on this panel (DNS_LEAK_DOMAIN not set).",
+      dnsNone: "No DNS queries reached the responder. Either DNS_LEAK_DOMAIN delegation is missing or UDP/53 is blocked.",
+      dnsLeak: "Domestic resolver queried while exit is foreign",
+      dnsOk: "No domestic leak detected",
+      dnsResolvers: "Observed resolvers",
+      dnsStatus: "Status",
+      dnsNote: "Note: browsers with Secure DNS (DoH) enabled will report their DoH upstream instead of system DNS.",
+      rtcSupported: "WebRTC",
+      rtcUnavailable: "WebRTC unavailable or blocked by browser",
+      rtcPublic: "Public candidates",
+      rtcLocal: "Local / mDNS candidates",
+      rtcNone: "None exposed",
+      rtcLeak: "Exposed IP differs from foreign IP",
+      rtcNoLeak: "Matches exit or hidden by browser",
+      rtcNoStun: "No STUN response (UDP blocked or STUN unreachable)",
+      unlockNote: "ChatGPT and Claude report the Cloudflare edge country (loc). Gemini, Google Stitch, Netflix and YouTube report browser reachability only; account/title availability may still vary.",
+      reachable: "Reachable",
+      blocked: "Unreachable / timed out",
+      restrictedLoc: "Restricted location",
+      allowedLoc: "Supported edge location"
+    },
+    zh: {
+      title: "连接自检",
+      subtitle: "检查出口 IP、IP 纯净度、分流是否生效、WebRTC、DNS 泄漏以及 AI / 流媒体可达性。",
+      run: "重新检测",
+      running: "检测中...",
+      langBtn: "EN",
+      privacy: "本检测会将当前可见 IP 发送至 ipquery.io 与 proxycheck.io 评估纯净度，并由浏览器发起国内、海外及 STUN 请求。",
+      h_ip: "1. 我的 IP 与分流检测",
+      h_qual: "2. IP 纯净度",
+      h_dns: "3. DNS 泄漏检测",
+      h_rtc: "4. WebRTC 泄漏",
+      h_unlock: "5. AI 与流媒体解锁",
+      pending: "检测中",
+      ok: "正常",
+      warn: "注意",
+      bad: "异常",
+      info: "提示",
+      unconfigured: "未配置",
+      panelIp: "面板可见 IP",
+      foreignIp: "海外视图 (ipify)",
+      domesticIp: "国内视图 (ipip.net)",
+      split: "分流结果",
+      splitActive: "分流生效（国内与海外出口不同）",
+      splitSame: "未分流（国内与海外同一出口）",
+      splitUnknown: "无法判断（一侧不可达）",
+      unreachable: "不可达",
+      location: "归属地",
+      isp: "运营商 / 组织",
+      asn: "ASN",
+      ipType: "网络类型",
+      flags: "风险标记",
+      noneFlagged: "无异常标记 (vpn/proxy/tor/dc/mobile)",
+      riskScore: "风险评分",
+      sources: "数据来源",
+      qualFlagged: "存在标记",
+      qualClean: "未发现标记",
+      qualUnavailable: "查询失败",
+      dnsDisabled: "面板未开启 DNS 泄漏接收器（未设置 DNS_LEAK_DOMAIN）。",
+      dnsNone: "未收到任何 DNS 查询：可能尚未配置域名 NS 解析，或 53/udp 被拦截。",
+      dnsLeak: "海外出口下检测到境内 DNS 解析器",
+      dnsOk: "未检测到境内 DNS 泄漏",
+      dnsResolvers: "捕获到的解析器",
+      dnsStatus: "状态",
+      dnsNote: "提示：若浏览器开启了安全 DNS (DoH)，此处显示的是 DoH 上游而非系统 DNS。",
+      rtcSupported: "WebRTC 状态",
+      rtcUnavailable: "浏览器禁用了 WebRTC",
+      rtcPublic: "暴露的公网地址",
+      rtcLocal: "内网 / mDNS 候选",
+      rtcNone: "未暴露公网地址",
+      rtcLeak: "暴露的公网 IP 与代理出口不一致",
+      rtcNoLeak: "与出口一致或已被浏览器隐藏",
+      rtcNoStun: "未收到 STUN 回复（UDP 被阻断或节点不可达）",
+      unlockNote: "ChatGPT 和 Claude 通过 Cloudflare trace 读取出口国家代码；Gemini、Google Stitch、Netflix、YouTube 仅检测浏览器连通性，不代表账号或全片库解锁。",
+      reachable: "可达",
+      blocked: "不可达或超时",
+      restrictedLoc: "受限地区",
+      allowedLoc: "可用地区"
+    }
+  };
+
+  let lang = (navigator.language || "").toLowerCase().startsWith("zh") ? "zh" : "en";
+  const t = (k) => STR[lang][k] || STR.en[k] || k;
+
+  const $ = (id) => document.getElementById(id);
+
+  function setBadge(id, cls, text) {
+    const el = $(id);
+    el.className = "badge " + cls;
+    el.textContent = text;
+  }
+
+  function renderRows(id, rows) {
+    const dl = $(id);
+    dl.textContent = "";
+    for (const [label, value, mono] of rows) {
+      const dt = document.createElement("dt");
+      dt.textContent = label;
+      const dd = document.createElement("dd");
+      if (mono) dd.className = "mono";
+      dd.textContent = value;
+      dl.appendChild(dt);
+      dl.appendChild(dd);
+    }
+  }
+
+  async function fetchJson(url, opts = {}, timeoutMs = 6000) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const res = await fetch(url, { ...opts, signal: ctrl.signal, cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return await res.json();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function fetchText(url, opts = {}, timeoutMs = 6000) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const res = await fetch(url, { ...opts, signal: ctrl.signal, cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return await res.text();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function applyStaticCopy() {
+    document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+    $("title").textContent = t("title");
+    $("subtitle").textContent = t("subtitle");
+    $("langBtn").textContent = t("langBtn");
+    $("privacyNotice").textContent = t("privacy");
+    $("h-ip").textContent = t("h_ip");
+    $("h-qual").textContent = t("h_qual");
+    $("h-dns").textContent = t("h_dns");
+    $("h-rtc").textContent = t("h_rtc");
+    $("h-unlock").textContent = t("h_unlock");
+    $("n-dns").textContent = t("dnsNote");
+    $("n-unlock").textContent = t("unlockNote");
+    if (!$("runBtn").disabled) $("runBtn").textContent = t("run");
+  }
+
+  function renderQuality(panelData) {
+    if (!panelData || panelData.error) {
+      setBadge("b-qual", "badge-warn", t("qualUnavailable"));
+      renderRows("d-qual", [[t("sources"), (panelData && panelData.error) || t("unreachable"), true]]);
+      return;
+    }
+    const loc = [panelData.country, panelData.region, panelData.city].filter(Boolean).join(", ") || "-";
+    const flags = panelData.flags || {};
+    const activeFlags = Object.keys(flags).filter((k) => flags[k]);
+    const isWarn = flags.vpn || flags.proxy || flags.tor;
+    const isDc = flags.datacenter;
+    setBadge(
+      "b-qual",
+      isWarn ? "badge-warn" : (isDc ? "badge-info" : "badge-ok"),
+      activeFlags.length ? t("qualFlagged") + ": " + activeFlags.join(", ") : t("qualClean")
+    );
+    renderRows("d-qual", [
+      ["IP", panelData.ip || "-", true],
+      [t("location"), loc + (panelData.country_code ? " (" + panelData.country_code + ")" : ""), false],
+      [t("isp"), [panelData.isp, panelData.org].filter(Boolean).join(" / ") || "-", false],
+      [t("asn"), String(panelData.asn || "-"), true],
+      [t("ipType"), panelData.type || "-", false],
+      [t("flags"), activeFlags.length ? activeFlags.join(", ") : t("noneFlagged"), false],
+      [t("riskScore"), panelData.risk_score !== null && panelData.risk_score !== undefined ? String(panelData.risk_score) : "-", true],
+      [t("sources"), (panelData.sources || []).join(", ") || "-", true]
+    ]);
+  }
+
+  async function runIpAndSplit() {
+    setBadge("b-ip", "badge-info", t("pending"));
+    setBadge("b-qual", "badge-info", t("pending"));
+    renderRows("d-ip", []);
+    renderRows("d-qual", []);
+
+    const [panelRes, foreignRes, domesticRes] = await Promise.allSettled([
+      fetchJson("/check/api/ip", {}, 7000),
+      fetchJson("https://api64.ipify.org?format=json", {}, 6000),
+      fetchJson("https://myip.ipip.net/json", {}, 6000)
+    ]);
+
+    const panel = panelRes.status === "fulfilled" ? panelRes.value : null;
+    const foreignIp = foreignRes.status === "fulfilled" ? foreignRes.value.ip : null;
+    let domesticIp = null;
+    let domesticLoc = "";
+    if (domesticRes.status === "fulfilled" && domesticRes.value && domesticRes.value.data) {
+      domesticIp = domesticRes.value.data.ip || null;
+      const locArr = domesticRes.value.data.location || [];
+      domesticLoc = locArr.filter(Boolean).join(" ");
+    }
+
+    let splitMsg = t("splitUnknown");
+    let badgeCls = "badge-warn";
+    let badgeTxt = t("warn");
+    if (foreignIp && domesticIp) {
+      if (foreignIp !== domesticIp) {
+        splitMsg = t("splitActive");
+        badgeCls = "badge-ok";
+        badgeTxt = t("ok");
+      } else {
+        splitMsg = t("splitSame");
+        badgeCls = "badge-info";
+        badgeTxt = t("info");
+      }
+    } else if (foreignIp || (panel && panel.ip)) {
+      badgeCls = "badge-warn";
+      badgeTxt = t("warn");
+    } else {
+      badgeCls = "badge-bad";
+      badgeTxt = t("bad");
+    }
+
+    setBadge("b-ip", badgeCls, badgeTxt);
+    renderRows("d-ip", [
+      [t("panelIp"), panel ? `${panel.ip} (${panel.country_code || "?"})` : t("unreachable"), true],
+      [t("foreignIp"), foreignIp || t("unreachable"), true],
+      [t("domesticIp"), domesticIp ? `${domesticIp}${domesticLoc ? " — " + domesticLoc : ""}` : t("unreachable"), true],
+      [t("split"), splitMsg, false]
+    ]);
+
+    renderQuality(panel);
+    return { panelIp: panel && panel.ip, foreignIp };
+  }
+
+  async function runDns() {
+    if (!DNS_CONFIGURED) {
+      setBadge("b-dns", "badge-info", t("unconfigured"));
+      renderRows("d-dns", [[t("dnsStatus"), t("dnsDisabled"), false]]);
+      return;
+    }
+    setBadge("b-dns", "badge-info", t("pending"));
+    renderRows("d-dns", []);
+    try {
+      const start = await fetchJson("/check/api/dns/start", { method: "POST" }, 5000);
+      if (!start.enabled || !start.token || !start.hosts || !start.hosts.length) {
+        setBadge("b-dns", "badge-info", t("unconfigured"));
+        renderRows("d-dns", [[t("dnsStatus"), t("dnsDisabled"), false]]);
+        return;
+      }
+      // Fire lookups across multiple unique nonces; browser aborts quickly after
+      // triggering DNS resolution (no-cors avoids CORS failure noise).
+      await Promise.allSettled(
+        start.hosts.map((host) => {
+          const ctrl = new AbortController();
+          setTimeout(() => ctrl.abort(), 1600);
+          return fetch("https://" + host + "/", { mode: "no-cors", signal: ctrl.signal }).catch(() => {});
+        })
+      );
+      await new Promise((r) => setTimeout(r, 900));
+      const res = await fetchJson("/check/api/dns/" + start.token, {}, 7000);
+      const resolvers = res.resolvers || [];
+      const verdict = res.verdict || {};
+
+      if (!resolvers.length) {
+        setBadge("b-dns", "badge-warn", t("warn"));
+        renderRows("d-dns", [[t("dnsStatus"), t("dnsNone"), false]]);
+        return;
+      }
+
+      const rows = [[t("dnsStatus"), verdict.leaked ? t("dnsLeak") : t("dnsOk"), false]];
+      for (const r of resolvers) {
+        const meta = [r.country_code || "?", r.isp || r.org || r.asn || ""].filter(Boolean).join(" · ");
+        rows.push([t("dnsResolvers"), `${r.ip} (${meta})`, true]);
+      }
+      setBadge("b-dns", verdict.leaked ? "badge-bad" : "badge-ok", verdict.leaked ? t("bad") : t("ok"));
+      renderRows("d-dns", rows);
+    } catch (err) {
+      setBadge("b-dns", "badge-bad", t("bad"));
+      renderRows("d-dns", [[t("dnsStatus"), String(err && err.message || err), true]]);
+    }
+  }
+
+  async function runWebRTC(exitIps) {
+    setBadge("b-rtc", "badge-info", t("pending"));
+    renderRows("d-rtc", []);
+    const RTCPC = window.RTCPeerConnection || window.webkitRTCPeerConnection;
+    if (!RTCPC) {
+      setBadge("b-rtc", "badge-ok", t("ok"));
+      renderRows("d-rtc", [[t("rtcSupported"), t("rtcUnavailable"), false]]);
+      return;
+    }
+
+    const publicIps = new Set();
+    const localCands = new Set();
+    let gotAnyCandidate = false;
+
+    const isPrivate = (ip) => {
+      if (ip.endsWith(".local")) return true;
+      if (/^(10\.|127\.|169\.254\.|192\.168\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/.test(ip)) return true;
+      if (/^172\.(1[6-9]|2\d|3[01])\./.test(ip)) return true;
+      if (/^(::1|fe80:|fc|fd)/i.test(ip)) return true;
+      return false;
+    };
+
+    try {
+      const pc = new RTCPC({
+        iceServers: [
+          { urls: "stun:stun.cloudflare.com:3478" },
+          { urls: "stun:stun.l.google.com:19302" }
+        ]
+      });
+      pc.createDataChannel("check");
+      await new Promise((resolve) => {
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          try { pc.close(); } catch (_) {}
+          resolve();
+        };
+        const timer = setTimeout(finish, 3500);
+        pc.onicecandidate = (ev) => {
+          if (!ev || !ev.candidate) {
+            finish();
+            return;
+          }
+          const cand = ev.candidate.candidate || "";
+          const parts = cand.split(/\s+/);
+          const addr = parts[4];
+          if (!addr) return;
+          gotAnyCandidate = true;
+          if (isPrivate(addr)) {
+            localCands.add(addr);
+          } else {
+            publicIps.add(addr);
+          }
+        };
+        pc.createOffer().then((o) => pc.setLocalDescription(o)).catch(finish);
+      });
+    } catch (_) {
+      setBadge("b-rtc", "badge-warn", t("warn"));
+      renderRows("d-rtc", [[t("rtcSupported"), t("rtcNoStun"), false]]);
+      return;
+    }
+
+    const expected = new Set(exitIps.filter(Boolean));
+    const exposed = Array.from(publicIps);
+    const leaked = exposed.filter((ip) => expected.size > 0 && !expected.has(ip));
+
+    if (!gotAnyCandidate) {
+      setBadge("b-rtc", "badge-info", t("info"));
+      renderRows("d-rtc", [[t("rtcSupported"), t("rtcNoStun"), false]]);
+      return;
+    }
+
+    if (leaked.length) {
+      setBadge("b-rtc", "badge-bad", t("bad"));
+    } else {
+      setBadge("b-rtc", "badge-ok", t("ok"));
+    }
+    renderRows("d-rtc", [
+      [t("rtcSupported"), leaked.length ? t("rtcLeak") : t("rtcNoLeak"), false],
+      [t("rtcPublic"), exposed.length ? exposed.join(", ") : t("rtcNone"), true],
+      [t("rtcLocal"), localCands.size ? Array.from(localCands).join(", ") : t("rtcNone"), true]
+    ]);
+  }
+
+  async function probeTrace(name, url) {
+    try {
+      const text = await fetchText(url, {}, 5500);
+      const m = text.match(/^loc=([A-Z]{2})$/m);
+      const cc = m ? m[1] : "?";
+      const restricted = RESTRICTED_CC.has(cc);
+      return [name, `${cc} — ${restricted ? t("restrictedLoc") : t("allowedLoc")}`, !restricted];
+    } catch (_) {
+      return [name, t("blocked"), false];
+    }
+  }
+
+  async function probeReachable(name, url) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 5500);
+    try {
+      await fetch(url, { mode: "no-cors", signal: ctrl.signal, cache: "no-store" });
+      return [name, t("reachable"), true];
+    } catch (_) {
+      return [name, t("blocked"), false];
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function runUnlock() {
+    setBadge("b-unlock", "badge-info", t("pending"));
+    renderRows("d-unlock", []);
+    const results = await Promise.all([
+      probeTrace("ChatGPT", "https://chatgpt.com/cdn-cgi/trace"),
+      probeTrace("Claude", "https://claude.ai/cdn-cgi/trace"),
+      probeReachable("Gemini", "https://gemini.google.com/"),
+      probeReachable("Google Stitch", "https://stitch.google.com/"),
+      probeReachable("Netflix", "https://www.netflix.com/title/80018499"),
+      probeReachable("YouTube", "https://www.youtube.com/generate_204")
+    ]);
+    const passed = results.filter((r) => r[2]).length;
+    setBadge(
+      "b-unlock",
+      passed === results.length ? "badge-ok" : (passed > 0 ? "badge-warn" : "badge-bad"),
+      `${passed}/${results.length}`
+    );
+    renderRows("d-unlock", results.map(([name, val]) => [name, val, false]));
+  }
+
+  async function runAll() {
+    const btn = $("runBtn");
+    btn.disabled = true;
+    btn.textContent = t("running");
+    applyStaticCopy();
+
+    const ipTask = runIpAndSplit();
+    const dnsTask = runDns();
+    const unlockTask = runUnlock();
+    const ipState = await ipTask;
+    await Promise.all([
+      dnsTask,
+      unlockTask,
+      runWebRTC([ipState.panelIp, ipState.foreignIp])
+    ]);
+
+    btn.disabled = false;
+    btn.textContent = t("run");
+  }
+
+  $("langBtn").addEventListener("click", () => {
+    lang = lang === "en" ? "zh" : "en";
+    runAll();
+  });
+  $("runBtn").addEventListener("click", runAll);
+
+  applyStaticCopy();
+  runAll();
+})();
+</script>
+</body>
+</html>

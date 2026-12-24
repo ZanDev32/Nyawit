@@ -23,6 +23,9 @@ Clash/Meta and sing-box clients.
   failover. Bot-protected services are validated through Byparr.
 - **Client Split**: dashboard-managed sing-box presets for China, Iran and
   Russia with a DNS split, generated into the subscription template.
+- **Connection Check (`/check`)**: public self-check page for exit IP, split
+  routing, IP quality (`ipquery.io` + `proxycheck.io`), WebRTC leaks,
+  AI/streaming reachability and optional authoritative DNS-leak detection.
 - **API**: OpenAPI/Swagger at `/docs` (protected by sudo-admin Basic auth).
 
 ## Documentation

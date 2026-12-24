@@ -7,6 +7,9 @@ services:
     env_file: .env
     ports:
       - "8000:8000"
+      # Authoritative UDP responder for /check DNS-leak detection. Override in
+      # Dokploy env with DNS_LEAK_BIND=<public_ip>:53 once DNS_LEAK_DOMAIN is delegated.
+      - "${DNS_LEAK_BIND:-127.0.0.1:15353}:5353/udp"
     environment:
       CUSTOM_TEMPLATES_DIRECTORY: /var/lib/nyawit/templates
       XRAY_SUBSCRIPTION_TEMPLATE: /app/app/templates/xray.json
