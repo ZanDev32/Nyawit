@@ -164,18 +164,18 @@ def _sync_aetheria_inbound(db: Session, node_id: int):
         host.pin_sha256 = config.get("pin_sha256")
         host.header_type = config.get("header_type") or "webrtc"
         host.allowinsecure = True
-    hy2 = (
-        db.query(Inbound)
-        .filter(
-            Inbound.node_id == node_id,
-            Inbound.protocol == ProxyTypes.Hysteria2,
-        )
-        .first()
+    if host and host.remark.startswith("🚀 Marz"):
+        host.remark = "Aetheria ({USERNAME}) [{PROTOCOL}]"
+    for service in db.query(Service).all():
+        if aetheria not in service.inbounds:
+            service.inbounds.append(aetheria)
+    aetheria_service = (
+        db.query(Service).filter(Service.name == "Aetheria").first()
     )
-    if hy2:
-        for service in hy2.services:
-            if aetheria not in service.inbounds:
-                service.inbounds.append(aetheria)
+    if aetheria_service is None:
+        aetheria_service = Service(name="Aetheria")
+        aetheria_service.inbounds.append(aetheria)
+        db.add(aetheria_service)
 
 
 def get_node_users(
