@@ -47,6 +47,7 @@ export const profileByProtocol: Record<ProtocolType, ProfileConfig> = {
         Hysteria2ProfileFields,
         hysteria2ProfileDefaultValue,
     ],
+    aetheria: generalProfile,
     shadowtls: [
         ShadowTlsSchema,
         ShadowTlsProfileFields,

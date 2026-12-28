@@ -9,6 +9,7 @@ export type ProtocolType =
     | "shadowsocks"
     | "shadowsocks2022"
     | "hysteria2"
+    | "aetheria"
     | "tuic"
 
 export interface InboundType {

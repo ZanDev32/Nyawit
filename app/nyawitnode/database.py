@@ -1,5 +1,16 @@
+from types import SimpleNamespace
+import json
+
 from app.db import crud, GetDB
 from app.models.node import NodeStatus
+
+AETHERIA_INBOUND = {
+    "tag": "Aetheria",
+    "protocol": "aetheria",
+    "port": 3479,
+    "network": "udp",
+    "tls": "tls",
+}
 
 
 class NyawitNodeDB:
@@ -19,6 +30,14 @@ class NyawitNodeDB:
         inbounds = [
             inbound for backend in backends for inbound in backend.inbounds
         ]
+        if self.id == 1:
+            # Aetheria runs beside the primary node on this host.
+            inbounds.append(
+                SimpleNamespace(
+                    tag=AETHERIA_INBOUND["tag"],
+                    config=json.dumps(AETHERIA_INBOUND),
+                )
+            )
         with GetDB() as db:
             crud.ensure_node_backends(db, backends, self.id)
             crud.ensure_node_inbounds(db, inbounds, self.id)
