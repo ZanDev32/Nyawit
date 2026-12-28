@@ -139,6 +139,7 @@ class InboundHost(BaseModel):
     allowed_ips: str | None = None
     header_type: str | None = None
     reality_public_key: str | None = None
+    pin_sha256: str | None = None
     reality_short_ids: list[str] | None = None
     flow: str | None = None
     shadowtls_version: int | None = None

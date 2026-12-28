@@ -29,7 +29,7 @@ from app.models.node import (
     NodeModify,
     NodeStatus,
 )
-from app.models.proxy import InboundHost as InboundHostModify
+from app.models.proxy import InboundHost as InboundHostModify, ProxyTypes
 from app.models.service import Service as ServiceModify, ServiceCreate
 from app.models.system import TrafficUsageSeries
 from app.models.user import (
@@ -44,14 +44,30 @@ from app.models.user import (
 
 
 def add_default_hosts(db: Session, inbounds: List[Inbound]):
-    hosts = [
-        InboundHost(
-            remark="🚀 Marz ({USERNAME}) [{PROTOCOL} - {TRANSPORT}]",
-            address="{SERVER_IP}",
-            inbound=i,
-        )
-        for i in inbounds
-    ]
+    hosts = []
+    for i in inbounds:
+        config = json.loads(i.config)
+        if i.protocol == ProxyTypes.Aetheria:
+            hosts.append(
+                InboundHost(
+                    remark="Aetheria ({USERNAME}) [{PROTOCOL}]",
+                    address="{SERVER_IP}",
+                    port=config.get("port"),
+                    sni=",".join(config.get("sni") or []) or None,
+                    pin_sha256=config.get("pin_sha256"),
+                    header_type=config.get("header_type") or "webrtc",
+                    allowinsecure=True,
+                    inbound=i,
+                )
+            )
+        else:
+            hosts.append(
+                InboundHost(
+                    remark="🚀 Marz ({USERNAME}) [{PROTOCOL} - {TRANSPORT}]",
+                    address="{SERVER_IP}",
+                    inbound=i,
+                )
+            )
     db.add_all(hosts)
     db.commit()
 
@@ -120,7 +136,45 @@ def ensure_node_inbounds(db: Session, inbounds: List[Inbound], node_id: int):
     for i in new_inbounds:
         db.refresh(i)
     add_default_hosts(db, new_inbounds)
+    _sync_aetheria_inbound(db, node_id)
     db.commit()
+
+
+def _sync_aetheria_inbound(db: Session, node_id: int):
+    aetheria = (
+        db.query(Inbound)
+        .filter(
+            Inbound.node_id == node_id,
+            Inbound.protocol == ProxyTypes.Aetheria,
+        )
+        .first()
+    )
+    if not aetheria:
+        return
+    config = json.loads(aetheria.config)
+    host = (
+        db.query(InboundHost)
+        .filter(InboundHost.inbound_id == aetheria.id)
+        .first()
+    )
+    if host and host.port is None:
+        host.port = config.get("port")
+        host.sni = ",".join(config.get("sni") or []) or host.sni
+        host.pin_sha256 = config.get("pin_sha256")
+        host.header_type = config.get("header_type") or "webrtc"
+        host.allowinsecure = True
+    hy2 = (
+        db.query(Inbound)
+        .filter(
+            Inbound.node_id == node_id,
+            Inbound.protocol == ProxyTypes.Hysteria2,
+        )
+        .first()
+    )
+    if hy2:
+        for service in hy2.services:
+            if aetheria not in service.inbounds:
+                service.inbounds.append(aetheria)
 
 
 def get_node_users(
@@ -236,6 +290,7 @@ def add_host(db: Session, inbound: Inbound | None, host: InboundHostModify):
         ),
         header_type=host.header_type,
         reality_public_key=host.reality_public_key,
+        pin_sha256=host.pin_sha256,
         reality_short_ids=host.reality_short_ids,
         flow=host.flow,
         shadowtls_version=host.shadowtls_version,
@@ -300,6 +355,7 @@ def update_host(db: Session, db_host: InboundHost, host: InboundHostModify):
     )
     db_host.header_type = host.header_type
     db_host.reality_public_key = host.reality_public_key
+    db_host.pin_sha256 = host.pin_sha256
     db_host.reality_short_ids = host.reality_short_ids
     db_host.flow = host.flow
     db_host.shadowtls_version = host.shadowtls_version

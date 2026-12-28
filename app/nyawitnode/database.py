@@ -10,6 +10,9 @@ AETHERIA_INBOUND = {
     "port": 3479,
     "network": "udp",
     "tls": "tls",
+    "sni": ["bing.com"],
+    "pin_sha256": "3b1d49dcb336ba7bdd9b33680d45981885487cd4e24a05ab6119f4e2bca41f40",
+    "header_type": "webrtc",
 }
 
 

@@ -371,6 +371,7 @@ class InboundHost(Base):
     allowed_ips = Column(Text())
     header_type = Column(String(32))
     reality_public_key = Column(String(128))
+    pin_sha256 = Column(String(128))
     reality_short_ids = Column(JSON())
     flow = Column(String(32))
     shadowtls_version = Column(Integer)

@@ -3,6 +3,7 @@ import ipaddress
 import json
 import random
 import secrets
+import urllib.parse as urlparse
 from collections import defaultdict
 from datetime import datetime as dt, timedelta
 from importlib import resources
@@ -135,8 +136,15 @@ def generate_subscription(
             chaining_support=subscription_handler.chaining_support,
         )
 
+    aetheria_links = [c for c in configs if c.protocol == "aetheria"]
+    configs = [c for c in configs if c.protocol != "aetheria"]
     subscription_handler.add_proxies(configs)
     config = subscription_handler.render(sort=True, shuffle=shuffle)
+    if aetheria_links and config_format == "links":
+        links = [_aetheria_link(c) for c in aetheria_links]
+        if shuffle:
+            random.shuffle(links)
+        config = "\n".join(filter(None, [config, *links]))
     config = _enable_tcp_fast_open(config, config_format)
     config = _apply_hysteria2_port_hopping(config, config_format)
 
@@ -491,8 +499,30 @@ def create_config(
         data.fragment_packets = host.fragment["packets"]
         data.fragment_length = host.fragment["length"]
         data.fragment_interval = host.fragment["interval"]
+    if data.protocol == "aetheria":
+        data.aetheria_pin = host.pin_sha256 or inbound.get("pin_sha256") or ""
+        data.aetheria_obfs = (
+            host.header_type or inbound.get("header_type") or "webrtc"
+        )
 
     return data
+
+
+def _aetheria_link(data) -> str:
+    params = {}
+    if data.allow_insecure:
+        params["insecure"] = "1"
+    params["obfs"] = getattr(data, "aetheria_obfs", "") or "webrtc"
+    pin = getattr(data, "aetheria_pin", "") or ""
+    if pin:
+        params["pinSHA256"] = pin
+    if data.sni:
+        params["sni"] = data.sni
+    credential = urlparse.quote(data.password or "", safe="")
+    return (
+        f"aetheria://{credential}@{data.address}:{data.port}/?"
+        f"{urlparse.urlencode(params)}#{urlparse.quote(data.remark)}"
+    )
 
 
 def encode_title(text: str) -> str:

@@ -14,6 +14,11 @@ import {
     hysteria2ProfileDefaultValue,
 } from "./hysteria2";
 import {
+    AetheriaSchema,
+    AetheriaProfileFields,
+    aetheriaProfileDefaultValue,
+} from "./aetheria";
+import {
     ShadowTlsSchema,
     ShadowTlsProfileFields,
     shadowTlsProfileDefaultValue,
@@ -47,7 +52,11 @@ export const profileByProtocol: Record<ProtocolType, ProfileConfig> = {
         Hysteria2ProfileFields,
         hysteria2ProfileDefaultValue,
     ],
-    aetheria: generalProfile,
+    aetheria: [
+        AetheriaSchema,
+        AetheriaProfileFields,
+        aetheriaProfileDefaultValue,
+    ],
     shadowtls: [
         ShadowTlsSchema,
         ShadowTlsProfileFields,
