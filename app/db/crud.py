@@ -51,7 +51,7 @@ def add_default_hosts(db: Session, inbounds: List[Inbound]):
             hosts.append(
                 InboundHost(
                     remark="Aetheria ({USERNAME}) [{PROTOCOL}]",
-                    address="{SERVER_IP}",
+                    address=config.get("address") or "{SERVER_IP}",
                     port=config.get("port"),
                     sni=",".join(config.get("sni") or []) or None,
                     pin_sha256=config.get("pin_sha256"),
@@ -157,7 +157,8 @@ def _sync_aetheria_inbound(db: Session, node_id: int):
         .filter(InboundHost.inbound_id == aetheria.id)
         .first()
     )
-    if host and host.port is None:
+    if host and (host.port is None or host.address == "{SERVER_IP}"):
+        host.address = config.get("address") or host.address
         host.port = config.get("port")
         host.sni = ",".join(config.get("sni") or []) or host.sni
         host.pin_sha256 = config.get("pin_sha256")

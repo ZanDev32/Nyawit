@@ -7,6 +7,7 @@ from app.models.node import NodeStatus
 AETHERIA_INBOUND = {
     "tag": "Aetheria",
     "protocol": "aetheria",
+    "address": "202.73.4.145",
     "port": 3479,
     "network": "udp",
     "tls": "tls",
