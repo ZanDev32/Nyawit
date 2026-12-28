@@ -30,6 +30,15 @@ services:
     depends_on:
       - nyawit
 
+  aetheria:
+    image: ghcr.io/nxvr443/aetheria:latest
+    restart: always
+    network_mode: host
+    volumes:
+      - /home/hk-lab-agent/aetheria/server.yaml:/etc/aetheria/server.yaml:ro
+      - /home/hk-lab-agent/aetheria/certs:/etc/aetheria/certs:ro
+    command: ["server", "-c", "/etc/aetheria/server.yaml"]
+
   nyawitnode:
     build:
       context: ./nyawitnode
