@@ -82,6 +82,7 @@ SERVICES = [
             "docs.google.com",
             "drive.google.com",
             "clients6.google.com",
+            "notebook.google",
             "notebooklm.google.com",
             "enterprise.gemini.google.com",
             "healthapp.google.com",
