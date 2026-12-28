@@ -24,7 +24,7 @@ TOOL = bench.TOOL
 XRAY = bench.XRAY
 
 # Services that need an overseas exit by default; the rest use the machine exit.
-OVERSEAS = {"chatgpt", "claude", "grok", "copilot", "play"}
+OVERSEAS = {"chatgpt", "claude", "grok", "copilot", "play", "yandex"}
 
 SERVICES = [
     {
@@ -132,6 +132,23 @@ SERVICES = [
         "id": "poe",
         "name": "Poe",
         "domains": ["poe.com"],
+    },
+    {
+        "id": "yandex",
+        "name": "Yandex",
+        "url": "https://yandex.com/",
+        "domains": [
+            "yandex.com",
+            "yandex.ru",
+            "yandex.net",
+            "yandex.com.tr",
+            "ya.ru",
+            "yastatic.net",
+            "yandex.cloud",
+            "yandexcloud.net",
+            "yandexmetrica.com",
+            "yandexwebcache.net",
+        ],
     },
     {
         "id": "play",
